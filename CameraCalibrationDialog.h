@@ -27,6 +27,7 @@ private slots:
 	void loadBaseCameraIntrinsics();
 	void loadEstimateCameraIntrinsics();
 	void loadImageBaseCamera();
+	void loadImageEstimateCamera();
 
 
 

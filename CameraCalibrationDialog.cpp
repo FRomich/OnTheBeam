@@ -39,6 +39,8 @@ CameraCalibrationDialog::CameraCalibrationDialog(
 
 	connect(ui->browseBaseImageButton, &QPushButton::clicked,
 		this, &CameraCalibrationDialog::loadImageBaseCamera);
+	connect(ui->browseEstimateImageButton, &QPushButton::clicked,
+		this, &CameraCalibrationDialog::loadImageEstimateCamera);
 }
 
 CameraCalibrationDialog::~CameraCalibrationDialog()
@@ -84,6 +86,33 @@ void CameraCalibrationDialog::loadImageBaseCamera()
 	ui->baseImageLabel->adjustSize();
 	ui->widthMaxBaseLineEdit->setText(QString::number(image.width()));
 	ui->heightMaxBaseLineEdit->setText(QString::number(image.height()));
+}
+
+void CameraCalibrationDialog::loadImageEstimateCamera()
+{
+	const QString fileName = QFileDialog::getOpenFileName(
+		this, tr("Load estimate camera image"), QString(),
+		tr("Images (*.png *.jpg *.jpeg *.bmp *.tif *.tiff *.webp);;All files (*)"));
+	if (fileName.isEmpty())
+	{
+		return;
+	}
+
+	QImageReader imageReader(fileName);
+	imageReader.setAutoTransform(true);
+	const QImage image = imageReader.read();
+	if (image.isNull())
+	{
+		QMessageBox::warning(this, tr("Load estimate camera image"), imageReader.errorString());
+		return;
+	}
+
+	ui->estimateImagePathLineEdit->setText(fileName);
+	ui->estimateImageLabel->setPixmap(QPixmap::fromImage(image));
+	ui->estimateImageLabel->setAlignment(Qt::AlignCenter);
+	ui->estimateImageLabel->adjustSize();
+	ui->widthMaxEstimateLineEdit->setText(QString::number(image.width()));
+	ui->heightMaxEstimateLineEdit->setText(QString::number(image.height()));
 }
 
 void CameraCalibrationDialog::loadBaseCameraIntrinsics()
