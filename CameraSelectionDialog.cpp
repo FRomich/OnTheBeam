@@ -15,9 +15,10 @@
 #include <array>
 #include <chrono>
 #include <exception>
+#include <utility>
 
 CameraSelectionDialog::CameraSelectionDialog(
-	const std::vector<geometry::CameraCalibration>& cameraCalibrations, QWidget* parent)
+	std::vector<geometry::CameraCalibration>& cameraCalibrations, QWidget* parent)
 	: QDialog(parent)
 	, ui(new Ui::CameraSelectionDialog)
 	, m_cameraCalibrations(cameraCalibrations)
@@ -40,20 +41,13 @@ CameraSelectionDialog::CameraSelectionDialog(
 
 	for (std::size_t index = 0; index < m_cameraCalibrations.size(); ++index)
 	{
-		const auto& calibration = m_cameraCalibrations[index];
-		auto* nameItem = new QTableWidgetItem(QString::fromStdString(calibration.name()));
-		nameItem->setData(Qt::UserRole, static_cast<qulonglong>(index));
-		table->setItem(static_cast<int>(index), 0, nameItem);
-		const auto timestamp = std::chrono::duration_cast<std::chrono::seconds>(
-			calibration.calibrationDateTime().time_since_epoch()).count();
-		const QDateTime formattedDateTime = QDateTime::fromSecsSinceEpoch(timestamp, Qt::LocalTime);
-		auto* dateItem = new QTableWidgetItem(
-			formattedDateTime.toString(QStringLiteral("dd-MM-yyyy HH:mm:ss")));
-		table->setItem(static_cast<int>(index), 1, dateItem);
+		addCalibrationToTable(index);
 	}
 
 	connect(ui->okButton, &QPushButton::clicked, this, &QDialog::accept);
 	connect(ui->cancelButton, &QPushButton::clicked, this, &QDialog::reject);
+	connect(ui->importButton, &QPushButton::clicked,
+		this, &CameraSelectionDialog::importCalibration);
 	connect(ui->exportButton, &QPushButton::clicked,
 		this, &CameraSelectionDialog::exportSelectedCalibration);
 	connect(table, &QTableWidget::cellDoubleClicked, this, [this](int, int) { accept(); });
@@ -100,6 +94,49 @@ std::optional<std::size_t> CameraSelectionDialog::selectedCameraIndex() const
 		return std::nullopt;
 	}
 	return static_cast<std::size_t>(index);
+}
+
+void CameraSelectionDialog::addCalibrationToTable(std::size_t index)
+{
+	const geometry::CameraCalibration& calibration = m_cameraCalibrations.at(index);
+	const int row = static_cast<int>(index);
+	auto* nameItem = new QTableWidgetItem(QString::fromStdString(calibration.name()));
+	nameItem->setData(Qt::UserRole, static_cast<qulonglong>(index));
+	ui->cameraTableWidget->setItem(row, 0, nameItem);
+
+	const auto timestamp = std::chrono::duration_cast<std::chrono::seconds>(
+		calibration.calibrationDateTime().time_since_epoch()).count();
+	const QDateTime formattedDateTime = QDateTime::fromSecsSinceEpoch(timestamp, Qt::LocalTime);
+	auto* dateItem = new QTableWidgetItem(
+		formattedDateTime.toString(QStringLiteral("dd-MM-yyyy HH:mm:ss")));
+	ui->cameraTableWidget->setItem(row, 1, dateItem);
+}
+
+void CameraSelectionDialog::importCalibration()
+{
+	const QString fileName = QFileDialog::getOpenFileName(this, tr("Import camera calibration"),
+		QString(), tr("Camera calibration XML (*.xml);;All files (*)"));
+	if (fileName.isEmpty())
+	{
+		return;
+	}
+
+	try
+	{
+		geometry::CameraCalibration calibration = geometry::CameraCalibration::loadXml(fileName);
+		const std::size_t index = m_cameraCalibrations.size();
+		m_cameraCalibrations.push_back(std::move(calibration));
+		ui->cameraTableWidget->insertRow(static_cast<int>(index));
+		addCalibrationToTable(index);
+		ui->cameraTableWidget->setCurrentCell(static_cast<int>(index), 0);
+		ui->okButton->setEnabled(true);
+		ui->exportButton->setEnabled(true);
+		ui->deleteButton->setEnabled(true);
+	}
+	catch (const std::exception& exception)
+	{
+		QMessageBox::critical(this, tr("Import camera calibration"), QString::fromUtf8(exception.what()));
+	}
 }
 
 void CameraSelectionDialog::exportSelectedCalibration()

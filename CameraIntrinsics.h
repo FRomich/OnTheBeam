@@ -7,6 +7,7 @@
 #include <utility>
 
 class QString;
+class QXmlStreamReader;
 class QXmlStreamWriter;
 
 namespace geometry
@@ -54,6 +55,7 @@ namespace geometry
 		void saveXml(const QString& fileName) const;
 		void writeXml(QXmlStreamWriter& writer) const;
 		static CameraIntrinsics loadXml(const QString& fileName);
+		static CameraIntrinsics readXml(QXmlStreamReader& reader);
 
 		Matrix matrix() const noexcept
 		{

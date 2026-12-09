@@ -84,6 +84,36 @@ namespace geometry
 			throw xmlError(fileName, QStringLiteral("Expected a <Camera> root element."));
 		}
 
+		try
+		{
+			CameraIntrinsics intrinsics = readXml(reader);
+			while (!reader.atEnd())
+			{
+				reader.readNext();
+				if (reader.isStartElement())
+				{
+					throw std::runtime_error("Unexpected content after the root element.");
+				}
+			}
+			if (reader.hasError())
+			{
+				throw std::runtime_error(reader.errorString().toStdString());
+			}
+			return intrinsics;
+		}
+		catch (const std::exception& exception)
+		{
+			throw xmlError(fileName, QString::fromUtf8(exception.what()));
+		}
+	}
+
+	CameraIntrinsics CameraIntrinsics::readXml(QXmlStreamReader& reader)
+	{
+		if (!reader.isStartElement() || reader.name() != QStringLiteral("Camera"))
+		{
+			throw std::runtime_error("Expected a <Camera> element.");
+		}
+
 		std::array<double, 9> parameters{};
 		std::array<bool, 2> found{};
 		while (reader.readNextStartElement())
@@ -144,24 +174,11 @@ namespace geometry
 
 		if (reader.hasError())
 		{
-			throw xmlError(fileName, reader.errorString());
+			throw std::runtime_error(reader.errorString().toStdString());
 		}
 		if (!found[0] || !found[1])
 		{
-			throw xmlError(fileName, QStringLiteral("The <Camera> element must contain both <InternalParameters> and <Distortion>."));
-		}
-
-		while (!reader.atEnd())
-		{
-			reader.readNext();
-			if (reader.isStartElement())
-			{
-				throw xmlError(fileName, QStringLiteral("Unexpected content after the root element."));
-			}
-		}
-		if (reader.hasError())
-		{
-			throw xmlError(fileName, reader.errorString());
+			throw std::runtime_error("The <Camera> element must contain both <InternalParameters> and <Distortion>.");
 		}
 
 		return CameraIntrinsics(parameters[0], parameters[1], parameters[2], parameters[3],

@@ -41,6 +41,7 @@ namespace geometry
 		const CameraPose& pose() const noexcept { return m_pose; }
 		const CameraResolution& resolution() const noexcept { return m_resolution; }
 		void saveXml(const QString& fileName) const;
+		static CameraCalibration loadXml(const QString& fileName);
 
 		void setName(std::string name)
 		{

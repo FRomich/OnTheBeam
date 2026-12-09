@@ -1,13 +1,20 @@
 #include "CameraCalibration.h"
 
 #include <QDateTime>
+#include <QFile>
+#include <QRegularExpression>
 #include <QSaveFile>
 #include <QStringList>
+#include <QXmlStreamReader>
 #include <QXmlStreamWriter>
 
 #include <chrono>
+#include <cmath>
+#include <cstdint>
 #include <limits>
+#include <optional>
 #include <stdexcept>
+#include <utility>
 
 namespace
 {
@@ -15,6 +22,44 @@ namespace
 	{
 		return std::runtime_error((QStringLiteral("Camera calibration XML error in '%1': %2")
 			.arg(fileName, reason)).toStdString());
+	}
+
+	int readIntAttribute(const QXmlStreamReader& reader, const QString& name)
+	{
+		const auto attribute = reader.attributes().value(name);
+		bool ok = false;
+		const int value = attribute.toInt(&ok);
+		if (attribute.isNull() || !ok)
+		{
+			throw std::runtime_error(QStringLiteral("Element <%1> requires a valid '%2' integer attribute.")
+				.arg(reader.name(), name).toStdString());
+		}
+		return value;
+	}
+
+	double readFiniteDouble(const QString& text, const QString& description)
+	{
+		bool ok = false;
+		const double value = text.toDouble(&ok);
+		if (!ok || !std::isfinite(value))
+		{
+			throw std::runtime_error(QStringLiteral("Invalid finite number for %1.").arg(description).toStdString());
+		}
+		return value;
+	}
+
+	void requireEmptyElement(QXmlStreamReader& reader)
+	{
+		const QString text = reader.readElementText(QXmlStreamReader::ErrorOnUnexpectedElement).trimmed();
+		if (reader.hasError())
+		{
+			throw std::runtime_error(reader.errorString().toStdString());
+		}
+		if (!text.isEmpty())
+		{
+			throw std::runtime_error(QStringLiteral("Element <%1> must be empty.")
+				.arg(reader.name()).toStdString());
+		}
 	}
 }
 
@@ -38,7 +83,8 @@ namespace geometry
 		const auto timestamp = std::chrono::duration_cast<std::chrono::seconds>(
 			calibrationDateTime().time_since_epoch()).count();
 		writer.writeTextElement(QStringLiteral("DateTime"),
-			QDateTime::fromSecsSinceEpoch(timestamp, Qt::UTC).toString(Qt::ISODate));
+			QDateTime::fromSecsSinceEpoch(timestamp, Qt::LocalTime)
+				.toString(QStringLiteral("dd-MM-yyyy HH:mm:ss")));
 
 		writer.writeStartElement(QStringLiteral("Camera"));
 		intrinsics().writeXml(writer);
@@ -81,6 +127,187 @@ namespace geometry
 		if (!file.commit())
 		{
 			throw xmlError(fileName, file.errorString());
+		}
+	}
+
+	CameraCalibration CameraCalibration::loadXml(const QString& fileName)
+	{
+		QFile file(fileName);
+		if (!file.open(QIODevice::ReadOnly | QIODevice::Text))
+		{
+			throw xmlError(fileName, file.errorString());
+		}
+
+		QXmlStreamReader reader(&file);
+		if (!reader.readNextStartElement() || reader.name() != QStringLiteral("CameraCalibration"))
+		{
+			throw xmlError(fileName, QStringLiteral("Expected a <CameraCalibration> root element."));
+		}
+
+		try
+		{
+			if (reader.attributes().value(QStringLiteral("version")) != QStringLiteral("1"))
+			{
+				throw std::runtime_error("Unsupported or missing camera calibration XML version.");
+			}
+
+			std::optional<QString> calibrationName;
+			std::optional<DateTime> calibrationDateTime;
+			std::optional<CameraIntrinsics> cameraIntrinsics;
+			std::optional<CameraResolution> cameraResolution;
+			std::optional<CameraPose> cameraPose;
+
+			while (reader.readNextStartElement())
+			{
+				const QStringView elementName = reader.name();
+				if (elementName == u"Name")
+				{
+					if (calibrationName)
+					{
+						throw std::runtime_error("Duplicate <Name> element.");
+					}
+					calibrationName = reader.readElementText(QXmlStreamReader::ErrorOnUnexpectedElement);
+					if (reader.hasError())
+					{
+						throw std::runtime_error(reader.errorString().toStdString());
+					}
+					if (calibrationName->trimmed().isEmpty())
+					{
+						throw std::runtime_error("Camera calibration name must not be empty.");
+					}
+				}
+				else if (elementName == u"DateTime")
+				{
+					if (calibrationDateTime)
+					{
+						throw std::runtime_error("Duplicate <DateTime> element.");
+					}
+					const QString dateTimeText = reader.readElementText(QXmlStreamReader::ErrorOnUnexpectedElement).trimmed();
+					if (reader.hasError())
+					{
+						throw std::runtime_error(reader.errorString().toStdString());
+					}
+					const QString dateTimeFormat = QStringLiteral("dd-MM-yyyy HH:mm:ss");
+					const QDateTime dateTime = QDateTime::fromString(dateTimeText, dateTimeFormat);
+					if (!dateTime.isValid() || dateTime.toString(dateTimeFormat) != dateTimeText)
+					{
+						throw std::runtime_error("<DateTime> must use the dd-MM-yyyy HH:mm:ss format.");
+					}
+					calibrationDateTime = DateTime{std::chrono::seconds{dateTime.toSecsSinceEpoch()}};
+				}
+				else if (elementName == u"Camera")
+				{
+					if (cameraIntrinsics)
+					{
+						throw std::runtime_error("Duplicate <Camera> element.");
+					}
+					cameraIntrinsics = CameraIntrinsics::readXml(reader);
+				}
+				else if (elementName == u"Resolution")
+				{
+					if (cameraResolution)
+					{
+						throw std::runtime_error("Duplicate <Resolution> element.");
+					}
+					const int widthMax = readIntAttribute(reader, QStringLiteral("widthMax"));
+					const int heightMax = readIntAttribute(reader, QStringLiteral("heightMax"));
+					const int width = readIntAttribute(reader, QStringLiteral("width"));
+					const int height = readIntAttribute(reader, QStringLiteral("height"));
+					const int offsetX = readIntAttribute(reader, QStringLiteral("offsetX"));
+					const int offsetY = readIntAttribute(reader, QStringLiteral("offsetY"));
+					requireEmptyElement(reader);
+					if (widthMax <= 0 || heightMax <= 0 || width <= 0 || height <= 0 ||
+						offsetX < 0 || offsetY < 0 ||
+						offsetX + static_cast<std::int64_t>(width) > widthMax ||
+						offsetY + static_cast<std::int64_t>(height) > heightMax)
+					{
+						throw std::runtime_error("Camera resolution and ROI dimensions are invalid.");
+					}
+					cameraResolution.emplace(widthMax, heightMax, offsetX, offsetY, width, height);
+				}
+				else if (elementName == u"Pose")
+				{
+					if (cameraPose)
+					{
+						throw std::runtime_error("Duplicate <Pose> element.");
+					}
+					if (reader.attributes().value(QStringLiteral("convention")) != QStringLiteral("cameraToWorld"))
+					{
+						throw std::runtime_error("<Pose> must use the cameraToWorld convention.");
+					}
+
+					CameraPose::Transform transform = CameraPose::Transform::Identity();
+					int row = 0;
+					while (reader.readNextStartElement())
+					{
+						if (reader.name() != QStringLiteral("Row") || row >= 4)
+						{
+							throw std::runtime_error("<Pose> must contain exactly four <Row> elements.");
+						}
+						const auto valuesAttribute = reader.attributes().value(QStringLiteral("values"));
+					if (valuesAttribute.isNull())
+						{
+							throw std::runtime_error("Each <Row> requires a 'values' attribute.");
+						}
+						const QStringList values = valuesAttribute.toString().split(
+							QRegularExpression(QStringLiteral("\\s+")), Qt::SkipEmptyParts);
+						if (values.size() != 4)
+						{
+							throw std::runtime_error("Each pose row must contain four values.");
+						}
+						for (int column = 0; column < 4; ++column)
+						{
+							transform.matrix()(row, column) = readFiniteDouble(values.at(column),
+								QStringLiteral("pose matrix"));
+						}
+						requireEmptyElement(reader);
+						++row;
+					}
+					if (reader.hasError())
+					{
+						throw std::runtime_error(reader.errorString().toStdString());
+					}
+					if (row != 4)
+					{
+						throw std::runtime_error("<Pose> must contain exactly four <Row> elements.");
+					}
+					cameraPose.emplace(transform);
+				}
+				else
+				{
+					throw std::runtime_error(QStringLiteral("Unexpected element <%1>.")
+						.arg(elementName).toStdString());
+				}
+			}
+
+			if (reader.hasError())
+			{
+				throw std::runtime_error(reader.errorString().toStdString());
+			}
+			while (!reader.atEnd())
+			{
+				reader.readNext();
+				if (reader.isStartElement())
+				{
+					throw std::runtime_error("Unexpected content after the root element.");
+				}
+			}
+			if (reader.hasError())
+			{
+				throw std::runtime_error(reader.errorString().toStdString());
+			}
+			if (!calibrationName || !calibrationDateTime || !cameraIntrinsics ||
+				!cameraResolution || !cameraPose)
+			{
+				throw std::runtime_error("Camera calibration XML is missing one or more required elements.");
+			}
+
+			return CameraCalibration(calibrationName->toStdString(), std::move(*cameraIntrinsics),
+				std::move(*cameraPose), std::move(*cameraResolution), *calibrationDateTime);
+		}
+		catch (const std::exception& exception)
+		{
+			throw xmlError(fileName, QString::fromUtf8(exception.what()));
 		}
 	}
 }
