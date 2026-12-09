@@ -14,12 +14,12 @@ namespace geometry
 	class CameraCalibration
 	{
 	public:
-		using Date = std::chrono::sys_days;
+		using DateTime = std::chrono::sys_seconds;
 
 		CameraCalibration(std::string name, CameraIntrinsics intrinsics, CameraPose pose,
-			CameraResolution resolution, Date calibrationDate = currentDate())
+			CameraResolution resolution, DateTime calibrationDateTime = currentDateTime())
 			: m_name(std::move(name))
-			, m_calibrationDate(calibrationDate)
+			, m_calibrationDateTime(calibrationDateTime)
 			, m_intrinsics(std::move(intrinsics))
 			, m_pose(std::move(pose))
 			, m_resolution(std::move(resolution))
@@ -30,13 +30,13 @@ namespace geometry
 			}
 		}
 
-		static Date currentDate()
+		static DateTime currentDateTime()
 		{
-			return std::chrono::floor<std::chrono::days>(std::chrono::system_clock::now());
+			return std::chrono::floor<std::chrono::seconds>(std::chrono::system_clock::now());
 		}
 
 		const std::string& name() const noexcept { return m_name; }
-		Date calibrationDate() const noexcept { return m_calibrationDate; }
+		DateTime calibrationDateTime() const noexcept { return m_calibrationDateTime; }
 		const CameraIntrinsics& intrinsics() const noexcept { return m_intrinsics; }
 		const CameraPose& pose() const noexcept { return m_pose; }
 		const CameraResolution& resolution() const noexcept { return m_resolution; }
@@ -50,14 +50,14 @@ namespace geometry
 			m_name = std::move(name);
 		}
 
-		void setCalibrationDate(Date date) noexcept { m_calibrationDate = date; }
+		void setCalibrationDateTime(DateTime dateTime) noexcept { m_calibrationDateTime = dateTime; }
 		void setIntrinsics(CameraIntrinsics intrinsics) { m_intrinsics = std::move(intrinsics); }
 		void setPose(CameraPose pose) { m_pose = std::move(pose); }
 		void setResolution(CameraResolution resolution) { m_resolution = std::move(resolution); }
 
 	private:
 		std::string m_name;
-		Date m_calibrationDate;
+		DateTime m_calibrationDateTime;
 		CameraIntrinsics m_intrinsics;
 		CameraPose m_pose;
 		CameraResolution m_resolution;

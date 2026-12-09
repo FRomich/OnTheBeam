@@ -1,8 +1,10 @@
 #include "Settings.h"
 
 #include <QDate>
+#include <QDateTime>
 #include <QDebug>
 #include <QSettings>
+#include <QTime>
 #include <QVariantList>
 
 #include <cmath>
@@ -59,20 +61,22 @@ std::vector<geometry::CameraCalibration> settings::Settings::loadCameraCalibrati
 				throw std::runtime_error("Missing camera name.");
 			}
 
-			const QDate date = QDate::fromString(settings.value("date").toString(), Qt::ISODate);
-			if (!date.isValid())
+			const QString storedDate = settings.value("date").toString();
+			QDateTime storedDateTime = QDateTime::fromString(storedDate, Qt::ISODate);
+			if (!storedDateTime.isValid())
 			{
-				throw std::runtime_error("Missing or invalid calibration date.");
+				const QDate legacyDate = QDate::fromString(storedDate, Qt::ISODate);
+				if (legacyDate.isValid())
+				{
+					storedDateTime = QDateTime(legacyDate, QTime(0, 0), Qt::LocalTime);
+				}
 			}
-			const std::chrono::year_month_day calendarDate{
-				std::chrono::year{date.year()},
-				std::chrono::month{static_cast<unsigned>(date.month())},
-				std::chrono::day{static_cast<unsigned>(date.day())}};
-			if (!calendarDate.ok())
+			if (!storedDateTime.isValid())
 			{
-				throw std::runtime_error("Calibration date is outside the supported range.");
+				throw std::runtime_error("Missing or invalid calibration date/time.");
 			}
-			const geometry::CameraCalibration::Date calibrationDate{calendarDate};
+			const geometry::CameraCalibration::DateTime calibrationDateTime{
+				std::chrono::seconds{storedDateTime.toSecsSinceEpoch()}};
 
 			const geometry::CameraIntrinsics intrinsics(
 				readDouble(settings, "intrinsics/fx"),
@@ -120,7 +124,7 @@ std::vector<geometry::CameraCalibration> settings::Settings::loadCameraCalibrati
 			const QByteArray utf8Name = name.toUtf8();
 			calibrations.emplace_back(
 				std::string(utf8Name.constData(), static_cast<std::size_t>(utf8Name.size())),
-				intrinsics, pose, resolution, calibrationDate);
+				intrinsics, pose, resolution, calibrationDateTime);
 		}
 		catch (const std::exception& exception)
 		{
@@ -153,9 +157,9 @@ void settings::Settings::saveCameraCalibrations(
 		const geometry::CameraCalibration& calibration = calibrations[index];
 		settings.setValue("name", QString::fromStdString(calibration.name()));
 
-		const std::chrono::year_month_day date{calibration.calibrationDate()};
-		settings.setValue("date", QDate(static_cast<int>(date.year()), static_cast<int>(static_cast<unsigned>(date.month())),
-			static_cast<int>(static_cast<unsigned>(date.day()))).toString(Qt::ISODate));
+		const auto timestamp = std::chrono::duration_cast<std::chrono::seconds>(
+			calibration.calibrationDateTime().time_since_epoch()).count();
+		settings.setValue("date", QDateTime::fromSecsSinceEpoch(timestamp, Qt::UTC).toString(Qt::ISODate));
 
 		const geometry::CameraIntrinsics& intrinsics = calibration.intrinsics();
 		settings.setValue("intrinsics/fx", intrinsics.fx());

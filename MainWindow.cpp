@@ -37,7 +37,15 @@ void MainWindow::openCameraCalibrationDialog()
 	const std::vector<geometry::CameraCalibration> previousCalibrations = m_cameraCalibrations;
 	CameraCalibrationDialog dialog(m_cameraCalibrations, this);
 	dialog.showMaximized();
-	if (dialog.exec() == QDialog::Accepted)
+	dialog.exec();
+
+	const QMessageBox::StandardButton answer = QMessageBox::question(
+		this,
+		tr("Save camera calibrations"),
+		tr("Overwrite the camera calibration list in QSettings and keep the current changes?"),
+		QMessageBox::Yes | QMessageBox::No,
+		QMessageBox::No);
+	if (answer == QMessageBox::Yes)
 	{
 		try
 		{
@@ -49,5 +57,9 @@ void MainWindow::openCameraCalibrationDialog()
 			m_cameraCalibrations = previousCalibrations;
 			QMessageBox::critical(this, tr("Settings error"), QString::fromUtf8(exception.what()));
 		}
+	}
+	else
+	{
+		m_cameraCalibrations = previousCalibrations;
 	}
 }

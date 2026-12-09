@@ -1,4 +1,5 @@
 #include "CameraCalibrationDialog.h"
+#include "CameraSelectionDialog.h"
 #include "ui_CameraCalibrationDialog.h"
 #include "PlanarPoseEstimator.h"
 
@@ -16,6 +17,10 @@
 #include <QVBoxLayout>
 
 #include <array>
+#include <cmath>
+#include <cstdint>
+#include <stdexcept>
+#include <string>
 
 CameraCalibrationDialog::CameraCalibrationDialog(
 	std::vector<geometry::CameraCalibration>& cameraCalibrations, QWidget* parent)
@@ -24,7 +29,8 @@ CameraCalibrationDialog::CameraCalibrationDialog(
 	, m_cameraCalibrations(cameraCalibrations)
 {
 	ui->setupUi(this);
-	
+	ui->baseDateTimeEdit->setDateTime(QDateTime::currentDateTime());
+
 	connect(ui->poseEstimateButton, &QPushButton::clicked,
 		this, &CameraCalibrationDialog::estimateCameraPose);
 
@@ -33,6 +39,10 @@ CameraCalibrationDialog::CameraCalibrationDialog(
 
 	connect(ui->loadBaseCalibrationButton, &QPushButton::clicked,
 		this, &CameraCalibrationDialog::loadBaseCameraIntrinsics);
+
+
+	connect(ui->baseSaveButton, &QPushButton::clicked,
+		this, &CameraCalibrationDialog::saveBaseCameraCalibration);
 
 	connect(ui->loadEstimateCalibrationButton, &QPushButton::clicked,
 		this, &CameraCalibrationDialog::loadEstimateCameraIntrinsics);
@@ -50,15 +60,163 @@ CameraCalibrationDialog::~CameraCalibrationDialog()
 
 void CameraCalibrationDialog::loadBaseCameraCalibration()
 {
-	QDialog selectionDialog(this);
-	selectionDialog.setWindowTitle(tr("Select base camera calibration"));
-	auto* layout = new QVBoxLayout(&selectionDialog);
-	auto* cameraList = new QListWidget(&selectionDialog);
+	CameraSelectionDialog selectionDialog(m_cameraCalibrations, this);
+	if (selectionDialog.exec() != QDialog::Accepted)
+	{
+		return;
+	}
+
+	const std::optional<std::size_t> selectedIndex = selectionDialog.selectedCameraIndex();
+	if (!selectedIndex || *selectedIndex >= m_cameraCalibrations.size())
+	{
+		QMessageBox::warning(this, tr("Select base camera calibration"), tr("Select a camera calibration from the list."));
+		return;
+	}
+
+	m_baseCameraCalibrationIndex = *selectedIndex;
+	const geometry::CameraCalibration& calibration = m_cameraCalibrations[*selectedIndex];
+	ui->baseNameLineEdit->setText(QString::fromStdString(calibration.name()));
+	const auto timestamp = std::chrono::duration_cast<std::chrono::seconds>(
+		calibration.calibrationDateTime().time_since_epoch()).count();
+	ui->baseDateTimeEdit->setDateTime(QDateTime::fromSecsSinceEpoch(timestamp, Qt::LocalTime));
+
+	const geometry::CameraIntrinsics& intrinsics = calibration.intrinsics();
+	ui->fxBaseLineEdit->setText(QString::number(intrinsics.fx(), 'g', 15));
+	ui->fyBaseLineEdit->setText(QString::number(intrinsics.fy(), 'g', 15));
+	ui->cxBaseLineEdit->setText(QString::number(intrinsics.cx(), 'g', 15));
+	ui->cyBaseLineEdit->setText(QString::number(intrinsics.cy(), 'g', 15));
+	ui->k1BaseLineEdit->setText(QString::number(intrinsics.k1(), 'g', 15));
+	ui->k2BaseLineEdit->setText(QString::number(intrinsics.k2(), 'g', 15));
+	ui->k3BaseLineEdit->setText(QString::number(intrinsics.k3(), 'g', 15));
+	ui->p1BaseLineEdit->setText(QString::number(intrinsics.p1(), 'g', 15));
+	ui->p2BaseLineEdit->setText(QString::number(intrinsics.p2(), 'g', 15));
+
+	const geometry::CameraResolution& resolution = calibration.resolution();
+	ui->widthMaxBaseLineEdit->setText(QString::number(resolution.widthMax()));
+	ui->heightMaxBaseLineEdit->setText(QString::number(resolution.heightMax()));
+	ui->widthBaseSpinBox->setMaximum(resolution.widthMax());
+	ui->heightBaseSpinBox->setMaximum(resolution.heightMax());
+	ui->offsetXBaseSpinBox->setMaximum(resolution.widthMax() - 1);
+	ui->offsetYBaseSpinBox->setMaximum(resolution.heightMax() - 1);
+	ui->widthBaseSpinBox->setValue(resolution.width());
+	ui->heightBaseSpinBox->setValue(resolution.height());
+	ui->offsetXBaseSpinBox->setValue(resolution.offsetX());
+	ui->offsetYBaseSpinBox->setValue(resolution.offsetY());
+
+	const auto& pose = calibration.pose().cameraToWorld().matrix();
+	const std::array<QLabel*, 12> poseLabels{
+		ui->basePose00Lable, ui->basePose01Lable, ui->basePose02Lable, ui->basePose03Lable,
+		ui->basePose10Lable, ui->basePose11Lable, ui->basePose12Lable, ui->basePose13Lable,
+		ui->basePose20Lable, ui->basePose21Lable, ui->basePose22Lable, ui->basePose23Lable};
+	for (int row = 0; row < 3; ++row)
+	{
+		for (int column = 0; column < 4; ++column)
+		{
+			poseLabels[static_cast<std::size_t>(row * 4 + column)]->setText(
+				QString::number(pose(row, column), 'g', 15));
+		}
+	}
 }
 
 void CameraCalibrationDialog::saveBaseCameraCalibration()
 {
+	try
+	{
+		const QString name = ui->baseNameLineEdit->text().trimmed();
+		if (name.isEmpty())
+		{
+			throw std::invalid_argument("Enter the base camera name.");
+		}
 
+		const auto readFiniteDouble = [](const QString& text, const char* fieldName)
+		{
+			bool ok = false;
+			const double value = text.trimmed().toDouble(&ok);
+			if (!ok || !std::isfinite(value))
+			{
+				throw std::invalid_argument(std::string("Enter a valid value for ") + fieldName + ".");
+			}
+			return value;
+		};
+
+		const geometry::CameraIntrinsics intrinsics(
+			readFiniteDouble(ui->fxBaseLineEdit->text(), "Fx"),
+			readFiniteDouble(ui->fyBaseLineEdit->text(), "Fy"),
+			readFiniteDouble(ui->cxBaseLineEdit->text(), "Cx"),
+			readFiniteDouble(ui->cyBaseLineEdit->text(), "Cy"),
+			geometry::CameraIntrinsics::RadialDistortion(
+				readFiniteDouble(ui->k1BaseLineEdit->text(), "K1"),
+				readFiniteDouble(ui->k2BaseLineEdit->text(), "K2"),
+				readFiniteDouble(ui->k3BaseLineEdit->text(), "K3")),
+			geometry::CameraIntrinsics::TangentialDistortion(
+				readFiniteDouble(ui->p1BaseLineEdit->text(), "P1"),
+				readFiniteDouble(ui->p2BaseLineEdit->text(), "P2")));
+
+		bool widthMaxOk = false;
+		bool heightMaxOk = false;
+		const int widthMax = ui->widthMaxBaseLineEdit->text().trimmed().toInt(&widthMaxOk);
+		const int heightMax = ui->heightMaxBaseLineEdit->text().trimmed().toInt(&heightMaxOk);
+		if (!widthMaxOk || !heightMaxOk || widthMax <= 0 || heightMax <= 0)
+		{
+			throw std::invalid_argument("Load an image or enter valid maximum image dimensions.");
+		}
+
+		const int width = ui->widthBaseSpinBox->value();
+		const int height = ui->heightBaseSpinBox->value();
+		const int offsetX = ui->offsetXBaseSpinBox->value();
+		const int offsetY = ui->offsetYBaseSpinBox->value();
+		if (width <= 0 || height <= 0 || offsetX + static_cast<std::int64_t>(width) > widthMax ||
+			offsetY + static_cast<std::int64_t>(height) > heightMax)
+		{
+			throw std::invalid_argument("The ROI must be positive and fit within the maximum image dimensions.");
+		}
+		const geometry::CameraResolution resolution(widthMax, heightMax, offsetX, offsetY, width, height);
+
+		const std::array<QLabel*, 12> poseLabels{
+			ui->basePose00Lable, ui->basePose01Lable, ui->basePose02Lable, ui->basePose03Lable,
+			ui->basePose10Lable, ui->basePose11Lable, ui->basePose12Lable, ui->basePose13Lable,
+			ui->basePose20Lable, ui->basePose21Lable, ui->basePose22Lable, ui->basePose23Lable};
+		geometry::CameraPose::Transform cameraToWorld = geometry::CameraPose::Transform::Identity();
+		for (int row = 0; row < 3; ++row)
+		{
+			for (int column = 0; column < 4; ++column)
+			{
+				const std::size_t poseIndex = static_cast<std::size_t>(row * 4 + column);
+				cameraToWorld.matrix()(row, column) = readFiniteDouble(poseLabels[poseIndex]->text(), "pose");
+			}
+		}
+
+		const QDate date = ui->baseDateTimeEdit->date();
+		if (!date.isValid())
+		{
+			throw std::invalid_argument("Enter a valid calibration date.");
+		}
+		const std::chrono::year_month_day calendarDate{
+			std::chrono::year{date.year()},
+			std::chrono::month{static_cast<unsigned>(date.month())},
+			std::chrono::day{static_cast<unsigned>(date.day())}};
+		if (!calendarDate.ok())
+		{
+			throw std::invalid_argument("Enter a valid calibration date.");
+		}
+
+		const auto calibrationDateTime = geometry::CameraCalibration::currentDateTime();
+		const auto timestamp = calibrationDateTime.time_since_epoch().count();
+		ui->baseDateTimeEdit->setDateTime(QDateTime::fromSecsSinceEpoch(timestamp, Qt::LocalTime));
+
+		geometry::CameraCalibration calibration(
+			name.toStdString(), intrinsics, geometry::CameraPose(cameraToWorld), resolution,
+			calibrationDateTime);
+		m_cameraCalibrations.push_back(std::move(calibration));
+		m_baseCameraCalibrationIndex = m_cameraCalibrations.size() - 1;
+
+		QMessageBox::information(this, tr("Camera calibration saved"),
+			tr("The base camera calibration was saved to the calibration list."));
+	}
+	catch (const std::exception& exception)
+	{
+		QMessageBox::warning(this, tr("Cannot save camera calibration"), QString::fromUtf8(exception.what()));
+	}
 }
 
 void CameraCalibrationDialog::loadImageBaseCamera()
@@ -86,6 +244,14 @@ void CameraCalibrationDialog::loadImageBaseCamera()
 	ui->baseImageLabel->adjustSize();
 	ui->widthMaxBaseLineEdit->setText(QString::number(image.width()));
 	ui->heightMaxBaseLineEdit->setText(QString::number(image.height()));
+	ui->widthBaseSpinBox->setMaximum(image.width());
+	ui->heightBaseSpinBox->setMaximum(image.height());
+	ui->offsetXBaseSpinBox->setMaximum(image.width() - 1);
+	ui->offsetYBaseSpinBox->setMaximum(image.height() - 1);
+	ui->widthBaseSpinBox->setValue(image.width());
+	ui->heightBaseSpinBox->setValue(image.height());
+	ui->offsetXBaseSpinBox->setValue(0);
+	ui->offsetYBaseSpinBox->setValue(0);
 }
 
 void CameraCalibrationDialog::loadImageEstimateCamera()
