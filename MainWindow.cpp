@@ -39,12 +39,17 @@ void MainWindow::openCameraCalibrationDialog()
 	dialog.showMaximized();
 	dialog.exec();
 
+	if (m_cameraCalibrations == previousCalibrations)
+	{
+		return;
+	}
+
 	const QMessageBox::StandardButton answer = QMessageBox::question(
-		this,
-		tr("Save camera calibrations"),
-		tr("Overwrite the camera calibration list in QSettings and keep the current changes?"),
-		QMessageBox::Yes | QMessageBox::No,
-		QMessageBox::No);
+	this,
+	tr("Save camera calibrations"),
+	tr("Overwrite the camera calibration list in QSettings and keep the current changes?"),
+	QMessageBox::Yes | QMessageBox::No,
+	QMessageBox::No);
 	if (answer == QMessageBox::Yes)
 	{
 		try

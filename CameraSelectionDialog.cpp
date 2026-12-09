@@ -1,14 +1,15 @@
 #include "CameraSelectionDialog.h"
 #include "ui_CameraSelectionDialog.h"
 
-#include <QDate>
 #include <QDateTime>
 #include <QHeaderView>
+#include <QLabel>
 #include <QAbstractItemView>
 #include <QPushButton>
 #include <QTableWidget>
 #include <QTableWidgetItem>
 
+#include <array>
 #include <chrono>
 
 CameraSelectionDialog::CameraSelectionDialog(
@@ -32,10 +33,6 @@ CameraSelectionDialog::CameraSelectionDialog(
 	ui->okButton->setEnabled(!m_cameraCalibrations.empty());
 	ui->exportButton->setEnabled(!m_cameraCalibrations.empty());
 	ui->deleteButton->setEnabled(!m_cameraCalibrations.empty());
-	if (!m_cameraCalibrations.empty())
-	{
-		table->selectRow(0);
-	}
 
 	for (std::size_t index = 0; index < m_cameraCalibrations.size(); ++index)
 	{
@@ -54,6 +51,17 @@ CameraSelectionDialog::CameraSelectionDialog(
 	connect(ui->okButton, &QPushButton::clicked, this, &QDialog::accept);
 	connect(ui->cancelButton, &QPushButton::clicked, this, &QDialog::reject);
 	connect(table, &QTableWidget::cellDoubleClicked, this, [this](int, int) { accept(); });
+	connect(table, &QTableWidget::currentCellChanged, this,
+		[this](int row, int, int, int) { updateSelectedCameraDetails(row); });
+	if (m_cameraCalibrations.empty())
+	{
+		updateSelectedCameraDetails(-1);
+	}
+	else
+	{
+		table->setCurrentCell(0, 0);
+		updateSelectedCameraDetails(0);
+	}
 }
 
 CameraSelectionDialog::~CameraSelectionDialog()
@@ -82,4 +90,79 @@ std::optional<std::size_t> CameraSelectionDialog::selectedCameraIndex() const
 		return std::nullopt;
 	}
 	return static_cast<std::size_t>(index);
+}
+
+
+void CameraSelectionDialog::updateSelectedCameraDetails(int row)
+{
+	const std::array<QLabel*, 4> intrinsicsLabels{
+		ui->fxLabel, ui->fyLabel, ui->cxLabel, ui->cyLabel};
+	const std::array<QLabel*, 5> distortionLabels{
+		ui->k1Label, ui->k2Label, ui->k3Label, ui->p1Label, ui->p2Label};
+	const std::array<QLabel*, 6> resolutionLabels{
+		ui->widthMaxLabel, ui->heightMaxLabel, ui->offsetXLabel,
+		ui->offsetYLabel, ui->widthLabel, ui->heightLabel};
+	const std::array<QLabel*, 12> poseLabels{
+		ui->pose00Label, ui->pose01Label, ui->pose02Label, ui->pose03Label,
+		ui->pose10Label, ui->pose11Label, ui->pose12Label, ui->pose13Label,
+		ui->pose20Label, ui->pose21Label, ui->pose22Label, ui->pose23Label};
+
+	const QTableWidgetItem* item = row >= 0 ? ui->cameraTableWidget->item(row, 0) : nullptr;
+	bool indexOk = false;
+	const qulonglong selectedIndex = item ? item->data(Qt::UserRole).toULongLong(&indexOk) : 0;
+	if (!indexOk || selectedIndex >= m_cameraCalibrations.size())
+	{
+		for (QLabel* label : intrinsicsLabels)
+		{
+			label->setText(QStringLiteral("-"));
+		}
+		for (QLabel* label : distortionLabels)
+		{
+			label->setText(QStringLiteral("-"));
+		}
+		for (QLabel* label : resolutionLabels)
+		{
+			label->setText(QStringLiteral("-"));
+		}
+		for (QLabel* label : poseLabels)
+		{
+			label->setText(QStringLiteral("-"));
+		}
+		return;
+	}
+
+	const geometry::CameraCalibration& calibration = m_cameraCalibrations[static_cast<std::size_t>(selectedIndex)];
+	const geometry::CameraIntrinsics& intrinsics = calibration.intrinsics();
+	const std::array<double, 4> intrinsicsValues{
+		intrinsics.fx(), intrinsics.fy(), intrinsics.cx(), intrinsics.cy()};
+	for (std::size_t index = 0; index < intrinsicsValues.size(); ++index)
+	{
+		intrinsicsLabels[index]->setText(QString::number(intrinsicsValues[index], 'f', 6));
+	}
+
+	const std::array<double, 5> distortionValues{
+		intrinsics.k1(), intrinsics.k2(), intrinsics.k3(), intrinsics.p1(), intrinsics.p2()};
+	for (std::size_t index = 0; index < distortionValues.size(); ++index)
+	{
+		distortionLabels[index]->setText(QString::number(distortionValues[index], 'f', 6));
+	}
+
+	const geometry::CameraResolution& resolution = calibration.resolution();
+	const std::array<int, 6> resolutionValues{
+		resolution.widthMax(), resolution.heightMax(), resolution.offsetX(),
+		resolution.offsetY(), resolution.width(), resolution.height()};
+	for (std::size_t index = 0; index < resolutionValues.size(); ++index)
+	{
+		resolutionLabels[index]->setText(QString::number(resolutionValues[index], 'g', 10));
+	}
+
+	const auto& pose = calibration.pose().cameraToWorld().matrix();
+	for (int rowIndex = 0; rowIndex < 3; ++rowIndex)
+	{
+		for (int columnIndex = 0; columnIndex < 4; ++columnIndex)
+		{
+			poseLabels[static_cast<std::size_t>(rowIndex * 4 + columnIndex)]->setText(
+				QString::number(pose(rowIndex, columnIndex), 'f', 4));
+		}
+	}
 }

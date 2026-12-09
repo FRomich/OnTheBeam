@@ -55,6 +55,13 @@ namespace geometry
 		void setPose(CameraPose pose) { m_pose = std::move(pose); }
 		void setResolution(CameraResolution resolution) { m_resolution = std::move(resolution); }
 
+
+		bool operator==(const CameraCalibration& other) const
+		{
+			return m_name == other.m_name &&
+				m_calibrationDateTime == other.m_calibrationDateTime;
+		}
+
 	private:
 		std::string m_name;
 		DateTime m_calibrationDateTime;
