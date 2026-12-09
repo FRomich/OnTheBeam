@@ -15,11 +15,11 @@
   </property>
   <layout class="QGridLayout" name="mainGridLayout">
    <item row="3" column="2" colspan="2">
-    <widget class="QScrollArea" name="imageBotScrollArea">
+    <widget class="QScrollArea" name="imageEstimateScrollArea">
      <property name="widgetResizable">
       <bool>true</bool>
      </property>
-     <widget class="QWidget" name="botImageContent">
+     <widget class="QWidget" name="estimateImageContent">
       <property name="geometry">
        <rect>
         <x>0</x>
@@ -28,9 +28,9 @@
         <height>68</height>
        </rect>
       </property>
-      <layout class="QVBoxLayout" name="botCamImageLayout">
+      <layout class="QVBoxLayout" name="estimateCamImageLayout">
        <item>
-        <widget class="QLabel" name="botImageLabel">
+        <widget class="QLabel" name="estimateImageLabel">
          <property name="sizePolicy">
           <sizepolicy hsizetype="Expanding" vsizetype="Expanding">
            <horstretch>0</horstretch>
@@ -41,7 +41,7 @@
           <bool>true</bool>
          </property>
          <property name="text">
-          <string>Bot Camera Image</string>
+          <string>Estimate Camera Image</string>
          </property>
          <property name="alignment">
           <set>Qt::AlignmentFlag::AlignCenter</set>
@@ -53,11 +53,11 @@
     </widget>
    </item>
    <item row="3" column="1">
-    <widget class="QScrollArea" name="imageTopScrollArea">
+    <widget class="QScrollArea" name="imageBaseScrollArea">
      <property name="widgetResizable">
       <bool>true</bool>
      </property>
-     <widget class="QWidget" name="topImageContent">
+     <widget class="QWidget" name="baseImageContent">
       <property name="geometry">
        <rect>
         <x>0</x>
@@ -66,9 +66,9 @@
         <height>68</height>
        </rect>
       </property>
-      <layout class="QVBoxLayout" name="topCamImageLayout">
+      <layout class="QVBoxLayout" name="baseCamImageLayout">
        <item>
-        <widget class="QLabel" name="topImageLabel">
+        <widget class="QLabel" name="baseImageLabel">
          <property name="sizePolicy">
           <sizepolicy hsizetype="Expanding" vsizetype="Expanding">
            <horstretch>0</horstretch>
@@ -79,7 +79,7 @@
           <bool>true</bool>
          </property>
          <property name="text">
-          <string>Top Camera Image</string>
+          <string>Base Camera Image</string>
          </property>
          <property name="alignment">
           <set>Qt::AlignmentFlag::AlignCenter</set>
@@ -91,12 +91,12 @@
     </widget>
    </item>
    <item row="2" column="2">
-    <layout class="QHBoxLayout" name="loadImgBotLayout">
+    <layout class="QHBoxLayout" name="loadImgEstimateLayout">
      <item>
-      <widget class="QLineEdit" name="botImagePathLineEdit"/>
+      <widget class="QLineEdit" name="estimateImagePathLineEdit"/>
      </item>
      <item>
-      <widget class="QPushButton" name="browseBotImageButton">
+      <widget class="QPushButton" name="browseEstimateImageButton">
        <property name="text">
         <string>Browse</string>
        </property>
@@ -105,12 +105,12 @@
     </layout>
    </item>
    <item row="2" column="1">
-    <layout class="QHBoxLayout" name="loadImgTopLayout">
+    <layout class="QHBoxLayout" name="loadImgBaseLayout">
      <item>
-      <widget class="QLineEdit" name="topImagePathLineEdit"/>
+      <widget class="QLineEdit" name="baseImagePathLineEdit"/>
      </item>
      <item>
-      <widget class="QPushButton" name="browseTopImageButton">
+      <widget class="QPushButton" name="browseBaseImageButton">
        <property name="text">
         <string>Browse</string>
        </property>
@@ -121,139 +121,139 @@
    <item row="4" column="1" colspan="2">
     <layout class="QHBoxLayout" name="intrinsicsLayout">
      <item>
-      <widget class="QGroupBox" name="intrinsicsTopGroupBox">
+      <widget class="QGroupBox" name="intrinsicsBaseGroupBox">
        <property name="title">
         <string>Intrinsics</string>
        </property>
        <layout class="QGridLayout" name="gridLayout">
         <item row="2" column="5">
-         <widget class="QLineEdit" name="k3TopLineEdit">
+         <widget class="QLineEdit" name="k3BaseLineEdit">
           <property name="enabled">
            <bool>false</bool>
           </property>
          </widget>
         </item>
         <item row="0" column="3">
-         <widget class="QLineEdit" name="fyTopLineEdit">
+         <widget class="QLineEdit" name="fyBaseLineEdit">
           <property name="enabled">
            <bool>false</bool>
           </property>
          </widget>
         </item>
         <item row="1" column="1">
-         <widget class="QLineEdit" name="cxTopLineEdit">
+         <widget class="QLineEdit" name="cxBaseLineEdit">
           <property name="enabled">
            <bool>false</bool>
           </property>
          </widget>
         </item>
         <item row="1" column="0">
-         <widget class="QLabel" name="topCxLabel">
+         <widget class="QLabel" name="baseCxLabel">
           <property name="text">
            <string>Cx:</string>
           </property>
          </widget>
         </item>
         <item row="0" column="1">
-         <widget class="QLineEdit" name="fxTopLineEdit">
+         <widget class="QLineEdit" name="fxBaseLineEdit">
           <property name="enabled">
            <bool>false</bool>
           </property>
          </widget>
         </item>
         <item row="2" column="4">
-         <widget class="QLabel" name="topK3Label">
+         <widget class="QLabel" name="baseK3Label">
           <property name="text">
            <string>K3:</string>
           </property>
          </widget>
         </item>
         <item row="1" column="5">
-         <widget class="QLineEdit" name="k2TopLineEdit">
+         <widget class="QLineEdit" name="k2BaseLineEdit">
           <property name="enabled">
            <bool>false</bool>
           </property>
          </widget>
         </item>
         <item row="0" column="4">
-         <widget class="QLabel" name="topK1Label">
+         <widget class="QLabel" name="baseK1Label">
           <property name="text">
            <string>K1:</string>
           </property>
          </widget>
         </item>
         <item row="1" column="4">
-         <widget class="QLabel" name="topK2Label">
+         <widget class="QLabel" name="baseK2Label">
           <property name="text">
            <string>K2:</string>
           </property>
          </widget>
         </item>
         <item row="1" column="3">
-         <widget class="QLineEdit" name="cyTopLineEdit">
+         <widget class="QLineEdit" name="cyBaseLineEdit">
           <property name="enabled">
            <bool>false</bool>
           </property>
          </widget>
         </item>
         <item row="0" column="6">
-         <widget class="QLabel" name="topP1Label">
+         <widget class="QLabel" name="baseP1Label">
           <property name="text">
            <string>P1:</string>
           </property>
          </widget>
         </item>
         <item row="1" column="2">
-         <widget class="QLabel" name="topCyLabel">
+         <widget class="QLabel" name="baseCyLabel">
           <property name="text">
            <string>Cy:</string>
           </property>
          </widget>
         </item>
         <item row="0" column="2">
-         <widget class="QLabel" name="topFyLabel">
+         <widget class="QLabel" name="baseFyLabel">
           <property name="text">
            <string>Fy:</string>
           </property>
          </widget>
         </item>
         <item row="0" column="5">
-         <widget class="QLineEdit" name="k1TopLineEdit">
+         <widget class="QLineEdit" name="k1BaseLineEdit">
           <property name="enabled">
            <bool>false</bool>
           </property>
          </widget>
         </item>
         <item row="0" column="0">
-         <widget class="QLabel" name="topFxLabel">
+         <widget class="QLabel" name="baseFxLabel">
           <property name="text">
            <string>Fx: </string>
           </property>
          </widget>
         </item>
         <item row="0" column="7">
-         <widget class="QLineEdit" name="p1TopLineEdit">
+         <widget class="QLineEdit" name="p1BaseLineEdit">
           <property name="enabled">
            <bool>false</bool>
           </property>
          </widget>
         </item>
         <item row="1" column="6">
-         <widget class="QLabel" name="topP2Label">
+         <widget class="QLabel" name="baseP2Label">
           <property name="text">
            <string>P2:</string>
           </property>
          </widget>
         </item>
         <item row="1" column="7">
-         <widget class="QLineEdit" name="p2TopLineEdit">
+         <widget class="QLineEdit" name="p2BaseLineEdit">
           <property name="enabled">
            <bool>false</bool>
           </property>
          </widget>
         </item>
         <item row="2" column="8">
-         <widget class="QPushButton" name="loadTopCalibrationButton">
+         <widget class="QPushButton" name="loadBaseCalibrationButton">
           <property name="text">
            <string>Load</string>
           </property>
@@ -263,13 +263,13 @@
       </widget>
      </item>
      <item>
-      <widget class="QGroupBox" name="resolutionTopGroupBox">
+      <widget class="QGroupBox" name="resolutionBaseGroupBox">
        <property name="title">
         <string>Resolution</string>
        </property>
        <layout class="QGridLayout" name="gridLayout_9">
         <item row="1" column="4">
-         <widget class="QSpinBox" name="offsetYTopSpinBox">
+         <widget class="QSpinBox" name="offsetYBaseSpinBox">
           <property name="focusPolicy">
            <enum>Qt::FocusPolicy::StrongFocus</enum>
           </property>
@@ -279,35 +279,35 @@
          </widget>
         </item>
         <item row="0" column="2">
-         <widget class="QLineEdit" name="widthMaxTopLineEdit">
+         <widget class="QLineEdit" name="widthMaxBaseLineEdit">
           <property name="enabled">
            <bool>false</bool>
           </property>
          </widget>
         </item>
         <item row="0" column="4">
-         <widget class="QLineEdit" name="heightMaxTopLineEdit">
+         <widget class="QLineEdit" name="heightMaxBaseLineEdit">
           <property name="enabled">
            <bool>false</bool>
           </property>
          </widget>
         </item>
         <item row="0" column="3">
-         <widget class="QLabel" name="heightMaxTopLabel">
+         <widget class="QLabel" name="heightMaxBaseLabel">
           <property name="text">
            <string>Height max:</string>
           </property>
          </widget>
         </item>
         <item row="1" column="3">
-         <widget class="QLabel" name="offsetYTopLabel">
+         <widget class="QLabel" name="offsetYBaseLabel">
           <property name="text">
            <string>OffsetY:</string>
           </property>
          </widget>
         </item>
         <item row="2" column="2">
-         <widget class="QSpinBox" name="widthTopSpinBox">
+         <widget class="QSpinBox" name="widthBaseSpinBox">
           <property name="focusPolicy">
            <enum>Qt::FocusPolicy::StrongFocus</enum>
           </property>
@@ -317,28 +317,28 @@
          </widget>
         </item>
         <item row="2" column="1">
-         <widget class="QLabel" name="widthTopLabel">
+         <widget class="QLabel" name="widthBaseLabel">
           <property name="text">
            <string>Width:</string>
           </property>
          </widget>
         </item>
         <item row="0" column="1">
-         <widget class="QLabel" name="widthMaxTopLabel">
+         <widget class="QLabel" name="widthMaxBaseLabel">
           <property name="text">
            <string>Width max:</string>
           </property>
          </widget>
         </item>
         <item row="2" column="3">
-         <widget class="QLabel" name="heightTopLabel">
+         <widget class="QLabel" name="heightBaseLabel">
           <property name="text">
            <string>Height:</string>
           </property>
          </widget>
         </item>
         <item row="2" column="4">
-         <widget class="QSpinBox" name="heightTopSpinBox">
+         <widget class="QSpinBox" name="heightBaseSpinBox">
           <property name="focusPolicy">
            <enum>Qt::FocusPolicy::StrongFocus</enum>
           </property>
@@ -348,7 +348,7 @@
          </widget>
         </item>
         <item row="1" column="2">
-         <widget class="QSpinBox" name="offsetXTopSpinBox">
+         <widget class="QSpinBox" name="offsetXBaseSpinBox">
           <property name="focusPolicy">
            <enum>Qt::FocusPolicy::StrongFocus</enum>
           </property>
@@ -358,7 +358,7 @@
          </widget>
         </item>
         <item row="1" column="1">
-         <widget class="QLabel" name="offsetXTopLabel">
+         <widget class="QLabel" name="offsetXBaseLabel">
           <property name="text">
            <string>OffsetX:</string>
           </property>
@@ -368,34 +368,34 @@
       </widget>
      </item>
      <item>
-      <widget class="QGroupBox" name="resolutionBotGroupBox">
+      <widget class="QGroupBox" name="resolutionEstimateGroupBox">
        <property name="title">
         <string>Resolution</string>
        </property>
-       <layout class="QGridLayout" name="resolutionBotGridLayout">
+       <layout class="QGridLayout" name="resolutionEstimateGridLayout">
         <item row="0" column="1">
-         <widget class="QLineEdit" name="widthMaxBotLineEdit">
+         <widget class="QLineEdit" name="widthMaxEstimateLineEdit">
           <property name="enabled">
            <bool>false</bool>
           </property>
          </widget>
         </item>
         <item row="1" column="0">
-         <widget class="QLabel" name="offsetXBotLabel">
+         <widget class="QLabel" name="offsetXEstimateLabel">
           <property name="text">
            <string>OffsetX:</string>
           </property>
          </widget>
         </item>
         <item row="0" column="0">
-         <widget class="QLabel" name="widthMaxBotLabel">
+         <widget class="QLabel" name="widthMaxEstimateLabel">
           <property name="text">
            <string>Width max:</string>
           </property>
          </widget>
         </item>
         <item row="1" column="1">
-         <widget class="QSpinBox" name="offsetXBotSpinBox">
+         <widget class="QSpinBox" name="offsetXEstimateSpinBox">
           <property name="focusPolicy">
            <enum>Qt::FocusPolicy::StrongFocus</enum>
           </property>
@@ -405,28 +405,28 @@
          </widget>
         </item>
         <item row="0" column="3">
-         <widget class="QLineEdit" name="heightMaxBotLineEdit">
+         <widget class="QLineEdit" name="heightMaxEstimateLineEdit">
           <property name="enabled">
            <bool>false</bool>
           </property>
          </widget>
         </item>
         <item row="1" column="2">
-         <widget class="QLabel" name="offsetYBotLabel">
+         <widget class="QLabel" name="offsetYEstimateLabel">
           <property name="text">
            <string>OffsetY:</string>
           </property>
          </widget>
         </item>
         <item row="0" column="2">
-         <widget class="QLabel" name="heightMaxBotLabel">
+         <widget class="QLabel" name="heightMaxEstimateLabel">
           <property name="text">
            <string>Height max:</string>
           </property>
          </widget>
         </item>
         <item row="1" column="3">
-         <widget class="QSpinBox" name="offsetYBotSpinBox">
+         <widget class="QSpinBox" name="offsetYEstimateSpinBox">
           <property name="focusPolicy">
            <enum>Qt::FocusPolicy::StrongFocus</enum>
           </property>
@@ -436,14 +436,14 @@
          </widget>
         </item>
         <item row="2" column="0">
-         <widget class="QLabel" name="widthBotLabel">
+         <widget class="QLabel" name="widthEstimateLabel">
           <property name="text">
            <string>Width:</string>
           </property>
          </widget>
         </item>
         <item row="2" column="1">
-         <widget class="QSpinBox" name="widthBotSpinBox">
+         <widget class="QSpinBox" name="widthEstimateSpinBox">
           <property name="focusPolicy">
            <enum>Qt::FocusPolicy::StrongFocus</enum>
           </property>
@@ -453,14 +453,14 @@
          </widget>
         </item>
         <item row="2" column="2">
-         <widget class="QLabel" name="heightBotLabel">
+         <widget class="QLabel" name="heightEstimateLabel">
           <property name="text">
            <string>Height:</string>
           </property>
          </widget>
         </item>
         <item row="2" column="3">
-         <widget class="QSpinBox" name="heightBotSpinBox">
+         <widget class="QSpinBox" name="heightEstimateSpinBox">
           <property name="focusPolicy">
            <enum>Qt::FocusPolicy::StrongFocus</enum>
           </property>
@@ -479,133 +479,133 @@
        </property>
        <layout class="QGridLayout" name="gridLayout_2">
         <item row="2" column="5">
-         <widget class="QLineEdit" name="k3BotLineEdit">
+         <widget class="QLineEdit" name="k3EstimateLineEdit">
           <property name="enabled">
            <bool>false</bool>
           </property>
          </widget>
         </item>
         <item row="0" column="3">
-         <widget class="QLineEdit" name="fyBotLineEdit">
+         <widget class="QLineEdit" name="fyEstimateLineEdit">
           <property name="enabled">
            <bool>false</bool>
           </property>
          </widget>
         </item>
         <item row="0" column="7">
-         <widget class="QLineEdit" name="p1BotLineEdit">
+         <widget class="QLineEdit" name="p1EstimateLineEdit">
           <property name="enabled">
            <bool>false</bool>
           </property>
          </widget>
         </item>
         <item row="0" column="5">
-         <widget class="QLineEdit" name="k1BotLineEdit">
+         <widget class="QLineEdit" name="k1EstimateLineEdit">
           <property name="enabled">
            <bool>false</bool>
           </property>
          </widget>
         </item>
         <item row="1" column="0">
-         <widget class="QLabel" name="botCxLabel">
+         <widget class="QLabel" name="estimateCxLabel">
           <property name="text">
            <string>Cx:</string>
           </property>
          </widget>
         </item>
         <item row="0" column="1">
-         <widget class="QLineEdit" name="fxBotLineEdit">
+         <widget class="QLineEdit" name="fxEstimateLineEdit">
           <property name="enabled">
            <bool>false</bool>
           </property>
          </widget>
         </item>
         <item row="1" column="1">
-         <widget class="QLineEdit" name="cxBotLineEdit">
+         <widget class="QLineEdit" name="cxEstimateLineEdit">
           <property name="enabled">
            <bool>false</bool>
           </property>
          </widget>
         </item>
         <item row="0" column="0">
-         <widget class="QLabel" name="botFxLabel">
+         <widget class="QLabel" name="estimateFxLabel">
           <property name="text">
            <string>Fx: </string>
           </property>
          </widget>
         </item>
         <item row="1" column="6">
-         <widget class="QLabel" name="botP2Label">
+         <widget class="QLabel" name="estimateP2Label">
           <property name="text">
            <string>P2:</string>
           </property>
          </widget>
         </item>
         <item row="1" column="5">
-         <widget class="QLineEdit" name="k2BotLineEdit">
+         <widget class="QLineEdit" name="k2EstimateLineEdit">
           <property name="enabled">
            <bool>false</bool>
           </property>
          </widget>
         </item>
         <item row="1" column="2">
-         <widget class="QLabel" name="botCyLabel">
+         <widget class="QLabel" name="estimateCyLabel">
           <property name="text">
            <string>Cy:</string>
           </property>
          </widget>
         </item>
         <item row="0" column="6">
-         <widget class="QLabel" name="botP1Label">
+         <widget class="QLabel" name="estimateP1Label">
           <property name="text">
            <string>P1:</string>
           </property>
          </widget>
         </item>
         <item row="0" column="2">
-         <widget class="QLabel" name="botFyLabel">
+         <widget class="QLabel" name="estimateFyLabel">
           <property name="text">
            <string>Fy:</string>
           </property>
          </widget>
         </item>
         <item row="2" column="4">
-         <widget class="QLabel" name="botK3Label">
+         <widget class="QLabel" name="estimateK3Label">
           <property name="text">
            <string>K3:</string>
           </property>
          </widget>
         </item>
         <item row="1" column="7">
-         <widget class="QLineEdit" name="p2BotLineEdit">
+         <widget class="QLineEdit" name="p2EstimateLineEdit">
           <property name="enabled">
            <bool>false</bool>
           </property>
          </widget>
         </item>
         <item row="0" column="4">
-         <widget class="QLabel" name="botK1Label">
+         <widget class="QLabel" name="estimateK1Label">
           <property name="text">
            <string>K1:</string>
           </property>
          </widget>
         </item>
         <item row="1" column="3">
-         <widget class="QLineEdit" name="cyBotLineEdit">
+         <widget class="QLineEdit" name="cyEstimateLineEdit">
           <property name="enabled">
            <bool>false</bool>
           </property>
          </widget>
         </item>
         <item row="1" column="4">
-         <widget class="QLabel" name="botK2Label">
+         <widget class="QLabel" name="estimateK2Label">
           <property name="text">
            <string>K2:</string>
           </property>
          </widget>
         </item>
         <item row="2" column="8">
-         <widget class="QPushButton" name="loadBotCalibrationButton">
+         <widget class="QPushButton" name="loadEstimateCalibrationButton">
           <property name="text">
            <string>Load</string>
           </property>
@@ -619,13 +619,13 @@
    <item row="6" column="1" colspan="2">
     <layout class="QHBoxLayout" name="camPoseLayout">
      <item>
-      <widget class="QGroupBox" name="poseTopGroupBox">
+      <widget class="QGroupBox" name="poseBaseGroupBox">
        <property name="title">
         <string>Matrix 3x4 (Camera Pose)</string>
        </property>
        <layout class="QGridLayout" name="gridLayout_8">
         <item row="0" column="3">
-         <widget class="QLabel" name="topPose03Lable">
+         <widget class="QLabel" name="basePose03Lable">
           <property name="text">
            <string>0</string>
           </property>
@@ -635,7 +635,7 @@
          </widget>
         </item>
         <item row="1" column="1">
-         <widget class="QLabel" name="topPose11Lable">
+         <widget class="QLabel" name="basePose11Lable">
           <property name="text">
            <string>1</string>
           </property>
@@ -645,7 +645,7 @@
          </widget>
         </item>
         <item row="0" column="1">
-         <widget class="QLabel" name="topPose01Lable">
+         <widget class="QLabel" name="basePose01Lable">
           <property name="text">
            <string>0</string>
           </property>
@@ -655,7 +655,7 @@
          </widget>
         </item>
         <item row="0" column="2">
-         <widget class="QLabel" name="topPose02Lable">
+         <widget class="QLabel" name="basePose02Lable">
           <property name="text">
            <string>0</string>
           </property>
@@ -665,7 +665,7 @@
          </widget>
         </item>
         <item row="1" column="0">
-         <widget class="QLabel" name="topPose10Lable">
+         <widget class="QLabel" name="basePose10Lable">
           <property name="text">
            <string>0</string>
           </property>
@@ -675,7 +675,7 @@
          </widget>
         </item>
         <item row="0" column="0">
-         <widget class="QLabel" name="topPose00Lable">
+         <widget class="QLabel" name="basePose00Lable">
           <property name="text">
            <string>1</string>
           </property>
@@ -685,7 +685,7 @@
          </widget>
         </item>
         <item row="1" column="2">
-         <widget class="QLabel" name="topPose12Lable">
+         <widget class="QLabel" name="basePose12Lable">
           <property name="text">
            <string>0</string>
           </property>
@@ -695,7 +695,7 @@
          </widget>
         </item>
         <item row="1" column="3">
-         <widget class="QLabel" name="topPose13Lable">
+         <widget class="QLabel" name="basePose13Lable">
           <property name="text">
            <string>0</string>
           </property>
@@ -705,7 +705,7 @@
          </widget>
         </item>
         <item row="2" column="0">
-         <widget class="QLabel" name="topPose20Lable">
+         <widget class="QLabel" name="basePose20Lable">
           <property name="text">
            <string>0</string>
           </property>
@@ -715,7 +715,7 @@
          </widget>
         </item>
         <item row="2" column="2">
-         <widget class="QLabel" name="topPose22Lable">
+         <widget class="QLabel" name="basePose22Lable">
           <property name="text">
            <string>1</string>
           </property>
@@ -725,7 +725,7 @@
          </widget>
         </item>
         <item row="2" column="1">
-         <widget class="QLabel" name="topPose21Lable">
+         <widget class="QLabel" name="basePose21Lable">
           <property name="text">
            <string>0</string>
           </property>
@@ -735,7 +735,7 @@
          </widget>
         </item>
         <item row="2" column="3">
-         <widget class="QLabel" name="topPose23Lable">
+         <widget class="QLabel" name="basePose23Lable">
           <property name="text">
            <string>0</string>
           </property>
@@ -748,13 +748,13 @@
       </widget>
      </item>
      <item>
-      <widget class="QGroupBox" name="pointsTopGroupBox">
+      <widget class="QGroupBox" name="pointsBaseGroupBox">
        <property name="title">
         <string>Points</string>
        </property>
        <layout class="QGridLayout" name="gridLayout_3">
         <item row="2" column="0">
-         <widget class="QLabel" name="blueTopLabel">
+         <widget class="QLabel" name="blueBaseLabel">
           <property name="toolTip">
            <string>LB</string>
           </property>
@@ -764,7 +764,7 @@
          </widget>
         </item>
         <item row="2" column="4">
-         <widget class="QSpinBox" name="orangeTopXSpinBox">
+         <widget class="QSpinBox" name="orangeBaseXSpinBox">
           <property name="focusPolicy">
            <enum>Qt::FocusPolicy::StrongFocus</enum>
           </property>
@@ -774,7 +774,7 @@
          </widget>
         </item>
         <item row="2" column="1">
-         <widget class="QSpinBox" name="blueTopXSpinBox">
+         <widget class="QSpinBox" name="blueBaseXSpinBox">
           <property name="focusPolicy">
            <enum>Qt::FocusPolicy::StrongFocus</enum>
           </property>
@@ -784,7 +784,7 @@
          </widget>
         </item>
         <item row="1" column="0">
-         <widget class="QLabel" name="redTopLabel">
+         <widget class="QLabel" name="redBaseLabel">
           <property name="toolTip">
            <string>LT</string>
           </property>
@@ -794,7 +794,7 @@
          </widget>
         </item>
         <item row="2" column="2">
-         <widget class="QSpinBox" name="blueTopYSpinBox">
+         <widget class="QSpinBox" name="blueBaseYSpinBox">
           <property name="focusPolicy">
            <enum>Qt::FocusPolicy::StrongFocus</enum>
           </property>
@@ -804,7 +804,7 @@
          </widget>
         </item>
         <item row="2" column="5">
-         <widget class="QSpinBox" name="orangeTopYSpinBox">
+         <widget class="QSpinBox" name="orangeBaseYSpinBox">
           <property name="focusPolicy">
            <enum>Qt::FocusPolicy::StrongFocus</enum>
           </property>
@@ -814,14 +814,14 @@
          </widget>
         </item>
         <item row="2" column="6">
-         <widget class="QPushButton" name="saveTopPointsButton">
+         <widget class="QPushButton" name="saveBasePointsButton">
           <property name="text">
            <string>Save</string>
           </property>
          </widget>
         </item>
         <item row="1" column="6">
-         <widget class="QPushButton" name="editTopPointsButton">
+         <widget class="QPushButton" name="editBasePointsButton">
           <property name="styleSheet">
            <string>QPushButton:checked { background-color: #b7d7f0; border: 1px solid #1976d2; }</string>
           </property>
@@ -834,7 +834,7 @@
          </widget>
         </item>
         <item row="0" column="2">
-         <widget class="QLabel" name="topPointLeftYLable">
+         <widget class="QLabel" name="basePointLeftYLable">
           <property name="text">
            <string>Y</string>
           </property>
@@ -844,7 +844,7 @@
          </widget>
         </item>
         <item row="1" column="5">
-         <widget class="QSpinBox" name="greenTopYSpinBox">
+         <widget class="QSpinBox" name="greenBaseYSpinBox">
           <property name="focusPolicy">
            <enum>Qt::FocusPolicy::StrongFocus</enum>
           </property>
@@ -854,7 +854,7 @@
          </widget>
         </item>
         <item row="1" column="1">
-         <widget class="QSpinBox" name="redTopXSpinBox">
+         <widget class="QSpinBox" name="redBaseXSpinBox">
           <property name="focusPolicy">
            <enum>Qt::FocusPolicy::StrongFocus</enum>
           </property>
@@ -864,7 +864,7 @@
          </widget>
         </item>
         <item row="1" column="3">
-         <widget class="QLabel" name="greenTopLabel">
+         <widget class="QLabel" name="greenBaseLabel">
           <property name="toolTip">
            <string>RT</string>
           </property>
@@ -874,7 +874,7 @@
          </widget>
         </item>
         <item row="1" column="4">
-         <widget class="QSpinBox" name="greenTopXSpinBox">
+         <widget class="QSpinBox" name="greenBaseXSpinBox">
           <property name="focusPolicy">
            <enum>Qt::FocusPolicy::StrongFocus</enum>
           </property>
@@ -884,7 +884,7 @@
          </widget>
         </item>
         <item row="2" column="3">
-         <widget class="QLabel" name="orangeTopLabel">
+         <widget class="QLabel" name="orangeBaseLabel">
           <property name="toolTip">
            <string>RB</string>
           </property>
@@ -894,7 +894,7 @@
          </widget>
         </item>
         <item row="0" column="4">
-         <widget class="QLabel" name="topPointRightXLable">
+         <widget class="QLabel" name="basePointRightXLable">
           <property name="text">
            <string>X</string>
           </property>
@@ -904,7 +904,7 @@
          </widget>
         </item>
         <item row="1" column="2">
-         <widget class="QSpinBox" name="redTopYSpinBox">
+         <widget class="QSpinBox" name="redBaseYSpinBox">
           <property name="focusPolicy">
            <enum>Qt::FocusPolicy::StrongFocus</enum>
           </property>
@@ -914,7 +914,7 @@
          </widget>
         </item>
         <item row="0" column="1">
-         <widget class="QLabel" name="topPointLeftXLable">
+         <widget class="QLabel" name="basePointLeftXLable">
           <property name="text">
            <string>X</string>
           </property>
@@ -924,7 +924,7 @@
          </widget>
         </item>
         <item row="0" column="5">
-         <widget class="QLabel" name="topPointRightYLable">
+         <widget class="QLabel" name="basePointRightYLable">
           <property name="text">
            <string>Y</string>
           </property>
@@ -937,27 +937,27 @@
       </widget>
      </item>
      <item>
-      <widget class="QGroupBox" name="distTopGroupBox">
+      <widget class="QGroupBox" name="distBaseGroupBox">
        <property name="title">
         <string>Distance (mm)</string>
        </property>
        <layout class="QGridLayout" name="gridLayout_5">
         <item row="0" column="0">
-         <widget class="QLabel" name="topRGLabel">
+         <widget class="QLabel" name="baseRGLabel">
           <property name="text">
            <string>Red -Green:</string>
           </property>
          </widget>
         </item>
         <item row="1" column="0">
-         <widget class="QLabel" name="topROLable">
+         <widget class="QLabel" name="baseROLable">
           <property name="text">
            <string>Red - Orange:</string>
           </property>
          </widget>
         </item>
         <item row="1" column="1">
-         <widget class="QSpinBox" name="topROSpinBox">
+         <widget class="QSpinBox" name="baseROSpinBox">
           <property name="focusPolicy">
            <enum>Qt::FocusPolicy::StrongFocus</enum>
           </property>
@@ -967,7 +967,7 @@
          </widget>
         </item>
         <item row="0" column="1">
-         <widget class="QSpinBox" name="topRGSpinBox">
+         <widget class="QSpinBox" name="baseRGSpinBox">
           <property name="focusPolicy">
            <enum>Qt::FocusPolicy::StrongFocus</enum>
           </property>
@@ -977,42 +977,42 @@
          </widget>
         </item>
         <item row="2" column="0">
-         <widget class="QLabel" name="topRBLabel">
+         <widget class="QLabel" name="baseRBLabel">
           <property name="text">
            <string>Red -Blue:</string>
           </property>
          </widget>
         </item>
         <item row="2" column="1">
-         <widget class="QSpinBox" name="topRBSpinBox">
+         <widget class="QSpinBox" name="baseRBSpinBox">
           <property name="focusPolicy">
            <enum>Qt::FocusPolicy::StrongFocus</enum>
           </property>
          </widget>
         </item>
         <item row="0" column="2">
-         <widget class="QLabel" name="topOBLabel">
+         <widget class="QLabel" name="baseOBLabel">
           <property name="text">
            <string>Orange - Blue:</string>
           </property>
          </widget>
         </item>
         <item row="1" column="2">
-         <widget class="QLabel" name="topORLabel">
+         <widget class="QLabel" name="baseORLabel">
           <property name="text">
            <string>Orange - Red:</string>
           </property>
          </widget>
         </item>
         <item row="2" column="2">
-         <widget class="QLabel" name="topOGLabel">
+         <widget class="QLabel" name="baseOGLabel">
           <property name="text">
            <string>Orange - Green:</string>
           </property>
          </widget>
         </item>
         <item row="0" column="3">
-         <widget class="QSpinBox" name="topOBSpinBox">
+         <widget class="QSpinBox" name="baseOBSpinBox">
           <property name="focusPolicy">
            <enum>Qt::FocusPolicy::StrongFocus</enum>
           </property>
@@ -1022,7 +1022,7 @@
          </widget>
         </item>
         <item row="1" column="3">
-         <widget class="QSpinBox" name="topORSpinBox">
+         <widget class="QSpinBox" name="baseORSpinBox">
           <property name="focusPolicy">
            <enum>Qt::FocusPolicy::StrongFocus</enum>
           </property>
@@ -1032,7 +1032,7 @@
          </widget>
         </item>
         <item row="2" column="3">
-         <widget class="QSpinBox" name="topOGSpinBox">
+         <widget class="QSpinBox" name="baseOGSpinBox">
           <property name="focusPolicy">
            <enum>Qt::FocusPolicy::StrongFocus</enum>
           </property>
@@ -1045,13 +1045,13 @@
       </widget>
      </item>
      <item>
-      <widget class="QGroupBox" name="pointsBotGroupBox">
+      <widget class="QGroupBox" name="pointsEstimateGroupBox">
        <property name="title">
         <string>Points</string>
        </property>
        <layout class="QGridLayout" name="gridLayout_4">
         <item row="0" column="1">
-         <widget class="QLabel" name="BotLeftXLable">
+         <widget class="QLabel" name="EstimateLeftXLable">
           <property name="text">
            <string>X</string>
           </property>
@@ -1061,7 +1061,7 @@
          </widget>
         </item>
         <item row="2" column="0">
-         <widget class="QLabel" name="blueBotLabel">
+         <widget class="QLabel" name="blueEstimateLabel">
           <property name="toolTip">
            <string>LB</string>
           </property>
@@ -1071,7 +1071,7 @@
          </widget>
         </item>
         <item row="0" column="4">
-         <widget class="QLabel" name="BotRightXLable">
+         <widget class="QLabel" name="EstimateRightXLable">
           <property name="text">
            <string>X</string>
           </property>
@@ -1081,7 +1081,7 @@
          </widget>
         </item>
         <item row="2" column="4">
-         <widget class="QSpinBox" name="orangeBotXSpinBox">
+         <widget class="QSpinBox" name="orangeEstimateXSpinBox">
           <property name="focusPolicy">
            <enum>Qt::FocusPolicy::StrongFocus</enum>
           </property>
@@ -1091,7 +1091,7 @@
          </widget>
         </item>
         <item row="0" column="5">
-         <widget class="QLabel" name="BotRightYLable">
+         <widget class="QLabel" name="EstimateRightYLable">
           <property name="text">
            <string>Y</string>
           </property>
@@ -1101,7 +1101,7 @@
          </widget>
         </item>
         <item row="2" column="1">
-         <widget class="QSpinBox" name="blueBotXSpinBox">
+         <widget class="QSpinBox" name="blueEstimateXSpinBox">
           <property name="focusPolicy">
            <enum>Qt::FocusPolicy::StrongFocus</enum>
           </property>
@@ -1111,7 +1111,7 @@
          </widget>
         </item>
         <item row="1" column="2">
-         <widget class="QSpinBox" name="redBotYSpinBox">
+         <widget class="QSpinBox" name="redEstimateYSpinBox">
           <property name="focusPolicy">
            <enum>Qt::FocusPolicy::StrongFocus</enum>
           </property>
@@ -1121,7 +1121,7 @@
          </widget>
         </item>
         <item row="1" column="3">
-         <widget class="QLabel" name="greenBotLabel">
+         <widget class="QLabel" name="greenEstimateLabel">
           <property name="toolTip">
            <string>RT</string>
           </property>
@@ -1131,7 +1131,7 @@
          </widget>
         </item>
         <item row="1" column="1">
-         <widget class="QSpinBox" name="redBotXSpinBox">
+         <widget class="QSpinBox" name="redEstimateXSpinBox">
           <property name="focusPolicy">
            <enum>Qt::FocusPolicy::StrongFocus</enum>
           </property>
@@ -1141,7 +1141,7 @@
          </widget>
         </item>
         <item row="2" column="2">
-         <widget class="QSpinBox" name="blueBotYSpinBox">
+         <widget class="QSpinBox" name="blueEstimateYSpinBox">
           <property name="focusPolicy">
            <enum>Qt::FocusPolicy::StrongFocus</enum>
           </property>
@@ -1151,7 +1151,7 @@
          </widget>
         </item>
         <item row="1" column="4">
-         <widget class="QSpinBox" name="greenBotXSpinBox">
+         <widget class="QSpinBox" name="greenEstimateXSpinBox">
           <property name="focusPolicy">
            <enum>Qt::FocusPolicy::StrongFocus</enum>
           </property>
@@ -1161,7 +1161,7 @@
          </widget>
         </item>
         <item row="2" column="5">
-         <widget class="QSpinBox" name="orangeBotYSpinBox">
+         <widget class="QSpinBox" name="orangeEstimateYSpinBox">
           <property name="focusPolicy">
            <enum>Qt::FocusPolicy::StrongFocus</enum>
           </property>
@@ -1171,7 +1171,7 @@
          </widget>
         </item>
         <item row="2" column="3">
-         <widget class="QLabel" name="orangeBotLabel">
+         <widget class="QLabel" name="orangeEstimateLabel">
           <property name="toolTip">
            <string>RB</string>
           </property>
@@ -1181,7 +1181,7 @@
          </widget>
         </item>
         <item row="1" column="0">
-         <widget class="QLabel" name="redBotLabel">
+         <widget class="QLabel" name="redEstimateLabel">
           <property name="toolTip">
            <string>LT</string>
           </property>
@@ -1191,7 +1191,7 @@
          </widget>
         </item>
         <item row="0" column="2">
-         <widget class="QLabel" name="BotLeftYLable">
+         <widget class="QLabel" name="EstimateLeftYLable">
           <property name="text">
            <string>Y</string>
           </property>
@@ -1201,7 +1201,7 @@
          </widget>
         </item>
         <item row="1" column="5">
-         <widget class="QSpinBox" name="greenBotYSpinBox">
+         <widget class="QSpinBox" name="greenEstimateYSpinBox">
           <property name="focusPolicy">
            <enum>Qt::FocusPolicy::StrongFocus</enum>
           </property>
@@ -1211,7 +1211,7 @@
          </widget>
         </item>
         <item row="1" column="6">
-         <widget class="QPushButton" name="editBotPointsButton">
+         <widget class="QPushButton" name="editEstimatePointsButton">
           <property name="styleSheet">
            <string>QPushButton:checked { background-color: #b7d7f0; border: 1px solid #1976d2; }</string>
           </property>
@@ -1224,7 +1224,7 @@
          </widget>
         </item>
         <item row="2" column="6">
-         <widget class="QPushButton" name="saveBotPointsButton">
+         <widget class="QPushButton" name="saveEstimatePointsButton">
           <property name="text">
            <string>Save</string>
           </property>
@@ -1234,13 +1234,13 @@
       </widget>
      </item>
      <item>
-      <widget class="QGroupBox" name="poseBotGroupBox">
+      <widget class="QGroupBox" name="poseEstimateGroupBox">
        <property name="title">
         <string>Matrix 3x4 (Camera Pose)</string>
        </property>
        <layout class="QGridLayout" name="gridLayout_7">
         <item row="2" column="3">
-         <widget class="QLabel" name="botPose23Lable">
+         <widget class="QLabel" name="estimatePose23Lable">
           <property name="text">
            <string>0</string>
           </property>
@@ -1250,7 +1250,7 @@
          </widget>
         </item>
         <item row="1" column="1">
-         <widget class="QLabel" name="botPose11Lable">
+         <widget class="QLabel" name="estimatePose11Lable">
           <property name="text">
            <string>1</string>
           </property>
@@ -1260,7 +1260,7 @@
          </widget>
         </item>
         <item row="0" column="0">
-         <widget class="QLabel" name="botPose00Lable">
+         <widget class="QLabel" name="estimatePose00Lable">
           <property name="text">
            <string>1</string>
           </property>
@@ -1270,7 +1270,7 @@
          </widget>
         </item>
         <item row="0" column="3">
-         <widget class="QLabel" name="botPose03Lable">
+         <widget class="QLabel" name="estimatePose03Lable">
           <property name="text">
            <string>0</string>
           </property>
@@ -1280,7 +1280,7 @@
          </widget>
         </item>
         <item row="1" column="3">
-         <widget class="QLabel" name="botPose13Lable">
+         <widget class="QLabel" name="estimatePose13Lable">
           <property name="text">
            <string>0</string>
           </property>
@@ -1290,7 +1290,7 @@
          </widget>
         </item>
         <item row="0" column="2">
-         <widget class="QLabel" name="botPose02Lable">
+         <widget class="QLabel" name="estimatePose02Lable">
           <property name="text">
            <string>0</string>
           </property>
@@ -1300,7 +1300,7 @@
          </widget>
         </item>
         <item row="1" column="2">
-         <widget class="QLabel" name="botPose12Lable">
+         <widget class="QLabel" name="estimatePose12Lable">
           <property name="text">
            <string>0</string>
           </property>
@@ -1310,7 +1310,7 @@
          </widget>
         </item>
         <item row="2" column="2">
-         <widget class="QLabel" name="botPose22Lable">
+         <widget class="QLabel" name="estimatePose22Lable">
           <property name="text">
            <string>1</string>
           </property>
@@ -1320,7 +1320,7 @@
          </widget>
         </item>
         <item row="1" column="0">
-         <widget class="QLabel" name="botPose10Lable">
+         <widget class="QLabel" name="estimatePose10Lable">
           <property name="text">
            <string>0</string>
           </property>
@@ -1330,7 +1330,7 @@
          </widget>
         </item>
         <item row="2" column="0">
-         <widget class="QLabel" name="botPose20Lable">
+         <widget class="QLabel" name="estimatePose20Lable">
           <property name="text">
            <string>0</string>
           </property>
@@ -1340,7 +1340,7 @@
          </widget>
         </item>
         <item row="2" column="1">
-         <widget class="QLabel" name="botPose21Lable">
+         <widget class="QLabel" name="estimatePose21Lable">
           <property name="text">
            <string>0</string>
           </property>
@@ -1350,7 +1350,7 @@
          </widget>
         </item>
         <item row="0" column="1">
-         <widget class="QLabel" name="botPose01Lable">
+         <widget class="QLabel" name="estimatePose01Lable">
           <property name="text">
            <string>0</string>
           </property>

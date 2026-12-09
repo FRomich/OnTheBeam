@@ -31,13 +31,13 @@ CameraCalibrationDialog::CameraCalibrationDialog(
 	connect(ui->baseLoadButton, &QPushButton::clicked,
 		this, &CameraCalibrationDialog::loadBaseCameraCalibration);
 
-	connect(ui->loadTopCalibrationButton, &QPushButton::clicked,
+	connect(ui->loadBaseCalibrationButton, &QPushButton::clicked,
 		this, &CameraCalibrationDialog::loadBaseCameraIntrinsics);
 
-	connect(ui->loadBotCalibrationButton, &QPushButton::clicked,
+	connect(ui->loadEstimateCalibrationButton, &QPushButton::clicked,
 		this, &CameraCalibrationDialog::loadEstimateCameraIntrinsics);
 
-	connect(ui->browseTopImageButton, &QPushButton::clicked,
+	connect(ui->browseBaseImageButton, &QPushButton::clicked,
 		this, &CameraCalibrationDialog::loadImageBaseCamera);
 }
 
@@ -78,12 +78,12 @@ void CameraCalibrationDialog::loadImageBaseCamera()
 		return;
 	}
 
-	ui->topImagePathLineEdit->setText(fileName);
-	ui->topImageLabel->setPixmap(QPixmap::fromImage(image));
-	ui->topImageLabel->setAlignment(Qt::AlignCenter);
-	ui->topImageLabel->adjustSize();
-	ui->widthMaxTopLineEdit->setText(QString::number(image.width()));
-	ui->heightMaxTopLineEdit->setText(QString::number(image.height()));
+	ui->baseImagePathLineEdit->setText(fileName);
+	ui->baseImageLabel->setPixmap(QPixmap::fromImage(image));
+	ui->baseImageLabel->setAlignment(Qt::AlignCenter);
+	ui->baseImageLabel->adjustSize();
+	ui->widthMaxBaseLineEdit->setText(QString::number(image.width()));
+	ui->heightMaxBaseLineEdit->setText(QString::number(image.height()));
 }
 
 void CameraCalibrationDialog::loadBaseCameraIntrinsics()
@@ -98,15 +98,15 @@ void CameraCalibrationDialog::loadBaseCameraIntrinsics()
 	try
 	{
 		const geometry::CameraIntrinsics intrinsics = geometry::CameraIntrinsics::loadXml(fileName);
-		ui->fxTopLineEdit->setText(QString::number(intrinsics.fx(), 'g', 15));
-		ui->fyTopLineEdit->setText(QString::number(intrinsics.fy(), 'g', 15));
-		ui->cxTopLineEdit->setText(QString::number(intrinsics.cx(), 'g', 15));
-		ui->cyTopLineEdit->setText(QString::number(intrinsics.cy(), 'g', 15));
-		ui->k1TopLineEdit->setText(QString::number(intrinsics.k1(), 'g', 15));
-		ui->k2TopLineEdit->setText(QString::number(intrinsics.k2(), 'g', 15));
-		ui->k3TopLineEdit->setText(QString::number(intrinsics.k3(), 'g', 15));
-		ui->p1TopLineEdit->setText(QString::number(intrinsics.p1(), 'g', 15));
-		ui->p2TopLineEdit->setText(QString::number(intrinsics.p2(), 'g', 15));
+		ui->fxBaseLineEdit->setText(QString::number(intrinsics.fx(), 'g', 15));
+		ui->fyBaseLineEdit->setText(QString::number(intrinsics.fy(), 'g', 15));
+		ui->cxBaseLineEdit->setText(QString::number(intrinsics.cx(), 'g', 15));
+		ui->cyBaseLineEdit->setText(QString::number(intrinsics.cy(), 'g', 15));
+		ui->k1BaseLineEdit->setText(QString::number(intrinsics.k1(), 'g', 15));
+		ui->k2BaseLineEdit->setText(QString::number(intrinsics.k2(), 'g', 15));
+		ui->k3BaseLineEdit->setText(QString::number(intrinsics.k3(), 'g', 15));
+		ui->p1BaseLineEdit->setText(QString::number(intrinsics.p1(), 'g', 15));
+		ui->p2BaseLineEdit->setText(QString::number(intrinsics.p2(), 'g', 15));
 	}
 	catch (const std::exception& exception)
 	{
@@ -126,15 +126,15 @@ void CameraCalibrationDialog::loadEstimateCameraIntrinsics()
 	try
 	{
 		const geometry::CameraIntrinsics intrinsics = geometry::CameraIntrinsics::loadXml(fileName);
-		ui->fxBotLineEdit->setText(QString::number(intrinsics.fx(), 'g', 15));
-		ui->fyBotLineEdit->setText(QString::number(intrinsics.fy(), 'g', 15));
-		ui->cxBotLineEdit->setText(QString::number(intrinsics.cx(), 'g', 15));
-		ui->cyBotLineEdit->setText(QString::number(intrinsics.cy(), 'g', 15));
-		ui->k1BotLineEdit->setText(QString::number(intrinsics.k1(), 'g', 15));
-		ui->k2BotLineEdit->setText(QString::number(intrinsics.k2(), 'g', 15));
-		ui->k3BotLineEdit->setText(QString::number(intrinsics.k3(), 'g', 15));
-		ui->p1BotLineEdit->setText(QString::number(intrinsics.p1(), 'g', 15));
-		ui->p2BotLineEdit->setText(QString::number(intrinsics.p2(), 'g', 15));
+		ui->fxEstimateLineEdit->setText(QString::number(intrinsics.fx(), 'g', 15));
+		ui->fyEstimateLineEdit->setText(QString::number(intrinsics.fy(), 'g', 15));
+		ui->cxEstimateLineEdit->setText(QString::number(intrinsics.cx(), 'g', 15));
+		ui->cyEstimateLineEdit->setText(QString::number(intrinsics.cy(), 'g', 15));
+		ui->k1EstimateLineEdit->setText(QString::number(intrinsics.k1(), 'g', 15));
+		ui->k2EstimateLineEdit->setText(QString::number(intrinsics.k2(), 'g', 15));
+		ui->k3EstimateLineEdit->setText(QString::number(intrinsics.k3(), 'g', 15));
+		ui->p1EstimateLineEdit->setText(QString::number(intrinsics.p1(), 'g', 15));
+		ui->p2EstimateLineEdit->setText(QString::number(intrinsics.p2(), 'g', 15));
 	}
 	catch (const std::exception& exception)
 	{
