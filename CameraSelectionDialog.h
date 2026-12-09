@@ -9,7 +9,7 @@
 
 namespace Ui
 {
-	class CameraSelectionDialog;
+	class cameraSelectionDialog;
 }
 
 class CameraSelectionDialog : public QDialog
@@ -24,11 +24,12 @@ public:
 	std::optional<std::size_t> selectedCameraIndex() const;
 
 private:
+	void deleteSelectedCalibration();
 	void importCalibration();
 	void exportSelectedCalibration();
 	void addCalibrationToTable(std::size_t index);
 	void updateSelectedCameraDetails(int row);
 
-	Ui::CameraSelectionDialog* ui;
+	Ui::cameraSelectionDialog* ui;
 	std::vector<geometry::CameraCalibration>& m_cameraCalibrations;
 };

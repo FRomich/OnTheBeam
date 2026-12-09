@@ -9,9 +9,11 @@
 #include <QAbstractItemView>
 #include <QMessageBox>
 #include <QPushButton>
+#include <QSignalBlocker>
 #include <QTableWidget>
 #include <QTableWidgetItem>
 
+#include <algorithm>
 #include <array>
 #include <chrono>
 #include <exception>
@@ -20,7 +22,7 @@
 CameraSelectionDialog::CameraSelectionDialog(
 	std::vector<geometry::CameraCalibration>& cameraCalibrations, QWidget* parent)
 	: QDialog(parent)
-	, ui(new Ui::CameraSelectionDialog)
+	, ui(new Ui::cameraSelectionDialog)
 	, m_cameraCalibrations(cameraCalibrations)
 {
 	ui->setupUi(this);
@@ -48,6 +50,8 @@ CameraSelectionDialog::CameraSelectionDialog(
 	connect(ui->cancelButton, &QPushButton::clicked, this, &QDialog::reject);
 	connect(ui->importButton, &QPushButton::clicked,
 		this, &CameraSelectionDialog::importCalibration);
+	connect(ui->deleteButton, &QPushButton::clicked,
+		this, &CameraSelectionDialog::deleteSelectedCalibration);
 	connect(ui->exportButton, &QPushButton::clicked,
 		this, &CameraSelectionDialog::exportSelectedCalibration);
 	connect(table, &QTableWidget::cellDoubleClicked, this, [this](int, int) { accept(); });
@@ -55,7 +59,9 @@ CameraSelectionDialog::CameraSelectionDialog(
 		[this](int row, int, int, int)
 		{
 			updateSelectedCameraDetails(row);
-			ui->exportButton->setEnabled(selectedCameraIndex().has_value());
+			const bool hasSelection = selectedCameraIndex().has_value();
+			ui->exportButton->setEnabled(hasSelection);
+			ui->deleteButton->setEnabled(hasSelection);
 		});
 	if (m_cameraCalibrations.empty())
 	{
@@ -110,6 +116,55 @@ void CameraSelectionDialog::addCalibrationToTable(std::size_t index)
 	auto* dateItem = new QTableWidgetItem(
 		formattedDateTime.toString(QStringLiteral("dd-MM-yyyy HH:mm:ss")));
 	ui->cameraTableWidget->setItem(row, 1, dateItem);
+}
+
+void CameraSelectionDialog::deleteSelectedCalibration()
+{
+	const std::optional<std::size_t> selectedIndex = selectedCameraIndex();
+	if (!selectedIndex)
+	{
+		return;
+	}
+
+	const QString calibrationName = QString::fromStdString(m_cameraCalibrations[*selectedIndex].name());
+	if (QMessageBox::question(this, tr("Delete camera calibration"),
+		tr("Delete camera calibration '%1'?").arg(calibrationName),
+		QMessageBox::Yes | QMessageBox::No, QMessageBox::No) != QMessageBox::Yes)
+	{
+		return;
+	}
+
+	const int selectedRow = ui->cameraTableWidget->currentRow();
+	{
+		QSignalBlocker signalBlocker(ui->cameraTableWidget);
+		m_cameraCalibrations.erase(m_cameraCalibrations.begin() + *selectedIndex);
+		ui->cameraTableWidget->removeRow(selectedRow);
+		for (int row = 0; row < ui->cameraTableWidget->rowCount(); ++row)
+		{
+			QTableWidgetItem* item = ui->cameraTableWidget->item(row, 0);
+			if (item != nullptr)
+			{
+				item->setData(Qt::UserRole, static_cast<qulonglong>(row));
+			}
+		}
+	}
+
+	if (m_cameraCalibrations.empty())
+	{
+		ui->cameraTableWidget->setCurrentCell(-1, -1);
+		updateSelectedCameraDetails(-1);
+		ui->okButton->setEnabled(false);
+		ui->exportButton->setEnabled(false);
+		ui->deleteButton->setEnabled(false);
+		return;
+	}
+
+	const int nextRow = std::min(selectedRow, ui->cameraTableWidget->rowCount() - 1);
+	ui->cameraTableWidget->setCurrentCell(nextRow, 0);
+	updateSelectedCameraDetails(nextRow);
+	ui->okButton->setEnabled(true);
+	ui->exportButton->setEnabled(true);
+	ui->deleteButton->setEnabled(true);
 }
 
 void CameraSelectionDialog::importCalibration()
