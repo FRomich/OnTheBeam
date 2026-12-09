@@ -6,6 +6,8 @@
 #include <stdexcept>
 #include <utility>
 
+class QString;
+
 namespace geometry
 {
 	class CameraIntrinsics
@@ -47,6 +49,9 @@ namespace geometry
 
 		const RadialDistortion& radialDistortion() const noexcept { return m_radialDistortion; }
 		const TangentialDistortion& tangentialDistortion() const noexcept { return m_tangentialDistortion; }
+
+		void saveXml(const QString& fileName) const;
+		static CameraIntrinsics loadXml(const QString& fileName);
 
 		Matrix matrix() const noexcept
 		{

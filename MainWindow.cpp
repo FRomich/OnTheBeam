@@ -1,14 +1,17 @@
 #include "MainWindow.h"
 #include "ui_MainWindow.h"
 #include "CameraCalibrationDialog.h"
+#include "Settings.h"
 
 #include <QAction>
+#include <QMessageBox>
 
 MainWindow::MainWindow(QWidget* parent)
 	: QMainWindow(parent)
 	, ui(new Ui::MainWindow)
 {
 	ui->setupUi(this);
+	initialization();
 	connect(ui->actionCamera_calibration, &QAction::triggered,
 		this, &MainWindow::openCameraCalibrationDialog);
 }
@@ -18,8 +21,33 @@ MainWindow::~MainWindow()
 	delete ui;
 }
 
+const std::vector<geometry::CameraCalibration>& MainWindow::cameraCalibrations() const noexcept
+{
+	return m_cameraCalibrations;
+}
+
+void MainWindow::initialization()
+{
+	const settings::Settings settings;
+	m_cameraCalibrations = settings.loadCameraCalibrations();
+}
+
 void MainWindow::openCameraCalibrationDialog()
 {
-	CameraCalibrationDialog dialog(this);
-	dialog.exec();
+	const std::vector<geometry::CameraCalibration> previousCalibrations = m_cameraCalibrations;
+	CameraCalibrationDialog dialog(m_cameraCalibrations, this);
+	dialog.showMaximized();
+	if (dialog.exec() == QDialog::Accepted)
+	{
+		try
+		{
+			const settings::Settings settings;
+			settings.saveCameraCalibrations(m_cameraCalibrations);
+		}
+		catch (const std::exception& exception)
+		{
+			m_cameraCalibrations = previousCalibrations;
+			QMessageBox::critical(this, tr("Settings error"), QString::fromUtf8(exception.what()));
+		}
+	}
 }

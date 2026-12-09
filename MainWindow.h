@@ -1,6 +1,10 @@
 #pragma once
 
+#include "CameraCalibration.h"
+
 #include <QMainWindow>
+
+#include <vector>
 
 namespace Ui
 {
@@ -15,9 +19,14 @@ public:
 	explicit MainWindow(QWidget* parent = nullptr);
 	~MainWindow() override;
 
+	const std::vector<geometry::CameraCalibration>& cameraCalibrations() const noexcept;
+
 private slots:
 	void openCameraCalibrationDialog();
 
 private:
+	void initialization();
+
 	Ui::MainWindow* ui;
+	std::vector<geometry::CameraCalibration> m_cameraCalibrations;
 };

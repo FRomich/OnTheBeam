@@ -29,11 +29,17 @@ target_sources(${PROJECT_NAME}
         main.cpp
         MainWindow.cpp
         CameraCalibrationDialog.cpp
+        CameraIntrinsics.cpp
+        PlanarPoseEstimator.cpp
+        Settings.cpp
         MainWindow.ui
         CameraCalibrationDialog.ui
     PUBLIC
         MainWindow.h
         CameraCalibrationDialog.h
+        PlanarPoseEstimator.h
+        Settings.h
+        CameraCalibration.h
         CameraIntrinsics.h
         CameraPose.h
         CameraResolution.h

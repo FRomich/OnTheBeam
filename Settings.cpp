@@ -1,0 +1,197 @@
+#include "Settings.h"
+
+#include <QDate>
+#include <QDebug>
+#include <QSettings>
+#include <QVariantList>
+
+#include <cmath>
+#include <limits>
+#include <stdexcept>
+#include <string>
+
+namespace
+{
+	double readDouble(QSettings& settings, const QString& key)
+	{
+		const QVariant value = settings.value(key);
+		bool ok = false;
+		const double result = value.toDouble(&ok);
+		if (!value.isValid() || !ok || !std::isfinite(result))
+		{
+			throw std::runtime_error(("Missing or invalid setting: " + key).toStdString());
+		}
+		return result;
+	}
+
+	int readInt(QSettings& settings, const QString& key)
+	{
+		const QVariant value = settings.value(key);
+		bool ok = false;
+		const int result = value.toInt(&ok);
+		if (!value.isValid() || !ok)
+		{
+			throw std::runtime_error(("Missing or invalid setting: " + key).toStdString());
+		}
+		return result;
+	}
+
+	std::runtime_error settingsError(const char* operation, QSettings::Status status)
+	{
+		return std::runtime_error(std::string("Failed to ") + operation + " camera calibrations in QSettings. Status: " +
+			std::to_string(static_cast<int>(status)));
+	}
+}
+
+std::vector<geometry::CameraCalibration> settings::Settings::loadCameraCalibrations() const
+{
+	QSettings settings;
+	std::vector<geometry::CameraCalibration> calibrations;
+	const int calibrationCount = settings.beginReadArray("cameraCalibrations");
+	for (int index = 0; index < calibrationCount; ++index)
+	{
+		settings.setArrayIndex(index);
+		try
+		{
+			const QString name = settings.value("name").toString();
+			if (name.isEmpty())
+			{
+				throw std::runtime_error("Missing camera name.");
+			}
+
+			const QDate date = QDate::fromString(settings.value("date").toString(), Qt::ISODate);
+			if (!date.isValid())
+			{
+				throw std::runtime_error("Missing or invalid calibration date.");
+			}
+			const std::chrono::year_month_day calendarDate{
+				std::chrono::year{date.year()},
+				std::chrono::month{static_cast<unsigned>(date.month())},
+				std::chrono::day{static_cast<unsigned>(date.day())}};
+			if (!calendarDate.ok())
+			{
+				throw std::runtime_error("Calibration date is outside the supported range.");
+			}
+			const geometry::CameraCalibration::Date calibrationDate{calendarDate};
+
+			const geometry::CameraIntrinsics intrinsics(
+				readDouble(settings, "intrinsics/fx"),
+				readDouble(settings, "intrinsics/fy"),
+				readDouble(settings, "intrinsics/cx"),
+				readDouble(settings, "intrinsics/cy"),
+				geometry::CameraIntrinsics::RadialDistortion(
+					readDouble(settings, "intrinsics/k1"),
+					readDouble(settings, "intrinsics/k2"),
+					readDouble(settings, "intrinsics/k3")),
+				geometry::CameraIntrinsics::TangentialDistortion(
+					readDouble(settings, "intrinsics/p1"),
+					readDouble(settings, "intrinsics/p2")));
+
+			const QVariant poseValue = settings.value("pose/cameraToWorld");
+			const QVariantList poseCoefficients = poseValue.toList();
+			if (!poseValue.isValid() || poseCoefficients.size() != 16)
+			{
+				throw std::runtime_error("Camera pose must contain 16 matrix coefficients.");
+			}
+			geometry::CameraPose::Transform cameraToWorld = geometry::CameraPose::Transform::Identity();
+			for (int row = 0; row < 4; ++row)
+			{
+				for (int column = 0; column < 4; ++column)
+				{
+					bool ok = false;
+					const double coefficient = poseCoefficients.at(row * 4 + column).toDouble(&ok);
+					if (!ok || !std::isfinite(coefficient))
+					{
+						throw std::runtime_error("Camera pose contains an invalid matrix coefficient.");
+					}
+					cameraToWorld.matrix()(row, column) = coefficient;
+				}
+			}
+			const geometry::CameraPose pose(cameraToWorld);
+
+			const geometry::CameraResolution resolution(
+				readInt(settings, "resolution/widthMax"),
+				readInt(settings, "resolution/heightMax"),
+				readInt(settings, "resolution/offsetX"),
+				readInt(settings, "resolution/offsetY"),
+				readInt(settings, "resolution/width"),
+				readInt(settings, "resolution/height"));
+
+			const QByteArray utf8Name = name.toUtf8();
+			calibrations.emplace_back(
+				std::string(utf8Name.constData(), static_cast<std::size_t>(utf8Name.size())),
+				intrinsics, pose, resolution, calibrationDate);
+		}
+		catch (const std::exception& exception)
+		{
+			qWarning().noquote() << "Skipping invalid camera calibration at index" << index << ":" << exception.what();
+		}
+	}
+	settings.endArray();
+
+	if (settings.status() != QSettings::NoError)
+	{
+		throw settingsError("read", settings.status());
+	}
+	return calibrations;
+}
+
+void settings::Settings::saveCameraCalibrations(
+	const std::vector<geometry::CameraCalibration>& calibrations) const
+{
+	if (calibrations.size() > static_cast<std::size_t>(std::numeric_limits<int>::max()))
+	{
+		throw std::length_error("Too many camera calibrations to store in QSettings.");
+	}
+
+	QSettings settings;
+	settings.remove("cameraCalibrations");
+	settings.beginWriteArray("cameraCalibrations", static_cast<int>(calibrations.size()));
+	for (std::size_t index = 0; index < calibrations.size(); ++index)
+	{
+		settings.setArrayIndex(static_cast<int>(index));
+		const geometry::CameraCalibration& calibration = calibrations[index];
+		settings.setValue("name", QString::fromStdString(calibration.name()));
+
+		const std::chrono::year_month_day date{calibration.calibrationDate()};
+		settings.setValue("date", QDate(static_cast<int>(date.year()), static_cast<int>(static_cast<unsigned>(date.month())),
+			static_cast<int>(static_cast<unsigned>(date.day()))).toString(Qt::ISODate));
+
+		const geometry::CameraIntrinsics& intrinsics = calibration.intrinsics();
+		settings.setValue("intrinsics/fx", intrinsics.fx());
+		settings.setValue("intrinsics/fy", intrinsics.fy());
+		settings.setValue("intrinsics/cx", intrinsics.cx());
+		settings.setValue("intrinsics/cy", intrinsics.cy());
+		settings.setValue("intrinsics/k1", intrinsics.k1());
+		settings.setValue("intrinsics/k2", intrinsics.k2());
+		settings.setValue("intrinsics/k3", intrinsics.k3());
+		settings.setValue("intrinsics/p1", intrinsics.p1());
+		settings.setValue("intrinsics/p2", intrinsics.p2());
+
+		QVariantList poseCoefficients;
+		const auto& poseMatrix = calibration.pose().cameraToWorld().matrix();
+		for (int row = 0; row < 4; ++row)
+		{
+			for (int column = 0; column < 4; ++column)
+			{
+				poseCoefficients.append(poseMatrix(row, column));
+			}
+		}
+		settings.setValue("pose/cameraToWorld", poseCoefficients);
+
+		const geometry::CameraResolution& resolution = calibration.resolution();
+		settings.setValue("resolution/widthMax", resolution.widthMax());
+		settings.setValue("resolution/heightMax", resolution.heightMax());
+		settings.setValue("resolution/offsetX", resolution.offsetX());
+		settings.setValue("resolution/offsetY", resolution.offsetY());
+		settings.setValue("resolution/width", resolution.width());
+		settings.setValue("resolution/height", resolution.height());
+	}
+	settings.endArray();
+	settings.sync();
+
+	if (settings.status() != QSettings::NoError)
+	{
+		throw settingsError("write", settings.status());
+	}
+}
