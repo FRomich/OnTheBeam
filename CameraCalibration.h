@@ -40,6 +40,7 @@ namespace geometry
 		const CameraIntrinsics& intrinsics() const noexcept { return m_intrinsics; }
 		const CameraPose& pose() const noexcept { return m_pose; }
 		const CameraResolution& resolution() const noexcept { return m_resolution; }
+		void saveXml(const QString& fileName) const;
 
 		void setName(std::string name)
 		{

@@ -29,6 +29,7 @@ target_sources(${PROJECT_NAME}
         main.cpp
         MainWindow.cpp
         CameraCalibrationDialog.cpp
+        CameraCalibration.cpp
         CameraSelectionDialog.cpp
         CameraIntrinsics.cpp
         PlanarPoseEstimator.cpp

@@ -24,6 +24,7 @@ public:
 	std::optional<std::size_t> selectedCameraIndex() const;
 
 private:
+	void exportSelectedCalibration();
 	void updateSelectedCameraDetails(int row);
 
 	Ui::CameraSelectionDialog* ui;

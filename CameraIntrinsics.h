@@ -7,6 +7,7 @@
 #include <utility>
 
 class QString;
+class QXmlStreamWriter;
 
 namespace geometry
 {
@@ -51,6 +52,7 @@ namespace geometry
 		const TangentialDistortion& tangentialDistortion() const noexcept { return m_tangentialDistortion; }
 
 		void saveXml(const QString& fileName) const;
+		void writeXml(QXmlStreamWriter& writer) const;
 		static CameraIntrinsics loadXml(const QString& fileName);
 
 		Matrix matrix() const noexcept

@@ -2,15 +2,19 @@
 #include "ui_CameraSelectionDialog.h"
 
 #include <QDateTime>
+#include <QFileDialog>
+#include <QFileInfo>
 #include <QHeaderView>
 #include <QLabel>
 #include <QAbstractItemView>
+#include <QMessageBox>
 #include <QPushButton>
 #include <QTableWidget>
 #include <QTableWidgetItem>
 
 #include <array>
 #include <chrono>
+#include <exception>
 
 CameraSelectionDialog::CameraSelectionDialog(
 	const std::vector<geometry::CameraCalibration>& cameraCalibrations, QWidget* parent)
@@ -50,9 +54,15 @@ CameraSelectionDialog::CameraSelectionDialog(
 
 	connect(ui->okButton, &QPushButton::clicked, this, &QDialog::accept);
 	connect(ui->cancelButton, &QPushButton::clicked, this, &QDialog::reject);
+	connect(ui->exportButton, &QPushButton::clicked,
+		this, &CameraSelectionDialog::exportSelectedCalibration);
 	connect(table, &QTableWidget::cellDoubleClicked, this, [this](int, int) { accept(); });
 	connect(table, &QTableWidget::currentCellChanged, this,
-		[this](int row, int, int, int) { updateSelectedCameraDetails(row); });
+		[this](int row, int, int, int)
+		{
+			updateSelectedCameraDetails(row);
+			ui->exportButton->setEnabled(selectedCameraIndex().has_value());
+		});
 	if (m_cameraCalibrations.empty())
 	{
 		updateSelectedCameraDetails(-1);
@@ -92,6 +102,64 @@ std::optional<std::size_t> CameraSelectionDialog::selectedCameraIndex() const
 	return static_cast<std::size_t>(index);
 }
 
+void CameraSelectionDialog::exportSelectedCalibration()
+{
+	const std::optional<std::size_t> selectedIndex = selectedCameraIndex();
+	if (!selectedIndex)
+	{
+		QMessageBox::warning(this, tr("Export camera calibration"),
+			tr("Select a camera calibration to export."));
+		return;
+	}
+
+	const geometry::CameraCalibration& calibration = m_cameraCalibrations[*selectedIndex];
+	QString safeName = QString::fromStdString(calibration.name());
+	for (qsizetype index = 0; index < safeName.size(); ++index)
+	{
+		const QChar character = safeName.at(index);
+		if (QStringLiteral("<>:\"/\\|?*").contains(character) ||
+			character.category() == QChar::Other_Control)
+		{
+			safeName[index] = QLatin1Char('_');
+		}
+	}
+	while (safeName.endsWith(QLatin1Char('.')) || safeName.endsWith(QLatin1Char(' ')))
+	{
+		safeName.chop(1);
+	}
+	if (safeName.isEmpty())
+	{
+		safeName = QStringLiteral("camera");
+	}
+
+	const auto timestamp = std::chrono::duration_cast<std::chrono::seconds>(
+		calibration.calibrationDateTime().time_since_epoch()).count();
+	const QDateTime dateTime = QDateTime::fromSecsSinceEpoch(timestamp, Qt::LocalTime);
+	const QString defaultFileName = safeName + QLatin1Char('_') +
+		dateTime.toString(QStringLiteral("yyyyMMdd_HHmmss")) + QStringLiteral(".xml");
+	QString fileName = QFileDialog::getSaveFileName(this, tr("Export camera calibration"),
+		defaultFileName, tr("Camera calibration XML (*.xml)"));
+	if (fileName.isEmpty())
+	{
+		return;
+	}
+	if (QFileInfo(fileName).suffix().isEmpty())
+	{
+		fileName += QStringLiteral(".xml");
+	}
+
+	try
+	{
+		calibration.saveXml(fileName);
+	}
+	catch (const std::exception& exception)
+	{
+		QMessageBox::critical(this, tr("Export camera calibration"), QString::fromUtf8(exception.what()));
+		return;
+	}
+	QMessageBox::information(this, tr("Export camera calibration"),
+		tr("Camera calibration exported to:\n%1").arg(fileName));
+}
 
 void CameraSelectionDialog::updateSelectedCameraDetails(int row)
 {
