@@ -8,6 +8,7 @@
 #include <stdexcept>
 #include <string>
 #include <utility>
+#include <QUuid>
 
 namespace geometry
 {
@@ -56,6 +57,7 @@ namespace geometry
 		void setIntrinsics(CameraIntrinsics intrinsics) { m_intrinsics = std::move(intrinsics); }
 		void setPose(CameraPose pose) { m_pose = std::move(pose); }
 		void setResolution(CameraResolution resolution) { m_resolution = std::move(resolution); }
+		void generateId() { id = QUuid::createUuid().toString().toStdString(); };
 
 
 		bool operator==(const CameraCalibration& other) const
@@ -65,6 +67,7 @@ namespace geometry
 		}
 
 	private:
+		std::string id;
 		std::string m_name;
 		DateTime m_calibrationDateTime;
 		CameraIntrinsics m_intrinsics;
