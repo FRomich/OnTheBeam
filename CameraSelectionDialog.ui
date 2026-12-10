@@ -287,7 +287,7 @@
      <item>
       <widget class="QPushButton" name="importButton">
        <property name="text">
-        <string>Import</string>
+        <string>Import1</string>
        </property>
       </widget>
      </item>
