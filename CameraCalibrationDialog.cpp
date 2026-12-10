@@ -43,7 +43,6 @@ public:
 		, m_pointMoved(std::move(pointMoved))
 	{
 		setMouseTracking(true);
-		setCursor(Qt::OpenHandCursor);
 		setToolTip(tr("Drag points with the left mouse button; pan with the right button; zoom with the wheel."));
 		hide();
 	}
@@ -106,7 +105,6 @@ protected:
 		{
 			m_panning = true;
 			m_lastPanPosition = event->position();
-			setCursor(Qt::ClosedHandCursor);
 			event->accept();
 			return;
 		}
@@ -132,15 +130,18 @@ protected:
 			m_pan += event->position() - m_lastPanPosition;
 			m_lastPanPosition = event->position();
 			update();
+			updateHoverCursor(event->position());
 			event->accept();
 			return;
 		}
 		if (m_draggedPoint >= 0 && (event->buttons() & Qt::LeftButton))
 		{
 			moveDraggedPoint(widgetToImage(event->position()));
+			updateHoverCursor(event->position());
 			event->accept();
 			return;
 		}
+		updateHoverCursor(event->position());
 		QWidget::mouseMoveEvent(event);
 	}
 
@@ -149,7 +150,7 @@ protected:
 		if (event->button() == Qt::RightButton && m_panning)
 		{
 			m_panning = false;
-			setCursor(Qt::OpenHandCursor);
+			updateHoverCursor(event->position());
 			event->accept();
 			return;
 		}
@@ -202,6 +203,18 @@ private:
 	{
 		const QRectF target = imageRect();
 		return (point - target.topLeft()) / m_zoom;
+	}
+
+	void updateHoverCursor(const QPointF& position)
+	{
+		if (pointAt(position) >= 0)
+		{
+			setCursor(Qt::OpenHandCursor);
+		}
+		else
+		{
+			unsetCursor();
+		}
 	}
 
 	int pointAt(const QPointF& widgetPosition) const
