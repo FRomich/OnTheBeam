@@ -25,7 +25,7 @@
         <x>0</x>
         <y>0</y>
         <width>1046</width>
-        <height>68</height>
+        <height>69</height>
        </rect>
       </property>
       <layout class="QVBoxLayout" name="estimateCamImageLayout">
@@ -63,7 +63,7 @@
         <x>0</x>
         <y>0</y>
         <width>1040</width>
-        <height>68</height>
+        <height>69</height>
        </rect>
       </property>
       <layout class="QVBoxLayout" name="baseCamImageLayout">
@@ -753,23 +753,13 @@
         <string>Points</string>
        </property>
        <layout class="QGridLayout" name="gridLayout_3">
-        <item row="2" column="0">
-         <widget class="QLabel" name="blueBaseLabel">
+        <item row="1" column="3">
+         <widget class="QLabel" name="greenBaseLabel">
           <property name="toolTip">
-           <string>LB</string>
+           <string>RT</string>
           </property>
           <property name="text">
-           <string>Blue:</string>
-          </property>
-         </widget>
-        </item>
-        <item row="2" column="4">
-         <widget class="QSpinBox" name="orangeBaseXSpinBox">
-          <property name="focusPolicy">
-           <enum>Qt::FocusPolicy::StrongFocus</enum>
-          </property>
-          <property name="maximum">
-           <number>10000</number>
+           <string>Green:</string>
           </property>
          </widget>
         </item>
@@ -781,95 +771,21 @@
           <property name="maximum">
            <number>10000</number>
           </property>
-         </widget>
-        </item>
-        <item row="1" column="0">
-         <widget class="QLabel" name="redBaseLabel">
-          <property name="toolTip">
-           <string>LT</string>
-          </property>
-          <property name="text">
-           <string>Red:</string>
+          <property name="value">
+           <number>100</number>
           </property>
          </widget>
         </item>
-        <item row="2" column="2">
-         <widget class="QSpinBox" name="blueBaseYSpinBox">
+        <item row="1" column="2">
+         <widget class="QSpinBox" name="redBaseYSpinBox">
           <property name="focusPolicy">
            <enum>Qt::FocusPolicy::StrongFocus</enum>
           </property>
           <property name="maximum">
            <number>10000</number>
           </property>
-         </widget>
-        </item>
-        <item row="2" column="5">
-         <widget class="QSpinBox" name="orangeBaseYSpinBox">
-          <property name="focusPolicy">
-           <enum>Qt::FocusPolicy::StrongFocus</enum>
-          </property>
-          <property name="maximum">
-           <number>10000</number>
-          </property>
-         </widget>
-        </item>
-        <item row="2" column="6">
-         <widget class="QPushButton" name="saveBasePointsButton">
-          <property name="text">
-           <string>Save</string>
-          </property>
-         </widget>
-        </item>
-        <item row="1" column="6">
-         <widget class="QPushButton" name="editBasePointsButton">
-          <property name="styleSheet">
-           <string>QPushButton:checked { background-color: #b7d7f0; border: 1px solid #1976d2; }</string>
-          </property>
-          <property name="text">
-           <string>Edit</string>
-          </property>
-          <property name="checkable">
-           <bool>true</bool>
-          </property>
-         </widget>
-        </item>
-        <item row="0" column="2">
-         <widget class="QLabel" name="basePointLeftYLable">
-          <property name="text">
-           <string>Y</string>
-          </property>
-          <property name="alignment">
-           <set>Qt::AlignmentFlag::AlignCenter</set>
-          </property>
-         </widget>
-        </item>
-        <item row="1" column="5">
-         <widget class="QSpinBox" name="greenBaseYSpinBox">
-          <property name="focusPolicy">
-           <enum>Qt::FocusPolicy::StrongFocus</enum>
-          </property>
-          <property name="maximum">
-           <number>10000</number>
-          </property>
-         </widget>
-        </item>
-        <item row="1" column="1">
-         <widget class="QSpinBox" name="redBaseXSpinBox">
-          <property name="focusPolicy">
-           <enum>Qt::FocusPolicy::StrongFocus</enum>
-          </property>
-          <property name="maximum">
-           <number>10000</number>
-          </property>
-         </widget>
-        </item>
-        <item row="1" column="3">
-         <widget class="QLabel" name="greenBaseLabel">
-          <property name="toolTip">
-           <string>RT</string>
-          </property>
-          <property name="text">
-           <string>Green:</string>
+          <property name="value">
+           <number>100</number>
           </property>
          </widget>
         </item>
@@ -881,35 +797,60 @@
           <property name="maximum">
            <number>10000</number>
           </property>
-         </widget>
-        </item>
-        <item row="2" column="3">
-         <widget class="QLabel" name="orangeBaseLabel">
-          <property name="toolTip">
-           <string>RB</string>
-          </property>
-          <property name="text">
-           <string>Orange:</string>
+          <property name="value">
+           <number>300</number>
           </property>
          </widget>
         </item>
-        <item row="0" column="4">
-         <widget class="QLabel" name="basePointRightXLable">
-          <property name="text">
-           <string>X</string>
-          </property>
-          <property name="alignment">
-           <set>Qt::AlignmentFlag::AlignCenter</set>
-          </property>
-         </widget>
-        </item>
-        <item row="1" column="2">
-         <widget class="QSpinBox" name="redBaseYSpinBox">
+        <item row="1" column="5">
+         <widget class="QSpinBox" name="greenBaseYSpinBox">
           <property name="focusPolicy">
            <enum>Qt::FocusPolicy::StrongFocus</enum>
           </property>
           <property name="maximum">
            <number>10000</number>
+          </property>
+          <property name="value">
+           <number>100</number>
+          </property>
+         </widget>
+        </item>
+        <item row="2" column="4">
+         <widget class="QSpinBox" name="orangeBaseXSpinBox">
+          <property name="focusPolicy">
+           <enum>Qt::FocusPolicy::StrongFocus</enum>
+          </property>
+          <property name="maximum">
+           <number>10000</number>
+          </property>
+          <property name="value">
+           <number>300</number>
+          </property>
+         </widget>
+        </item>
+        <item row="2" column="2">
+         <widget class="QSpinBox" name="blueBaseYSpinBox">
+          <property name="focusPolicy">
+           <enum>Qt::FocusPolicy::StrongFocus</enum>
+          </property>
+          <property name="maximum">
+           <number>10000</number>
+          </property>
+          <property name="value">
+           <number>300</number>
+          </property>
+         </widget>
+        </item>
+        <item row="2" column="5">
+         <widget class="QSpinBox" name="orangeBaseYSpinBox">
+          <property name="focusPolicy">
+           <enum>Qt::FocusPolicy::StrongFocus</enum>
+          </property>
+          <property name="maximum">
+           <number>10000</number>
+          </property>
+          <property name="value">
+           <number>300</number>
           </property>
          </widget>
         </item>
@@ -923,6 +864,49 @@
           </property>
          </widget>
         </item>
+        <item row="0" column="2">
+         <widget class="QLabel" name="basePointLeftYLable">
+          <property name="text">
+           <string>Y</string>
+          </property>
+          <property name="alignment">
+           <set>Qt::AlignmentFlag::AlignCenter</set>
+          </property>
+         </widget>
+        </item>
+        <item row="2" column="0">
+         <widget class="QLabel" name="blueBaseLabel">
+          <property name="toolTip">
+           <string>LB</string>
+          </property>
+          <property name="text">
+           <string>Blue:</string>
+          </property>
+         </widget>
+        </item>
+        <item row="0" column="4">
+         <widget class="QLabel" name="basePointRightXLable">
+          <property name="text">
+           <string>X</string>
+          </property>
+          <property name="alignment">
+           <set>Qt::AlignmentFlag::AlignCenter</set>
+          </property>
+         </widget>
+        </item>
+        <item row="1" column="1">
+         <widget class="QSpinBox" name="redBaseXSpinBox">
+          <property name="focusPolicy">
+           <enum>Qt::FocusPolicy::StrongFocus</enum>
+          </property>
+          <property name="maximum">
+           <number>10000</number>
+          </property>
+          <property name="value">
+           <number>100</number>
+          </property>
+         </widget>
+        </item>
         <item row="0" column="5">
          <widget class="QLabel" name="basePointRightYLable">
           <property name="text">
@@ -930,6 +914,26 @@
           </property>
           <property name="alignment">
            <set>Qt::AlignmentFlag::AlignCenter</set>
+          </property>
+         </widget>
+        </item>
+        <item row="2" column="3">
+         <widget class="QLabel" name="orangeBaseLabel">
+          <property name="toolTip">
+           <string>RB</string>
+          </property>
+          <property name="text">
+           <string>Orange:</string>
+          </property>
+         </widget>
+        </item>
+        <item row="1" column="0">
+         <widget class="QLabel" name="redBaseLabel">
+          <property name="toolTip">
+           <string>LT</string>
+          </property>
+          <property name="text">
+           <string>Red:</string>
           </property>
          </widget>
         </item>
@@ -1050,23 +1054,62 @@
         <string>Points</string>
        </property>
        <layout class="QGridLayout" name="gridLayout_4">
-        <item row="0" column="1">
-         <widget class="QLabel" name="EstimateLeftXLable">
-          <property name="text">
-           <string>X</string>
+        <item row="1" column="2">
+         <widget class="QSpinBox" name="redEstimateYSpinBox">
+          <property name="focusPolicy">
+           <enum>Qt::FocusPolicy::StrongFocus</enum>
           </property>
-          <property name="alignment">
-           <set>Qt::AlignmentFlag::AlignCenter</set>
+          <property name="maximum">
+           <number>10000</number>
+          </property>
+          <property name="value">
+           <number>100</number>
           </property>
          </widget>
         </item>
-        <item row="2" column="0">
-         <widget class="QLabel" name="blueEstimateLabel">
+        <item row="1" column="1">
+         <widget class="QSpinBox" name="redEstimateXSpinBox">
+          <property name="focusPolicy">
+           <enum>Qt::FocusPolicy::StrongFocus</enum>
+          </property>
+          <property name="maximum">
+           <number>10000</number>
+          </property>
+          <property name="value">
+           <number>100</number>
+          </property>
+         </widget>
+        </item>
+        <item row="2" column="3">
+         <widget class="QLabel" name="orangeEstimateLabel">
           <property name="toolTip">
-           <string>LB</string>
+           <string>RB</string>
           </property>
           <property name="text">
-           <string>Blue:</string>
+           <string>Orange:</string>
+          </property>
+         </widget>
+        </item>
+        <item row="2" column="2">
+         <widget class="QSpinBox" name="blueEstimateYSpinBox">
+          <property name="focusPolicy">
+           <enum>Qt::FocusPolicy::StrongFocus</enum>
+          </property>
+          <property name="maximum">
+           <number>10000</number>
+          </property>
+          <property name="value">
+           <number>300</number>
+          </property>
+         </widget>
+        </item>
+        <item row="1" column="3">
+         <widget class="QLabel" name="greenEstimateLabel">
+          <property name="toolTip">
+           <string>RT</string>
+          </property>
+          <property name="text">
+           <string>Green:</string>
           </property>
          </widget>
         </item>
@@ -1074,26 +1117,6 @@
          <widget class="QLabel" name="EstimateRightXLable">
           <property name="text">
            <string>X</string>
-          </property>
-          <property name="alignment">
-           <set>Qt::AlignmentFlag::AlignCenter</set>
-          </property>
-         </widget>
-        </item>
-        <item row="2" column="4">
-         <widget class="QSpinBox" name="orangeEstimateXSpinBox">
-          <property name="focusPolicy">
-           <enum>Qt::FocusPolicy::StrongFocus</enum>
-          </property>
-          <property name="maximum">
-           <number>10000</number>
-          </property>
-         </widget>
-        </item>
-        <item row="0" column="5">
-         <widget class="QLabel" name="EstimateRightYLable">
-          <property name="text">
-           <string>Y</string>
           </property>
           <property name="alignment">
            <set>Qt::AlignmentFlag::AlignCenter</set>
@@ -1108,75 +1131,8 @@
           <property name="maximum">
            <number>10000</number>
           </property>
-         </widget>
-        </item>
-        <item row="1" column="2">
-         <widget class="QSpinBox" name="redEstimateYSpinBox">
-          <property name="focusPolicy">
-           <enum>Qt::FocusPolicy::StrongFocus</enum>
-          </property>
-          <property name="maximum">
-           <number>10000</number>
-          </property>
-         </widget>
-        </item>
-        <item row="1" column="3">
-         <widget class="QLabel" name="greenEstimateLabel">
-          <property name="toolTip">
-           <string>RT</string>
-          </property>
-          <property name="text">
-           <string>Green:</string>
-          </property>
-         </widget>
-        </item>
-        <item row="1" column="1">
-         <widget class="QSpinBox" name="redEstimateXSpinBox">
-          <property name="focusPolicy">
-           <enum>Qt::FocusPolicy::StrongFocus</enum>
-          </property>
-          <property name="maximum">
-           <number>10000</number>
-          </property>
-         </widget>
-        </item>
-        <item row="2" column="2">
-         <widget class="QSpinBox" name="blueEstimateYSpinBox">
-          <property name="focusPolicy">
-           <enum>Qt::FocusPolicy::StrongFocus</enum>
-          </property>
-          <property name="maximum">
-           <number>10000</number>
-          </property>
-         </widget>
-        </item>
-        <item row="1" column="4">
-         <widget class="QSpinBox" name="greenEstimateXSpinBox">
-          <property name="focusPolicy">
-           <enum>Qt::FocusPolicy::StrongFocus</enum>
-          </property>
-          <property name="maximum">
-           <number>10000</number>
-          </property>
-         </widget>
-        </item>
-        <item row="2" column="5">
-         <widget class="QSpinBox" name="orangeEstimateYSpinBox">
-          <property name="focusPolicy">
-           <enum>Qt::FocusPolicy::StrongFocus</enum>
-          </property>
-          <property name="maximum">
-           <number>10000</number>
-          </property>
-         </widget>
-        </item>
-        <item row="2" column="3">
-         <widget class="QLabel" name="orangeEstimateLabel">
-          <property name="toolTip">
-           <string>RB</string>
-          </property>
-          <property name="text">
-           <string>Orange:</string>
+          <property name="value">
+           <number>100</number>
           </property>
          </widget>
         </item>
@@ -1190,6 +1146,16 @@
           </property>
          </widget>
         </item>
+        <item row="0" column="5">
+         <widget class="QLabel" name="EstimateRightYLable">
+          <property name="text">
+           <string>Y</string>
+          </property>
+          <property name="alignment">
+           <set>Qt::AlignmentFlag::AlignCenter</set>
+          </property>
+         </widget>
+        </item>
         <item row="0" column="2">
          <widget class="QLabel" name="EstimateLeftYLable">
           <property name="text">
@@ -1197,6 +1163,29 @@
           </property>
           <property name="alignment">
            <set>Qt::AlignmentFlag::AlignCenter</set>
+          </property>
+         </widget>
+        </item>
+        <item row="0" column="1">
+         <widget class="QLabel" name="EstimateLeftXLable">
+          <property name="text">
+           <string>X</string>
+          </property>
+          <property name="alignment">
+           <set>Qt::AlignmentFlag::AlignCenter</set>
+          </property>
+         </widget>
+        </item>
+        <item row="1" column="4">
+         <widget class="QSpinBox" name="greenEstimateXSpinBox">
+          <property name="focusPolicy">
+           <enum>Qt::FocusPolicy::StrongFocus</enum>
+          </property>
+          <property name="maximum">
+           <number>10000</number>
+          </property>
+          <property name="value">
+           <number>300</number>
           </property>
          </widget>
         </item>
@@ -1208,25 +1197,44 @@
           <property name="maximum">
            <number>10000</number>
           </property>
-         </widget>
-        </item>
-        <item row="1" column="6">
-         <widget class="QPushButton" name="editEstimatePointsButton">
-          <property name="styleSheet">
-           <string>QPushButton:checked { background-color: #b7d7f0; border: 1px solid #1976d2; }</string>
-          </property>
-          <property name="text">
-           <string>Edit</string>
-          </property>
-          <property name="checkable">
-           <bool>true</bool>
+          <property name="value">
+           <number>100</number>
           </property>
          </widget>
         </item>
-        <item row="2" column="6">
-         <widget class="QPushButton" name="saveEstimatePointsButton">
+        <item row="2" column="5">
+         <widget class="QSpinBox" name="orangeEstimateYSpinBox">
+          <property name="focusPolicy">
+           <enum>Qt::FocusPolicy::StrongFocus</enum>
+          </property>
+          <property name="maximum">
+           <number>10000</number>
+          </property>
+          <property name="value">
+           <number>300</number>
+          </property>
+         </widget>
+        </item>
+        <item row="2" column="0">
+         <widget class="QLabel" name="blueEstimateLabel">
+          <property name="toolTip">
+           <string>LB</string>
+          </property>
           <property name="text">
-           <string>Save</string>
+           <string>Blue:</string>
+          </property>
+         </widget>
+        </item>
+        <item row="2" column="4">
+         <widget class="QSpinBox" name="orangeEstimateXSpinBox">
+          <property name="focusPolicy">
+           <enum>Qt::FocusPolicy::StrongFocus</enum>
+          </property>
+          <property name="maximum">
+           <number>10000</number>
+          </property>
+          <property name="value">
+           <number>300</number>
           </property>
          </widget>
         </item>

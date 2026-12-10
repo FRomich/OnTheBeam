@@ -11,14 +11,19 @@
 #include <QLabel>
 #include <QListWidget>
 #include <QMessageBox>
+#include <QMouseEvent>
 #include <QPixmap>
 #include <QPushButton>
+#include <QRect>
+#include <QSpinBox>
 #include <QTime>
 #include <QVBoxLayout>
 
+#include <algorithm>
 #include <array>
 #include <cmath>
 #include <cstdint>
+#include <limits>
 #include <stdexcept>
 #include <string>
 
@@ -31,6 +36,43 @@ CameraCalibrationDialog::CameraCalibrationDialog(
 	ui->setupUi(this);
 	ui->baseDateTimeEdit->setDateTime(QDateTime::currentDateTime());
 	ui->estimateDateTimeEdit->setDateTime(QDateTime::currentDateTime());
+
+	const std::array<QString, 4> markerColors{
+		QStringLiteral("red"), QStringLiteral("green"),
+		QStringLiteral("blue"), QStringLiteral("orange")};
+	const std::array<QLabel*, 2> imageLabels{ui->baseImageLabel, ui->estimateImageLabel};
+	const std::array<std::array<QSpinBox*, 8>, 2> pointSpinBoxes{{
+		{{ui->redBaseXSpinBox, ui->redBaseYSpinBox,
+			ui->greenBaseXSpinBox, ui->greenBaseYSpinBox,
+			ui->blueBaseXSpinBox, ui->blueBaseYSpinBox,
+			ui->orangeBaseXSpinBox, ui->orangeBaseYSpinBox}},
+		{{ui->redEstimateXSpinBox, ui->redEstimateYSpinBox,
+			ui->greenEstimateXSpinBox, ui->greenEstimateYSpinBox,
+			ui->blueEstimateXSpinBox, ui->blueEstimateYSpinBox,
+			ui->orangeEstimateXSpinBox, ui->orangeEstimateYSpinBox}}
+	}};
+	for (std::size_t cameraIndex = 0; cameraIndex < imageLabels.size(); ++cameraIndex)
+	{
+		QLabel* imageLabel = imageLabels[cameraIndex];
+		imageLabel->installEventFilter(this);
+		for (std::size_t pointIndex = 0; pointIndex < m_pointMarkers[cameraIndex].size(); ++pointIndex)
+		{
+			auto* marker = new QLabel(imageLabel);
+			marker->setFixedSize(18, 18);
+			marker->setStyleSheet(QStringLiteral("background-color: %1; border: 2px solid white; border-radius: 9px;")
+				.arg(markerColors[pointIndex]));
+			marker->setCursor(Qt::OpenHandCursor);
+			marker->setMouseTracking(true);
+			marker->installEventFilter(this);
+			marker->hide();
+			m_pointMarkers[cameraIndex][pointIndex] = marker;
+		}
+		for (QSpinBox* spinBox : pointSpinBoxes[cameraIndex])
+		{
+			connect(spinBox, qOverload<int>(&QSpinBox::valueChanged), this,
+				[this, cameraIndex](int) { updatePointMarkers(cameraIndex); });
+		}
+	}
 
 	connect(ui->poseEstimateButton, &QPushButton::clicked,
 		this, &CameraCalibrationDialog::estimateCameraPose);
@@ -401,6 +443,7 @@ void CameraCalibrationDialog::loadImageBaseCamera()
 	ui->baseImageLabel->setPixmap(QPixmap::fromImage(image));
 	ui->baseImageLabel->setAlignment(Qt::AlignCenter);
 	ui->baseImageLabel->adjustSize();
+	m_cameraImageSizes[0] = image.size();
 	ui->widthMaxBaseLineEdit->setText(QString::number(image.width()));
 	ui->heightMaxBaseLineEdit->setText(QString::number(image.height()));
 	ui->widthBaseSpinBox->setMaximum(image.width());
@@ -411,6 +454,7 @@ void CameraCalibrationDialog::loadImageBaseCamera()
 	ui->heightBaseSpinBox->setValue(image.height());
 	ui->offsetXBaseSpinBox->setValue(0);
 	ui->offsetYBaseSpinBox->setValue(0);
+	updatePointMarkers(0);
 }
 
 void CameraCalibrationDialog::loadImageEstimateCamera()
@@ -436,6 +480,7 @@ void CameraCalibrationDialog::loadImageEstimateCamera()
 	ui->estimateImageLabel->setPixmap(QPixmap::fromImage(image));
 	ui->estimateImageLabel->setAlignment(Qt::AlignCenter);
 	ui->estimateImageLabel->adjustSize();
+	m_cameraImageSizes[1] = image.size();
 	ui->widthMaxEstimateLineEdit->setText(QString::number(image.width()));
 	ui->heightMaxEstimateLineEdit->setText(QString::number(image.height()));
 	ui->widthEstimateSpinBox->setMaximum(image.width());
@@ -446,6 +491,7 @@ void CameraCalibrationDialog::loadImageEstimateCamera()
 	ui->heightEstimateSpinBox->setValue(image.height());
 	ui->offsetXEstimateSpinBox->setValue(0);
 	ui->offsetYEstimateSpinBox->setValue(0);
+	updatePointMarkers(1);
 }
 
 void CameraCalibrationDialog::loadBaseCameraIntrinsics()
@@ -502,6 +548,226 @@ void CameraCalibrationDialog::loadEstimateCameraIntrinsics()
 	{
 		QMessageBox::warning(this, tr("Load estimate camera intrinsics"), QString::fromStdString(exception.what()));
 	}
+}
+
+void CameraCalibrationDialog::updatePointMarkers(std::size_t cameraIndex)
+{
+	if (cameraIndex >= m_cameraImageSizes.size() || m_cameraImageSizes[cameraIndex].isEmpty())
+	{
+		return;
+	}
+
+	const std::array<std::array<QSpinBox*, 8>, 2> pointSpinBoxes{{
+		{{ui->redBaseXSpinBox, ui->redBaseYSpinBox,
+			ui->greenBaseXSpinBox, ui->greenBaseYSpinBox,
+			ui->blueBaseXSpinBox, ui->blueBaseYSpinBox,
+			ui->orangeBaseXSpinBox, ui->orangeBaseYSpinBox}},
+		{{ui->redEstimateXSpinBox, ui->redEstimateYSpinBox,
+			ui->greenEstimateXSpinBox, ui->greenEstimateYSpinBox,
+			ui->blueEstimateXSpinBox, ui->blueEstimateYSpinBox,
+			ui->orangeEstimateXSpinBox, ui->orangeEstimateYSpinBox}}
+	}};
+	const std::array<QLabel*, 2> imageLabels{ui->baseImageLabel, ui->estimateImageLabel};
+	const QSize imageSize = m_cameraImageSizes[cameraIndex];
+	const QRect contents = imageLabels[cameraIndex]->contentsRect();
+	const QPoint imageOrigin(
+		contents.x() + (contents.width() - imageSize.width()) / 2,
+		contents.y() + (contents.height() - imageSize.height()) / 2);
+
+	for (std::size_t pointIndex = 0; pointIndex < m_pointMarkers[cameraIndex].size(); ++pointIndex)
+	{
+		QLabel* marker = m_pointMarkers[cameraIndex][pointIndex];
+		const int x = pointSpinBoxes[cameraIndex][pointIndex * 2]->value();
+		const int y = pointSpinBoxes[cameraIndex][pointIndex * 2 + 1]->value();
+		marker->move(imageOrigin + QPoint(x, y) - QPoint(marker->width() / 2, marker->height() / 2));
+		marker->show();
+	}
+}
+
+void CameraCalibrationDialog::movePointMarker(
+	std::size_t cameraIndex, std::size_t pointIndex, const QPoint& imagePoint)
+{
+	if (cameraIndex >= m_cameraImageSizes.size() || pointIndex >= m_pointMarkers[cameraIndex].size() ||
+		m_cameraImageSizes[cameraIndex].isEmpty())
+	{
+		return;
+	}
+
+	const std::array<std::array<QSpinBox*, 8>, 2> pointSpinBoxes{{
+		{{ui->redBaseXSpinBox, ui->redBaseYSpinBox,
+			ui->greenBaseXSpinBox, ui->greenBaseYSpinBox,
+			ui->blueBaseXSpinBox, ui->blueBaseYSpinBox,
+			ui->orangeBaseXSpinBox, ui->orangeBaseYSpinBox}},
+		{{ui->redEstimateXSpinBox, ui->redEstimateYSpinBox,
+			ui->greenEstimateXSpinBox, ui->greenEstimateYSpinBox,
+			ui->blueEstimateXSpinBox, ui->blueEstimateYSpinBox,
+			ui->orangeEstimateXSpinBox, ui->orangeEstimateYSpinBox}}
+	}};
+	const QSize imageSize = m_cameraImageSizes[cameraIndex];
+	pointSpinBoxes[cameraIndex][pointIndex * 2]->setValue(std::clamp(imagePoint.x(), 0, imageSize.width() - 1));
+	pointSpinBoxes[cameraIndex][pointIndex * 2 + 1]->setValue(std::clamp(imagePoint.y(), 0, imageSize.height() - 1));
+}
+
+QPoint CameraCalibrationDialog::imagePosition(std::size_t cameraIndex, const QPoint& labelPosition) const
+{
+	const std::array<QLabel*, 2> imageLabels{ui->baseImageLabel, ui->estimateImageLabel};
+	if (cameraIndex >= m_cameraImageSizes.size() || m_cameraImageSizes[cameraIndex].isEmpty())
+	{
+		return {};
+	}
+	const QSize imageSize = m_cameraImageSizes[cameraIndex];
+	const QRect contents = imageLabels[cameraIndex]->contentsRect();
+	const QPoint imageOrigin(
+		contents.x() + (contents.width() - imageSize.width()) / 2,
+		contents.y() + (contents.height() - imageSize.height()) / 2);
+	return labelPosition - imageOrigin;
+}
+
+QPoint CameraCalibrationDialog::imagePosition(QObject* watched, const QPoint& eventPosition) const
+{
+	const std::array<QLabel*, 2> imageLabels{ui->baseImageLabel, ui->estimateImageLabel};
+	for (std::size_t cameraIndex = 0; cameraIndex < imageLabels.size(); ++cameraIndex)
+	{
+		if (watched == imageLabels[cameraIndex])
+		{
+			return imagePosition(cameraIndex, eventPosition);
+		}
+		for (QLabel* marker : m_pointMarkers[cameraIndex])
+		{
+			if (watched == marker)
+			{
+				return imagePosition(cameraIndex,
+					marker->mapTo(imageLabels[cameraIndex], eventPosition));
+			}
+		}
+	}
+	return {};
+}
+
+bool CameraCalibrationDialog::eventFilter(QObject* watched, QEvent* event)
+{
+	const std::array<QLabel*, 2> imageLabels{ui->baseImageLabel, ui->estimateImageLabel};
+	int cameraIndex = -1;
+	int markerIndex = -1;
+	for (std::size_t index = 0; index < imageLabels.size(); ++index)
+	{
+		if (watched == imageLabels[index])
+		{
+			cameraIndex = static_cast<int>(index);
+			break;
+		}
+		for (std::size_t pointIndex = 0; pointIndex < m_pointMarkers[index].size(); ++pointIndex)
+		{
+			if (watched == m_pointMarkers[index][pointIndex])
+			{
+				cameraIndex = static_cast<int>(index);
+				markerIndex = static_cast<int>(pointIndex);
+				break;
+			}
+		}
+		if (cameraIndex >= 0)
+		{
+			break;
+		}
+	}
+	if (cameraIndex < 0)
+	{
+		return QDialog::eventFilter(watched, event);
+	}
+
+	const std::size_t camera = static_cast<std::size_t>(cameraIndex);
+	if (event->type() == QEvent::Resize && markerIndex < 0)
+	{
+		updatePointMarkers(camera);
+	}
+	if (m_cameraImageSizes[camera].isEmpty())
+	{
+		return QDialog::eventFilter(watched, event);
+	}
+
+	if (event->type() == QEvent::MouseButtonPress)
+	{
+		auto* mouseEvent = static_cast<QMouseEvent*>(event);
+		if (mouseEvent->button() != Qt::LeftButton)
+		{
+			return QDialog::eventFilter(watched, event);
+		}
+		const QPoint pointerPosition = imagePosition(watched, mouseEvent->position().toPoint());
+		const QSize imageSize = m_cameraImageSizes[camera];
+		if (pointerPosition.x() < 0 || pointerPosition.y() < 0 ||
+			pointerPosition.x() >= imageSize.width() || pointerPosition.y() >= imageSize.height())
+		{
+			return QDialog::eventFilter(watched, event);
+		}
+
+		if (markerIndex >= 0)
+		{
+			const std::array<std::array<QSpinBox*, 8>, 2> pointSpinBoxes{{
+				{{ui->redBaseXSpinBox, ui->redBaseYSpinBox,
+					ui->greenBaseXSpinBox, ui->greenBaseYSpinBox,
+					ui->blueBaseXSpinBox, ui->blueBaseYSpinBox,
+					ui->orangeBaseXSpinBox, ui->orangeBaseYSpinBox}},
+				{{ui->redEstimateXSpinBox, ui->redEstimateYSpinBox,
+					ui->greenEstimateXSpinBox, ui->greenEstimateYSpinBox,
+					ui->blueEstimateXSpinBox, ui->blueEstimateYSpinBox,
+					ui->orangeEstimateXSpinBox, ui->orangeEstimateYSpinBox}}
+			}};
+			m_draggedCamera = cameraIndex;
+			m_draggedPoint = markerIndex;
+			m_dragOffset = QPoint(
+				pointSpinBoxes[camera][static_cast<std::size_t>(markerIndex) * 2]->value(),
+				pointSpinBoxes[camera][static_cast<std::size_t>(markerIndex) * 2 + 1]->value()) - pointerPosition;
+			m_pointMarkers[camera][static_cast<std::size_t>(markerIndex)]->setCursor(Qt::ClosedHandCursor);
+		}
+		else
+		{
+			const std::array<std::array<QSpinBox*, 8>, 2> pointSpinBoxes{{
+				{{ui->redBaseXSpinBox, ui->redBaseYSpinBox,
+					ui->greenBaseXSpinBox, ui->greenBaseYSpinBox,
+					ui->blueBaseXSpinBox, ui->blueBaseYSpinBox,
+					ui->orangeBaseXSpinBox, ui->orangeBaseYSpinBox}},
+				{{ui->redEstimateXSpinBox, ui->redEstimateYSpinBox,
+					ui->greenEstimateXSpinBox, ui->greenEstimateYSpinBox,
+					ui->blueEstimateXSpinBox, ui->blueEstimateYSpinBox,
+					ui->orangeEstimateXSpinBox, ui->orangeEstimateYSpinBox}}
+			}};
+			long long closestDistance = std::numeric_limits<long long>::max();
+			for (std::size_t point = 0; point < m_pointMarkers[camera].size(); ++point)
+			{
+				const long long dx = static_cast<long long>(pointerPosition.x()) - pointSpinBoxes[camera][point * 2]->value();
+				const long long dy = static_cast<long long>(pointerPosition.y()) - pointSpinBoxes[camera][point * 2 + 1]->value();
+				const long long distance = dx * dx + dy * dy;
+				if (distance < closestDistance)
+				{
+					closestDistance = distance;
+					markerIndex = static_cast<int>(point);
+				}
+			}
+			movePointMarker(camera, static_cast<std::size_t>(markerIndex), pointerPosition);
+		}
+		mouseEvent->accept();
+		return true;
+	}
+
+	if (event->type() == QEvent::MouseMove && m_draggedCamera == cameraIndex && m_draggedPoint >= 0)
+	{
+		auto* mouseEvent = static_cast<QMouseEvent*>(event);
+		movePointMarker(camera, static_cast<std::size_t>(m_draggedPoint),
+			imagePosition(watched, mouseEvent->position().toPoint()) + m_dragOffset);
+		mouseEvent->accept();
+		return true;
+	}
+
+	if (event->type() == QEvent::MouseButtonRelease && m_draggedCamera == cameraIndex && m_draggedPoint >= 0)
+	{
+		m_pointMarkers[camera][static_cast<std::size_t>(m_draggedPoint)]->setCursor(Qt::OpenHandCursor);
+		m_draggedCamera = -1;
+		m_draggedPoint = -1;
+		event->accept();
+		return true;
+	}
+
+	return QDialog::eventFilter(watched, event);
 }
 
 void CameraCalibrationDialog::estimateCameraPose()
