@@ -2,16 +2,25 @@
 <ui version="4.0">
  <class>CameraCalibrationDialog</class>
  <widget class="QDialog" name="CameraCalibrationDialog">
+  <property name="windowModality">
+   <enum>Qt::WindowModality::WindowModal</enum>
+  </property>
   <property name="geometry">
    <rect>
     <x>0</x>
     <y>0</y>
-    <width>2114</width>
+    <width>1690</width>
     <height>457</height>
    </rect>
   </property>
   <property name="windowTitle">
    <string>Camera calibration</string>
+  </property>
+  <property name="sizeGripEnabled">
+   <bool>false</bool>
+  </property>
+  <property name="modal">
+   <bool>false</bool>
   </property>
   <layout class="QGridLayout" name="mainGridLayout">
    <item row="3" column="2" colspan="2">
@@ -24,7 +33,7 @@
        <rect>
         <x>0</x>
         <y>0</y>
-        <width>1046</width>
+        <width>834</width>
         <height>69</height>
        </rect>
       </property>
@@ -62,7 +71,7 @@
        <rect>
         <x>0</x>
         <y>0</y>
-        <width>1040</width>
+        <width>828</width>
         <height>69</height>
        </rect>
       </property>

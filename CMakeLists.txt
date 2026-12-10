@@ -43,7 +43,7 @@ target_sources(${PROJECT_NAME}
         MainWindow.ui
         CameraCalibrationDialog.ui
         CameraSelectionDialog.ui
-        darkstyle.qrc
+        #darkstyle.qrc
     PUBLIC
         MainWindow.h
         CameraCalibrationDialog.h

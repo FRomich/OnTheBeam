@@ -36,7 +36,14 @@ void MainWindow::openCameraCalibrationDialog()
 {
 	const std::vector<geometry::CameraCalibration> previousCalibrations = m_cameraCalibrations;
 	CameraCalibrationDialog dialog(m_cameraCalibrations, this);
-	dialog.showMaximized();
+	dialog.setWindowFlags(
+		Qt::Dialog |
+		Qt::WindowSystemMenuHint |
+		Qt::WindowMinimizeButtonHint |
+		Qt::WindowMaximizeButtonHint |
+		Qt::WindowCloseButtonHint
+	);
+	dialog.setWindowState(dialog.windowState() | Qt::WindowMaximized);
 	dialog.exec();
 
 	if (m_cameraCalibrations == previousCalibrations)
