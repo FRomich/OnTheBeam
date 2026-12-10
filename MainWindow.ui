@@ -13,6 +13,10 @@
   <property name="windowTitle">
    <string>MainWindow</string>
   </property>
+  <property name="windowIcon">
+   <iconset resource="darkstyle.qrc">
+    <normaloff>:/qss_icons/dark/rc/timber_law.png</normaloff>:/qss_icons/dark/rc/timber_law.png</iconset>
+  </property>
   <widget class="QWidget" name="centralwidget"/>
   <widget class="QMenuBar" name="menubar">
    <property name="geometry">
@@ -33,11 +37,17 @@
   </widget>
   <widget class="QStatusBar" name="statusbar"/>
   <action name="actionCamera_calibration">
+   <property name="icon">
+    <iconset resource="darkstyle.qrc">
+     <normaloff>:/qss_icons/dark/rc/base_icon.png</normaloff>:/qss_icons/dark/rc/base_icon.png</iconset>
+   </property>
    <property name="text">
     <string>Camera calibration</string>
    </property>
   </action>
  </widget>
- <resources/>
+ <resources>
+  <include location="darkstyle.qrc"/>
+ </resources>
  <connections/>
 </ui>
