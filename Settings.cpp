@@ -60,6 +60,7 @@ std::vector<geometry::CameraCalibration> settings::Settings::loadCameraCalibrati
 			{
 				throw std::runtime_error("Missing camera name.");
 			}
+			const QString id = settings.value("id").toString();
 
 			const QString storedDate = settings.value("date").toString();
 			QDateTime storedDateTime = QDateTime::fromString(storedDate, Qt::ISODate);
@@ -122,9 +123,11 @@ std::vector<geometry::CameraCalibration> settings::Settings::loadCameraCalibrati
 				readInt(settings, "resolution/height"));
 
 			const QByteArray utf8Name = name.toUtf8();
+			const QByteArray utf8Id = id.toUtf8();
 			calibrations.emplace_back(
 				std::string(utf8Name.constData(), static_cast<std::size_t>(utf8Name.size())),
-				intrinsics, pose, resolution, calibrationDateTime);
+				intrinsics, pose, resolution, calibrationDateTime,
+				std::string(utf8Id.constData(), static_cast<std::size_t>(utf8Id.size())));
 		}
 		catch (const std::exception& exception)
 		{
@@ -155,6 +158,7 @@ void settings::Settings::saveCameraCalibrations(
 	{
 		settings.setArrayIndex(static_cast<int>(index));
 		const geometry::CameraCalibration& calibration = calibrations[index];
+		settings.setValue("id", QString::fromStdString(calibration.id()));
 		settings.setValue("name", QString::fromStdString(calibration.name()));
 
 		const auto timestamp = std::chrono::duration_cast<std::chrono::seconds>(

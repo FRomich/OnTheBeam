@@ -17,6 +17,7 @@
 #include <array>
 #include <chrono>
 #include <exception>
+#include <iterator>
 #include <utility>
 
 CameraSelectionDialog::CameraSelectionDialog(
@@ -29,8 +30,8 @@ CameraSelectionDialog::CameraSelectionDialog(
 	setWindowTitle(tr("Select base camera calibration"));
 
 	auto* table = ui->cameraTableWidget;
-	table->setColumnCount(2);
-	table->setHorizontalHeaderLabels({tr("Name"), tr("Date/time")});
+	table->setColumnCount(3);
+	table->setHorizontalHeaderLabels({tr("UID"), tr("Name"), tr("Date/time")});
 	table->setRowCount(static_cast<int>(m_cameraCalibrations.size()));
 	table->setSelectionBehavior(QAbstractItemView::SelectRows);
 	table->setSelectionMode(QAbstractItemView::SingleSelection);
@@ -93,29 +94,40 @@ std::optional<std::size_t> CameraSelectionDialog::selectedCameraIndex() const
 		return std::nullopt;
 	}
 
-	bool indexOk = false;
-	const qulonglong index = item->data(Qt::UserRole).toULongLong(&indexOk);
-	if (!indexOk || index >= m_cameraCalibrations.size())
+	const QString selectedId = item->data(Qt::UserRole).toString();
+	if (selectedId.isEmpty())
 	{
 		return std::nullopt;
 	}
-	return static_cast<std::size_t>(index);
+
+	const auto calibration = std::find_if(m_cameraCalibrations.begin(), m_cameraCalibrations.end(),
+		[&selectedId](const geometry::CameraCalibration& candidate)
+		{
+			return QString::fromStdString(candidate.id()) == selectedId;
+		});
+	if (calibration == m_cameraCalibrations.end())
+	{
+		return std::nullopt;
+	}
+	return static_cast<std::size_t>(std::distance(m_cameraCalibrations.begin(), calibration));
 }
 
 void CameraSelectionDialog::addCalibrationToTable(std::size_t index)
 {
 	const geometry::CameraCalibration& calibration = m_cameraCalibrations.at(index);
 	const int row = static_cast<int>(index);
-	auto* nameItem = new QTableWidgetItem(QString::fromStdString(calibration.name()));
-	nameItem->setData(Qt::UserRole, static_cast<qulonglong>(index));
-	ui->cameraTableWidget->setItem(row, 0, nameItem);
+	auto* idItem = new QTableWidgetItem(QString::fromStdString(calibration.id()));
+	idItem->setData(Qt::UserRole, QString::fromStdString(calibration.id()));
+	ui->cameraTableWidget->setItem(row, 0, idItem);
+	ui->cameraTableWidget->setItem(row, 1,
+		new QTableWidgetItem(QString::fromStdString(calibration.name())));
 
 	const auto timestamp = std::chrono::duration_cast<std::chrono::seconds>(
 		calibration.calibrationDateTime().time_since_epoch()).count();
 	const QDateTime formattedDateTime = QDateTime::fromSecsSinceEpoch(timestamp, Qt::LocalTime);
 	auto* dateItem = new QTableWidgetItem(
 		formattedDateTime.toString(QStringLiteral("dd-MM-yyyy HH:mm:ss")));
-	ui->cameraTableWidget->setItem(row, 1, dateItem);
+	ui->cameraTableWidget->setItem(row, 2, dateItem);
 }
 
 void CameraSelectionDialog::deleteSelectedCalibration()
@@ -139,14 +151,6 @@ void CameraSelectionDialog::deleteSelectedCalibration()
 		QSignalBlocker signalBlocker(ui->cameraTableWidget);
 		m_cameraCalibrations.erase(m_cameraCalibrations.begin() + *selectedIndex);
 		ui->cameraTableWidget->removeRow(selectedRow);
-		for (int row = 0; row < ui->cameraTableWidget->rowCount(); ++row)
-		{
-			QTableWidgetItem* item = ui->cameraTableWidget->item(row, 0);
-			if (item != nullptr)
-			{
-				item->setData(Qt::UserRole, static_cast<qulonglong>(row));
-			}
-		}
 	}
 
 	if (m_cameraCalibrations.empty())
@@ -179,11 +183,35 @@ void CameraSelectionDialog::importCalibration()
 	try
 	{
 		geometry::CameraCalibration calibration = geometry::CameraCalibration::loadXml(fileName);
-		const std::size_t index = m_cameraCalibrations.size();
-		m_cameraCalibrations.push_back(std::move(calibration));
-		ui->cameraTableWidget->insertRow(static_cast<int>(index));
+		const auto existingCalibration = std::find_if(m_cameraCalibrations.begin(), m_cameraCalibrations.end(),
+			[&calibration](const geometry::CameraCalibration& candidate)
+			{
+				return candidate.hasSameId(calibration);
+			});
+
+		std::size_t index = 0;
+		if (existingCalibration != m_cameraCalibrations.end())
+		{
+			const QString id = QString::fromStdString(calibration.id());
+			if (QMessageBox::question(this, tr("Import camera calibration"),
+				tr("A camera calibration with UID '%1' already exists. Replace it?").arg(id),
+				QMessageBox::Yes | QMessageBox::No, QMessageBox::No) != QMessageBox::Yes)
+			{
+				return;
+			}
+			index = static_cast<std::size_t>(std::distance(m_cameraCalibrations.begin(), existingCalibration));
+			m_cameraCalibrations[index] = std::move(calibration);
+		}
+		else
+		{
+			index = m_cameraCalibrations.size();
+			m_cameraCalibrations.push_back(std::move(calibration));
+			ui->cameraTableWidget->insertRow(static_cast<int>(index));
+		}
+
 		addCalibrationToTable(index);
 		ui->cameraTableWidget->setCurrentCell(static_cast<int>(index), 0);
+		updateSelectedCameraDetails(static_cast<int>(index));
 		ui->okButton->setEnabled(true);
 		ui->exportButton->setEnabled(true);
 		ui->deleteButton->setEnabled(true);
@@ -227,7 +255,26 @@ void CameraSelectionDialog::exportSelectedCalibration()
 	const auto timestamp = std::chrono::duration_cast<std::chrono::seconds>(
 		calibration.calibrationDateTime().time_since_epoch()).count();
 	const QDateTime dateTime = QDateTime::fromSecsSinceEpoch(timestamp, Qt::LocalTime);
-	const QString defaultFileName = safeName + QLatin1Char('_') +
+	QString safeId = QString::fromStdString(calibration.id());
+	for (qsizetype index = 0; index < safeId.size(); ++index)
+	{
+		const QChar character = safeId.at(index);
+		if (QStringLiteral("<>:\"/\\|?*").contains(character) ||
+			character.category() == QChar::Other_Control)
+		{
+			safeId[index] = QLatin1Char('_');
+		}
+	}
+	while (safeId.endsWith(QLatin1Char('.')) || safeId.endsWith(QLatin1Char(' ')))
+	{
+		safeId.chop(1);
+	}
+	if (safeId.isEmpty())
+	{
+		safeId = QStringLiteral("unknown-id");
+	}
+
+	const QString defaultFileName = safeName + QLatin1Char('_') + safeId + QLatin1Char('_') +
 		dateTime.toString(QStringLiteral("yyyyMMdd_HHmmss")) + QStringLiteral(".xml");
 	QString fileName = QFileDialog::getSaveFileName(this, tr("Export camera calibration"),
 		defaultFileName, tr("Camera calibration XML (*.xml)"));
@@ -268,9 +315,13 @@ void CameraSelectionDialog::updateSelectedCameraDetails(int row)
 		ui->pose20Label, ui->pose21Label, ui->pose22Label, ui->pose23Label};
 
 	const QTableWidgetItem* item = row >= 0 ? ui->cameraTableWidget->item(row, 0) : nullptr;
-	bool indexOk = false;
-	const qulonglong selectedIndex = item ? item->data(Qt::UserRole).toULongLong(&indexOk) : 0;
-	if (!indexOk || selectedIndex >= m_cameraCalibrations.size())
+	const QString selectedId = item ? item->data(Qt::UserRole).toString() : QString();
+	const auto selectedCalibration = std::find_if(m_cameraCalibrations.begin(), m_cameraCalibrations.end(),
+		[&selectedId](const geometry::CameraCalibration& candidate)
+		{
+			return !selectedId.isEmpty() && QString::fromStdString(candidate.id()) == selectedId;
+		});
+	if (selectedCalibration == m_cameraCalibrations.end())
 	{
 		for (QLabel* label : intrinsicsLabels)
 		{
@@ -291,7 +342,7 @@ void CameraSelectionDialog::updateSelectedCameraDetails(int row)
 		return;
 	}
 
-	const geometry::CameraCalibration& calibration = m_cameraCalibrations[static_cast<std::size_t>(selectedIndex)];
+	const geometry::CameraCalibration& calibration = *selectedCalibration;
 	const geometry::CameraIntrinsics& intrinsics = calibration.intrinsics();
 	const std::array<double, 4> intrinsicsValues{
 		intrinsics.fx(), intrinsics.fy(), intrinsics.cx(), intrinsics.cy()};

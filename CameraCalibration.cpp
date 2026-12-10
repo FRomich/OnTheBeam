@@ -78,6 +78,7 @@ namespace geometry
 		writer.writeStartDocument();
 		writer.writeStartElement(QStringLiteral("CameraCalibration"));
 		writer.writeAttribute(QStringLiteral("version"), QStringLiteral("1"));
+		writer.writeAttribute(QStringLiteral("id"), QString::fromStdString(id()));
 		writer.writeTextElement(QStringLiteral("Name"), QString::fromStdString(name()));
 
 		const auto timestamp = std::chrono::duration_cast<std::chrono::seconds>(
@@ -149,6 +150,18 @@ namespace geometry
 			if (reader.attributes().value(QStringLiteral("version")) != QStringLiteral("1"))
 			{
 				throw std::runtime_error("Unsupported or missing camera calibration XML version.");
+			}
+
+			std::string calibrationId;
+			const auto idAttribute = reader.attributes().value(QStringLiteral("id"));
+			if (!idAttribute.isNull())
+			{
+				const QString id = idAttribute.toString();
+				if (id.isEmpty())
+				{
+					throw std::runtime_error("Camera calibration id must not be empty.");
+				}
+				calibrationId = id.toStdString();
 			}
 
 			std::optional<QString> calibrationName;
@@ -303,7 +316,8 @@ namespace geometry
 			}
 
 			return CameraCalibration(calibrationName->toStdString(), std::move(*cameraIntrinsics),
-				std::move(*cameraPose), std::move(*cameraResolution), *calibrationDateTime);
+				std::move(*cameraPose), std::move(*cameraResolution), *calibrationDateTime,
+				std::move(calibrationId));
 		}
 		catch (const std::exception& exception)
 		{

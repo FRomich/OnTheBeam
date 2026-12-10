@@ -24,6 +24,8 @@ public:
 private slots:
 	void loadBaseCameraCalibration();
 	void saveBaseCameraCalibration();
+	void loadEstimateCameraCalibration();
+	void saveEstimateCameraCalibration();
 	void loadBaseCameraIntrinsics();
 	void loadEstimateCameraIntrinsics();
 	void loadImageBaseCamera();

@@ -18,8 +18,10 @@ namespace geometry
 		using DateTime = std::chrono::sys_seconds;
 
 		CameraCalibration(std::string name, CameraIntrinsics intrinsics, CameraPose pose,
-			CameraResolution resolution, DateTime calibrationDateTime = currentDateTime())
-			: m_name(std::move(name))
+			CameraResolution resolution, DateTime calibrationDateTime = currentDateTime(),
+			std::string id = {})
+			: m_id(std::move(id))
+			, m_name(std::move(name))
 			, m_calibrationDateTime(calibrationDateTime)
 			, m_intrinsics(std::move(intrinsics))
 			, m_pose(std::move(pose))
@@ -29,6 +31,10 @@ namespace geometry
 			{
 				throw std::invalid_argument("CameraCalibration name must not be empty.");
 			}
+			if (m_id.empty())
+			{
+				generateId();
+			}
 		}
 
 		static DateTime currentDateTime()
@@ -36,6 +42,7 @@ namespace geometry
 			return std::chrono::floor<std::chrono::seconds>(std::chrono::system_clock::now());
 		}
 
+		const std::string& id() const noexcept { return m_id; }
 		const std::string& name() const noexcept { return m_name; }
 		DateTime calibrationDateTime() const noexcept { return m_calibrationDateTime; }
 		const CameraIntrinsics& intrinsics() const noexcept { return m_intrinsics; }
@@ -57,17 +64,20 @@ namespace geometry
 		void setIntrinsics(CameraIntrinsics intrinsics) { m_intrinsics = std::move(intrinsics); }
 		void setPose(CameraPose pose) { m_pose = std::move(pose); }
 		void setResolution(CameraResolution resolution) { m_resolution = std::move(resolution); }
-		void generateId() { id = QUuid::createUuid().toString().toStdString(); };
+		void generateId() { m_id = QUuid::createUuid().toString().toStdString(); }
 
-
-		bool operator==(const CameraCalibration& other) const
+		bool hasSameId(const CameraCalibration& other) const noexcept
 		{
-			return m_name == other.m_name &&
-				m_calibrationDateTime == other.m_calibrationDateTime;
+			return m_id == other.m_id;
+		}
+
+		bool operator==(const CameraCalibration& other) const noexcept
+		{
+			return m_id == other.m_id;
 		}
 
 	private:
-		std::string id;
+		std::string m_id;
 		std::string m_name;
 		DateTime m_calibrationDateTime;
 		CameraIntrinsics m_intrinsics;
