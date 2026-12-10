@@ -47,5 +47,7 @@ private:
 	Ui::CameraCalibrationDialog* ui;
 	std::vector<geometry::CameraCalibration>& m_cameraCalibrations;
 	std::optional<std::size_t> m_baseCameraCalibrationIndex;
+	std::optional<geometry::CameraPose> m_baseCameraPose;
+	std::optional<geometry::CameraPose> m_estimateCameraPose;
 	std::array<CameraImageCanvas*, 2> m_imageCanvases{};
 };

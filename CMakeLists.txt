@@ -33,6 +33,7 @@ target_sources(${PROJECT_NAME}
         CameraSelectionDialog.cpp
         CameraIntrinsics.cpp
         PlanarPoseEstimator.cpp
+        StereoCameraPoseEstimator.cpp
         Settings.cpp
         MainWindow.ui
         CameraCalibrationDialog.ui
@@ -42,6 +43,7 @@ target_sources(${PROJECT_NAME}
         CameraCalibrationDialog.h
         CameraSelectionDialog.h
         PlanarPoseEstimator.h
+        StereoCameraPoseEstimator.h
         Settings.h
         CameraCalibration.h
         CameraIntrinsics.h

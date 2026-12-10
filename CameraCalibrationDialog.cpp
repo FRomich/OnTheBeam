@@ -1,7 +1,7 @@
 #include "CameraCalibrationDialog.h"
 #include "CameraSelectionDialog.h"
+#include "StereoCameraPoseEstimator.h"
 #include "ui_CameraCalibrationDialog.h"
-#include "PlanarPoseEstimator.h"
 
 #include <QDate>
 #include <QDateTime>
@@ -112,12 +112,15 @@ protected:
 		}
 		if (event->button() == Qt::LeftButton && !m_image.isNull() && imageRect().contains(event->position()))
 		{
-			const QPointF imagePoint = widgetToImage(event->position());
-			m_draggedPoint = nearestPoint(imagePoint);
-			m_dragOffset = QPointF(m_points[static_cast<std::size_t>(m_draggedPoint)]) - imagePoint;
-			moveDraggedPoint(imagePoint);
-			event->accept();
-			return;
+			const int pointIndex = pointAt(event->position());
+			if (pointIndex >= 0)
+			{
+				const QPointF imagePoint = widgetToImage(event->position());
+				m_draggedPoint = pointIndex;
+				m_dragOffset = QPointF(m_points[static_cast<std::size_t>(m_draggedPoint)]) - imagePoint;
+				event->accept();
+				return;
+			}
 		}
 		QWidget::mousePressEvent(event);
 	}
@@ -201,21 +204,19 @@ private:
 		return (point - target.topLeft()) / m_zoom;
 	}
 
-	int nearestPoint(const QPointF& point) const
+	int pointAt(const QPointF& widgetPosition) const
 	{
-		int closest = 0;
-		double closestDistance = std::numeric_limits<double>::max();
+		constexpr double markerRadius = 9.0;
+		const double hitRadiusSquared = markerRadius * markerRadius;
 		for (std::size_t index = 0; index < m_points.size(); ++index)
 		{
-			const QPointF delta = QPointF(m_points[index]) - point;
-			const double distance = QPointF::dotProduct(delta, delta);
-			if (distance < closestDistance)
+			const QPointF delta = imageToWidget(m_points[index]) - widgetPosition;
+			if (QPointF::dotProduct(delta, delta) <= hitRadiusSquared)
 			{
-				closest = static_cast<int>(index);
-				closestDistance = distance;
+				return static_cast<int>(index);
 			}
 		}
-		return closest;
+		return -1;
 	}
 
 	void moveDraggedPoint(const QPointF& imagePosition)
@@ -368,7 +369,8 @@ void CameraCalibrationDialog::loadBaseCameraCalibration()
 	ui->offsetXBaseSpinBox->setValue(resolution.offsetX());
 	ui->offsetYBaseSpinBox->setValue(resolution.offsetY());
 
-	const auto& pose = calibration.pose().cameraToWorld().matrix();
+	m_baseCameraPose = calibration.pose();
+	const auto& pose = m_baseCameraPose->cameraToWorld().matrix();
 	const std::array<QLabel*, 12> poseLabels{
 		ui->basePose00Lable, ui->basePose01Lable, ui->basePose02Lable, ui->basePose03Lable,
 		ui->basePose10Lable, ui->basePose11Lable, ui->basePose12Lable, ui->basePose13Lable,
@@ -378,7 +380,7 @@ void CameraCalibrationDialog::loadBaseCameraCalibration()
 		for (int column = 0; column < 4; ++column)
 		{
 			poseLabels[static_cast<std::size_t>(row * 4 + column)]->setText(
-				QString::number(pose(row, column), 'g', 15));
+				QString::number(pose(row, column), 'f', 4));
 		}
 	}
 }
@@ -429,7 +431,8 @@ void CameraCalibrationDialog::loadEstimateCameraCalibration()
 	ui->offsetXEstimateSpinBox->setValue(resolution.offsetX());
 	ui->offsetYEstimateSpinBox->setValue(resolution.offsetY());
 
-	const auto& pose = calibration.pose().cameraToWorld().matrix();
+	m_estimateCameraPose = calibration.pose();
+	const auto& pose = m_estimateCameraPose->cameraToWorld().matrix();
 	const std::array<QLabel*, 12> poseLabels{
 		ui->estimatePose00Lable, ui->estimatePose01Lable, ui->estimatePose02Lable, ui->estimatePose03Lable,
 		ui->estimatePose10Lable, ui->estimatePose11Lable, ui->estimatePose12Lable, ui->estimatePose13Lable,
@@ -439,7 +442,7 @@ void CameraCalibrationDialog::loadEstimateCameraCalibration()
 		for (int column = 0; column < 4; ++column)
 		{
 			poseLabels[static_cast<std::size_t>(row * 4 + column)]->setText(
-				QString::number(pose(row, column), 'g', 15));
+				QString::number(pose(row, column), 'f', 4));
 		}
 	}
 }
@@ -498,18 +501,27 @@ void CameraCalibrationDialog::saveBaseCameraCalibration()
 		}
 		const geometry::CameraResolution resolution(widthMax, heightMax, offsetX, offsetY, width, height);
 
-		const std::array<QLabel*, 12> poseLabels{
-			ui->basePose00Lable, ui->basePose01Lable, ui->basePose02Lable, ui->basePose03Lable,
-			ui->basePose10Lable, ui->basePose11Lable, ui->basePose12Lable, ui->basePose13Lable,
-			ui->basePose20Lable, ui->basePose21Lable, ui->basePose22Lable, ui->basePose23Lable};
-		geometry::CameraPose::Transform cameraToWorld = geometry::CameraPose::Transform::Identity();
-		for (int row = 0; row < 3; ++row)
+		geometry::CameraPose cameraPose;
+		if (m_baseCameraPose)
 		{
-			for (int column = 0; column < 4; ++column)
+			cameraPose = *m_baseCameraPose;
+		}
+		else
+		{
+			const std::array<QLabel*, 12> poseLabels{
+				ui->basePose00Lable, ui->basePose01Lable, ui->basePose02Lable, ui->basePose03Lable,
+				ui->basePose10Lable, ui->basePose11Lable, ui->basePose12Lable, ui->basePose13Lable,
+				ui->basePose20Lable, ui->basePose21Lable, ui->basePose22Lable, ui->basePose23Lable};
+			geometry::CameraPose::Transform cameraToWorld = geometry::CameraPose::Transform::Identity();
+			for (int row = 0; row < 3; ++row)
 			{
-				const std::size_t poseIndex = static_cast<std::size_t>(row * 4 + column);
-				cameraToWorld.matrix()(row, column) = readFiniteDouble(poseLabels[poseIndex]->text(), "pose");
+				for (int column = 0; column < 4; ++column)
+				{
+					const std::size_t poseIndex = static_cast<std::size_t>(row * 4 + column);
+					cameraToWorld.matrix()(row, column) = readFiniteDouble(poseLabels[poseIndex]->text(), "pose");
+				}
 			}
+			cameraPose = geometry::CameraPose(cameraToWorld);
 		}
 
 		const QDate date = ui->baseDateTimeEdit->date();
@@ -531,9 +543,9 @@ void CameraCalibrationDialog::saveBaseCameraCalibration()
 		ui->baseDateTimeEdit->setDateTime(QDateTime::fromSecsSinceEpoch(timestamp, Qt::LocalTime));
 
 		geometry::CameraCalibration calibration(
-			name.toStdString(), intrinsics, geometry::CameraPose(cameraToWorld), resolution,
-			calibrationDateTime);
+			name.toStdString(), intrinsics, cameraPose, resolution, calibrationDateTime);
 		ui->lineEdit->setText(QString::fromStdString(calibration.id()));
+		m_baseCameraPose = calibration.pose();
 		m_cameraCalibrations.push_back(std::move(calibration));
 		m_baseCameraCalibrationIndex = m_cameraCalibrations.size() - 1;
 
@@ -600,18 +612,27 @@ void CameraCalibrationDialog::saveEstimateCameraCalibration()
 		}
 		const geometry::CameraResolution resolution(widthMax, heightMax, offsetX, offsetY, width, height);
 
-		const std::array<QLabel*, 12> poseLabels{
-			ui->estimatePose00Lable, ui->estimatePose01Lable, ui->estimatePose02Lable, ui->estimatePose03Lable,
-			ui->estimatePose10Lable, ui->estimatePose11Lable, ui->estimatePose12Lable, ui->estimatePose13Lable,
-			ui->estimatePose20Lable, ui->estimatePose21Lable, ui->estimatePose22Lable, ui->estimatePose23Lable};
-		geometry::CameraPose::Transform cameraToWorld = geometry::CameraPose::Transform::Identity();
-		for (int row = 0; row < 3; ++row)
+		geometry::CameraPose cameraPose;
+		if (m_estimateCameraPose)
 		{
-			for (int column = 0; column < 4; ++column)
+			cameraPose = *m_estimateCameraPose;
+		}
+		else
+		{
+			const std::array<QLabel*, 12> poseLabels{
+				ui->estimatePose00Lable, ui->estimatePose01Lable, ui->estimatePose02Lable, ui->estimatePose03Lable,
+				ui->estimatePose10Lable, ui->estimatePose11Lable, ui->estimatePose12Lable, ui->estimatePose13Lable,
+				ui->estimatePose20Lable, ui->estimatePose21Lable, ui->estimatePose22Lable, ui->estimatePose23Lable};
+			geometry::CameraPose::Transform cameraToWorld = geometry::CameraPose::Transform::Identity();
+			for (int row = 0; row < 3; ++row)
 			{
-				const std::size_t poseIndex = static_cast<std::size_t>(row * 4 + column);
-				cameraToWorld.matrix()(row, column) = readFiniteDouble(poseLabels[poseIndex]->text(), "pose");
+				for (int column = 0; column < 4; ++column)
+				{
+					const std::size_t poseIndex = static_cast<std::size_t>(row * 4 + column);
+					cameraToWorld.matrix()(row, column) = readFiniteDouble(poseLabels[poseIndex]->text(), "pose");
+				}
 			}
+			cameraPose = geometry::CameraPose(cameraToWorld);
 		}
 
 		const QDateTime dateTime = ui->estimateDateTimeEdit->dateTime();
@@ -623,9 +644,9 @@ void CameraCalibrationDialog::saveEstimateCameraCalibration()
 			std::chrono::seconds{dateTime.toSecsSinceEpoch()}};
 
 		geometry::CameraCalibration calibration(
-			name.toStdString(), intrinsics, geometry::CameraPose(cameraToWorld), resolution,
-			calibrationDateTime);
+			name.toStdString(), intrinsics, cameraPose, resolution, calibrationDateTime);
 		ui->lineEdit_2->setText(QString::fromStdString(calibration.id()));
+		m_estimateCameraPose = calibration.pose();
 		m_cameraCalibrations.push_back(std::move(calibration));
 
 		QMessageBox::information(this, tr("Camera calibration saved"),
@@ -804,4 +825,122 @@ bool CameraCalibrationDialog::eventFilter(QObject* watched, QEvent* event)
 
 void CameraCalibrationDialog::estimateCameraPose()
 {
+	try
+	{
+		const auto readFiniteDouble = [](const QString& text, const char* fieldName)
+		{
+			bool ok = false;
+			const double value = text.trimmed().toDouble(&ok);
+			if (!ok || !std::isfinite(value))
+			{
+				throw std::invalid_argument(std::string("Enter a valid value for ") + fieldName + ".");
+			}
+			return value;
+		};
+
+		const geometry::CameraIntrinsics baseIntrinsics(
+			readFiniteDouble(ui->fxBaseLineEdit->text(), "base Fx"),
+			readFiniteDouble(ui->fyBaseLineEdit->text(), "base Fy"),
+			readFiniteDouble(ui->cxBaseLineEdit->text(), "base Cx"),
+			readFiniteDouble(ui->cyBaseLineEdit->text(), "base Cy"),
+			geometry::CameraIntrinsics::RadialDistortion(
+				readFiniteDouble(ui->k1BaseLineEdit->text(), "base K1"),
+				readFiniteDouble(ui->k2BaseLineEdit->text(), "base K2"),
+				readFiniteDouble(ui->k3BaseLineEdit->text(), "base K3")),
+			geometry::CameraIntrinsics::TangentialDistortion(
+				readFiniteDouble(ui->p1BaseLineEdit->text(), "base P1"),
+				readFiniteDouble(ui->p2BaseLineEdit->text(), "base P2")));
+		const geometry::CameraIntrinsics estimateIntrinsics(
+			readFiniteDouble(ui->fxEstimateLineEdit->text(), "estimate Fx"),
+			readFiniteDouble(ui->fyEstimateLineEdit->text(), "estimate Fy"),
+			readFiniteDouble(ui->cxEstimateLineEdit->text(), "estimate Cx"),
+			readFiniteDouble(ui->cyEstimateLineEdit->text(), "estimate Cy"),
+			geometry::CameraIntrinsics::RadialDistortion(
+				readFiniteDouble(ui->k1EstimateLineEdit->text(), "estimate K1"),
+				readFiniteDouble(ui->k2EstimateLineEdit->text(), "estimate K2"),
+				readFiniteDouble(ui->k3EstimateLineEdit->text(), "estimate K3")),
+			geometry::CameraIntrinsics::TangentialDistortion(
+				readFiniteDouble(ui->p1EstimateLineEdit->text(), "estimate P1"),
+				readFiniteDouble(ui->p2EstimateLineEdit->text(), "estimate P2")));
+
+		const std::array<std::array<QSpinBox*, 8>, 2> pointSpinBoxes{{
+			{{ui->redBaseXSpinBox, ui->redBaseYSpinBox,
+				ui->greenBaseXSpinBox, ui->greenBaseYSpinBox,
+				ui->blueBaseXSpinBox, ui->blueBaseYSpinBox,
+				ui->orangeBaseXSpinBox, ui->orangeBaseYSpinBox}},
+			{{ui->redEstimateXSpinBox, ui->redEstimateYSpinBox,
+				ui->greenEstimateXSpinBox, ui->greenEstimateYSpinBox,
+				ui->blueEstimateXSpinBox, ui->blueEstimateYSpinBox,
+				ui->orangeEstimateXSpinBox, ui->orangeEstimateYSpinBox}}
+		}};
+		std::array<geometry::PlanarPoseEstimator::ImagePoints, 2> imagePoints;
+		for (std::size_t cameraIndex = 0; cameraIndex < imagePoints.size(); ++cameraIndex)
+		{
+			for (std::size_t pointIndex = 0; pointIndex < imagePoints[cameraIndex].size(); ++pointIndex)
+			{
+				imagePoints[cameraIndex][pointIndex] = Eigen::Vector2d(
+					pointSpinBoxes[cameraIndex][pointIndex * 2]->value(),
+					pointSpinBoxes[cameraIndex][pointIndex * 2 + 1]->value());
+			}
+		}
+
+		const geometry::StereoCameraPoseEstimator::Distances distances{
+			static_cast<double>(ui->baseRGSpinBox->value()),
+			static_cast<double>(ui->baseRBSpinBox->value()),
+			static_cast<double>(ui->baseROSpinBox->value()),
+			static_cast<double>(ui->baseGBSpinBox->value()),
+			static_cast<double>(ui->baseOGSpinBox->value()),
+			static_cast<double>(ui->baseOBSpinBox->value())};
+
+		const std::array<QLabel*, 12> basePoseLabels{
+			ui->basePose00Lable, ui->basePose01Lable, ui->basePose02Lable, ui->basePose03Lable,
+			ui->basePose10Lable, ui->basePose11Lable, ui->basePose12Lable, ui->basePose13Lable,
+			ui->basePose20Lable, ui->basePose21Lable, ui->basePose22Lable, ui->basePose23Lable};
+		geometry::CameraPose baseCameraPose;
+		if (m_baseCameraPose)
+		{
+			baseCameraPose = *m_baseCameraPose;
+		}
+		else
+		{
+			geometry::CameraPose::Transform baseCameraToWorld = geometry::CameraPose::Transform::Identity();
+			for (int row = 0; row < 3; ++row)
+			{
+				for (int column = 0; column < 4; ++column)
+				{
+					const std::size_t poseIndex = static_cast<std::size_t>(row * 4 + column);
+					baseCameraToWorld.matrix()(row, column) =
+						readFiniteDouble(basePoseLabels[poseIndex]->text(), "base camera pose");
+				}
+			}
+			baseCameraPose = geometry::CameraPose(baseCameraToWorld);
+		}
+
+		const geometry::StereoCameraPoseEstimator::Result result = geometry::StereoCameraPoseEstimator::estimate(
+			baseIntrinsics, imagePoints[0], estimateIntrinsics, imagePoints[1], distances, baseCameraPose);
+		m_estimateCameraPose = result.camera2ToWorld;
+		const auto& estimateCameraToWorld = m_estimateCameraPose->cameraToWorld().matrix();
+		const std::array<QLabel*, 12> estimatePoseLabels{
+			ui->estimatePose00Lable, ui->estimatePose01Lable, ui->estimatePose02Lable, ui->estimatePose03Lable,
+			ui->estimatePose10Lable, ui->estimatePose11Lable, ui->estimatePose12Lable, ui->estimatePose13Lable,
+			ui->estimatePose20Lable, ui->estimatePose21Lable, ui->estimatePose22Lable, ui->estimatePose23Lable};
+		for (int row = 0; row < 3; ++row)
+		{
+			for (int column = 0; column < 4; ++column)
+			{
+				const std::size_t poseIndex = static_cast<std::size_t>(row * 4 + column);
+				estimatePoseLabels[poseIndex]->setText(QString::number(estimateCameraToWorld(row, column), 'f', 4));
+			}
+		}
+
+		ui->repErrorLabel->setText(tr("Base RMS: %1 px | Estimate RMS: %2 px | Combined RMS: %3 px")
+			.arg(result.camera1ReprojectionRmsPixels, 0, 'f', 3)
+			.arg(result.camera2ReprojectionRmsPixels, 0, 'f', 3)
+			.arg(result.combinedReprojectionRmsPixels, 0, 'f', 3));
+	}
+	catch (const std::exception& exception)
+	{
+		ui->repErrorLabel->setText(tr("Calculation failed: %1").arg(QString::fromUtf8(exception.what())));
+		QMessageBox::warning(this, tr("Cannot estimate camera pose"), QString::fromUtf8(exception.what()));
+	}
 }

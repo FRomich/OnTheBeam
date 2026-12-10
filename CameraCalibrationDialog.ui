@@ -968,6 +968,9 @@
           <property name="maximum">
            <number>9999</number>
           </property>
+          <property name="value">
+           <number>1844</number>
+          </property>
          </widget>
         </item>
         <item row="0" column="1">
@@ -977,6 +980,9 @@
           </property>
           <property name="maximum">
            <number>9999</number>
+          </property>
+          <property name="value">
+           <number>1170</number>
           </property>
          </widget>
         </item>
@@ -992,6 +998,12 @@
           <property name="focusPolicy">
            <enum>Qt::FocusPolicy::StrongFocus</enum>
           </property>
+          <property name="maximum">
+           <number>9999</number>
+          </property>
+          <property name="value">
+           <number>1346</number>
+          </property>
          </widget>
         </item>
         <item row="0" column="2">
@@ -1002,9 +1014,9 @@
          </widget>
         </item>
         <item row="1" column="2">
-         <widget class="QLabel" name="baseORLabel">
+         <widget class="QLabel" name="baseGBLabel">
           <property name="text">
-           <string>Orange - Red:</string>
+           <string>Green - Blue:</string>
           </property>
          </widget>
         </item>
@@ -1023,15 +1035,21 @@
           <property name="maximum">
            <number>9999</number>
           </property>
+          <property name="value">
+           <number>1174</number>
+          </property>
          </widget>
         </item>
         <item row="1" column="3">
-         <widget class="QSpinBox" name="baseORSpinBox">
+         <widget class="QSpinBox" name="baseGBSpinBox">
           <property name="focusPolicy">
            <enum>Qt::FocusPolicy::StrongFocus</enum>
           </property>
           <property name="maximum">
            <number>9999</number>
+          </property>
+          <property name="value">
+           <number>1802</number>
           </property>
          </widget>
         </item>
@@ -1042,6 +1060,9 @@
           </property>
           <property name="maximum">
            <number>9999</number>
+          </property>
+          <property name="value">
+           <number>1444</number>
           </property>
          </widget>
         </item>
