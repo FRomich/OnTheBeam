@@ -18,6 +18,7 @@
 #include <QPushButton>
 #include <QRect>
 #include <QRectF>
+#include <QResizeEvent>
 #include <QSpinBox>
 #include <QWheelEvent>
 #include <QWidget>
@@ -57,14 +58,8 @@ public:
 			update();
 			return;
 		}
-		if (width() > 0 && height() > 0)
-		{
-			m_zoom = std::clamp(std::min(
-				static_cast<double>(width()) / m_image.width(),
-				static_cast<double>(height()) / m_image.height()), 0.01, 32.0);
-		}
+		resetView();
 		show();
-		update();
 	}
 
 	void setPoints(const std::array<QPoint, 4>& points)
@@ -74,6 +69,27 @@ public:
 	}
 
 protected:
+	void resizeEvent(QResizeEvent* event) override
+	{
+		QWidget::resizeEvent(event);
+		if (!m_viewModified && !m_image.isNull())
+		{
+			m_zoom = fitZoom();
+			update();
+		}
+	}
+
+	void mouseDoubleClickEvent(QMouseEvent* event) override
+	{
+		if (!m_image.isNull() && imageRect().contains(event->position()))
+		{
+			resetView();
+			updateHoverCursor(event->position());
+			event->accept();
+			return;
+		}
+		QWidget::mouseDoubleClickEvent(event);
+	}
 
 	void paintEvent(QPaintEvent*) override
 	{
@@ -127,6 +143,7 @@ protected:
 	{
 		if (m_panning)
 		{
+			m_viewModified = true;
 			m_pan += event->position() - m_lastPanPosition;
 			m_lastPanPosition = event->position();
 			update();
@@ -175,6 +192,7 @@ protected:
 		const double newZoom = std::clamp(m_zoom * factor, 0.05, 32.0);
 		if (newZoom != m_zoom)
 		{
+			m_viewModified = true;
 			const QPointF anchorImage = widgetToImage(event->position());
 			m_zoom = newZoom;
 			const QPointF imageCenter(m_image.width() / 2.0, m_image.height() / 2.0);
@@ -186,6 +204,25 @@ protected:
 	}
 
 private:
+	double fitZoom() const
+	{
+		if (m_image.isNull() || width() <= 0 || height() <= 0)
+		{
+			return 1.0;
+		}
+		return std::clamp(std::min(
+			static_cast<double>(width()) / m_image.width(),
+			static_cast<double>(height()) / m_image.height()), 0.01, 32.0);
+	}
+
+	void resetView()
+	{
+		m_zoom = fitZoom();
+		m_pan = {};
+		m_viewModified = false;
+		update();
+	}
+
 	QRectF imageRect() const
 	{
 		const QSizeF scaledSize = QSizeF(m_image.size()) * m_zoom;
@@ -252,6 +289,7 @@ private:
 	QPointF m_dragOffset;
 	double m_zoom = 1.0;
 	int m_draggedPoint = -1;
+	bool m_viewModified = false;
 	bool m_panning = false;
 };
 
