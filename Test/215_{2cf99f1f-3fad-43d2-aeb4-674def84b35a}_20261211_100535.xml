@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CameraCalibration version="1" id="{2cf99f1f-3fad-43d2-aeb4-674def84b35a}">
+    <Name>215</Name>
+    <DateTime>11-12-2026 10:05:35</DateTime>
+    <Camera>
+        <InternalParameters AU="1063.43126699" AV="1062.8402461" U0="981.68452183" V0="623.33112814"/>
+        <Distortion K1="-0.10492056" K2="0.04808983" K3="0" P1="0.00007203" P2="0.00033897"/>
+    </Camera>
+    <Resolution widthMax="1920" heightMax="1200" width="1920" height="1200" offsetX="0" offsetY="0"/>
+    <Pose convention="cameraToWorld">
+        <Row values="-0.99656398568113203 -0.057288001223848528 0.059818954848083097 -7.5734876143530165"/>
+        <Row values="-0.046785326517839343 0.98531696308142114 0.16419992535512304 -132.2119277122024"/>
+        <Row values="-0.068347316450318524 0.16083708272592231 -0.98461163773045879 1890.1295449932175"/>
+        <Row values="0 0 0 1"/>
+    </Pose>
+</CameraCalibration>
