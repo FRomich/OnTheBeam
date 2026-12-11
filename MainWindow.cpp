@@ -13,16 +13,32 @@ MainWindow::MainWindow(QWidget* parent)
 {
 	ui->setupUi(this);
 	initialization();
+
 	connect(ui->actionCamera_calibration, &QAction::triggered,
 		this, &MainWindow::openCameraCalibrationDialog);
+
 	connect(ui->actionView_3D_pose, &QAction::triggered,
 		this, &MainWindow::openCameraView3DPoseDialog);
+
 }
 
 MainWindow::~MainWindow()
 {
 	delete ui;
 }
+
+void MainWindow::hideEvent(QHideEvent* event)
+{
+	qDebug() << "MainWindow HIDE";
+	QMainWindow::hideEvent(event);
+}
+
+void MainWindow::showEvent(QShowEvent* event)
+{
+	qDebug() << "MainWindow SHOW";
+	QMainWindow::showEvent(event);
+}
+
 
 const std::vector<geometry::CameraCalibration>& MainWindow::cameraCalibrations() const noexcept
 {
@@ -46,7 +62,7 @@ void MainWindow::openCameraCalibrationDialog()
 		Qt::WindowMaximizeButtonHint |
 		Qt::WindowCloseButtonHint
 	);
-	dialog.setWindowState(dialog.windowState() | Qt::WindowMaximized);
+	dialog.setWindowState(dialog.windowState() /* | Qt::WindowMaximized*/);
 	dialog.exec();
 
 	if (m_cameraCalibrations == previousCalibrations)
@@ -88,6 +104,7 @@ void MainWindow::openCameraView3DPoseDialog()
 	}
 
 	View3DPoseDialog dialog(m_cameraCalibrations, this);
-	dialog.setWindowModality(Qt::ApplicationModal);
 	dialog.exec();
 }
+
+

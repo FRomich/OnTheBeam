@@ -21,6 +21,10 @@ public:
 
 	const std::vector<geometry::CameraCalibration>& cameraCalibrations() const noexcept;
 
+protected:
+	void hideEvent(QHideEvent* event) override;
+	void showEvent(QShowEvent* event) override;
+
 private slots:
 	void openCameraCalibrationDialog();
 	void openCameraView3DPoseDialog();
