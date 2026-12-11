@@ -1,5 +1,8 @@
 <RCC>
-	<qresource prefix="/res">
-		<file alias="aim.svg">aim.svg</file>
-	</qresource>
+  <qresource prefix="/res">
+    <file>3d-pose.png</file>
+    <file>timber-law.png</file>
+    <file>aim_icon.svg</file>
+    <file alias="aim.svg">aim.svg</file>
+  </qresource>
 </RCC>

@@ -11,11 +11,11 @@
    </rect>
   </property>
   <property name="windowTitle">
-   <string>MainWindow</string>
+   <string>OnTheBeam</string>
   </property>
   <property name="windowIcon">
-   <iconset resource="darkstyle.qrc">
-    <normaloff>:/qss_icons/dark/rc/timber_law.png</normaloff>:/qss_icons/dark/rc/timber_law.png</iconset>
+   <iconset resource="res/markers.qrc">
+    <normaloff>:/res/timber-law.png</normaloff>:/res/timber-law.png</iconset>
   </property>
   <widget class="QWidget" name="centralwidget"/>
   <widget class="QMenuBar" name="menubar">
@@ -32,22 +32,32 @@
      <string>Settings</string>
     </property>
     <addaction name="actionCamera_calibration"/>
+    <addaction name="actionView_3D_pose"/>
    </widget>
    <addaction name="menuSettings"/>
   </widget>
   <widget class="QStatusBar" name="statusbar"/>
   <action name="actionCamera_calibration">
    <property name="icon">
-    <iconset resource="darkstyle.qrc">
-     <normaloff>:/qss_icons/dark/rc/base_icon.png</normaloff>:/qss_icons/dark/rc/base_icon.png</iconset>
+    <iconset resource="res/markers.qrc">
+     <normaloff>:/res/aim_icon.svg</normaloff>:/res/aim_icon.svg</iconset>
    </property>
    <property name="text">
     <string>Camera calibration</string>
    </property>
   </action>
+  <action name="actionView_3D_pose">
+   <property name="icon">
+    <iconset resource="res/markers.qrc">
+     <normaloff>:/res/3d-pose.png</normaloff>:/res/3d-pose.png</iconset>
+   </property>
+   <property name="text">
+    <string>View 3D pose</string>
+   </property>
+  </action>
  </widget>
  <resources>
-  <include location="darkstyle.qrc"/>
+  <include location="res/markers.qrc"/>
  </resources>
  <connections/>
 </ui>

@@ -16,6 +16,10 @@
   <property name="windowTitle">
    <string>Camera calibration</string>
   </property>
+  <property name="windowIcon">
+   <iconset resource="res/markers.qrc">
+    <normaloff>:/res/aim_icon.svg</normaloff>:/res/aim_icon.svg</iconset>
+  </property>
   <property name="sizeGripEnabled">
    <bool>false</bool>
   </property>
@@ -1625,6 +1629,8 @@
    </item>
   </layout>
  </widget>
- <resources/>
+ <resources>
+  <include location="res/markers.qrc"/>
+ </resources>
  <connections/>
 </ui>

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ui version="4.0">
+ <class>view3DPoseDialog</class>
+ <widget class="QDialog" name="view3DPoseDialog">
+  <property name="geometry">
+   <rect>
+    <x>0</x>
+    <y>0</y>
+    <width>1185</width>
+    <height>719</height>
+   </rect>
+  </property>
+  <property name="windowTitle">
+   <string>3D pose</string>
+  </property>
+ </widget>
+ <resources/>
+ <connections/>
+</ui>

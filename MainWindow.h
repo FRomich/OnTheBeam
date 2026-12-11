@@ -23,6 +23,7 @@ public:
 
 private slots:
 	void openCameraCalibrationDialog();
+	void openCameraView3DPoseDialog();
 
 private:
 	void initialization();

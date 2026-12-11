@@ -75,3 +75,14 @@ void MainWindow::openCameraCalibrationDialog()
 		m_cameraCalibrations = previousCalibrations;
 	}
 }
+
+void MainWindow::openCameraView3DPoseDialog()
+{
+	if (m_cameraCalibrations.empty())
+	{
+		QMessageBox::warning(this, tr("No camera calibrations"), tr("Please calibrate the cameras first."));
+		return;
+	}
+
+
+}
