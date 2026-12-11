@@ -9,7 +9,7 @@
    <rect>
     <x>0</x>
     <y>0</y>
-    <width>1690</width>
+    <width>1858</width>
     <height>457</height>
    </rect>
   </property>
@@ -33,7 +33,7 @@
        <rect>
         <x>0</x>
         <y>0</y>
-        <width>834</width>
+        <width>918</width>
         <height>69</height>
        </rect>
       </property>
@@ -71,7 +71,7 @@
        <rect>
         <x>0</x>
         <y>0</y>
-        <width>828</width>
+        <width>912</width>
         <height>69</height>
        </rect>
       </property>
@@ -773,93 +773,114 @@
          </widget>
         </item>
         <item row="2" column="1">
-         <widget class="QSpinBox" name="blueBaseXSpinBox">
+         <widget class="QDoubleSpinBox" name="blueBaseXSpinBox">
           <property name="focusPolicy">
            <enum>Qt::FocusPolicy::StrongFocus</enum>
           </property>
+          <property name="decimals">
+           <number>1</number>
+          </property>
           <property name="maximum">
-           <number>10000</number>
+           <double>10000.000000000000000</double>
           </property>
           <property name="value">
-           <number>522</number>
+           <double>522.000000000000000</double>
           </property>
          </widget>
         </item>
         <item row="1" column="2">
-         <widget class="QSpinBox" name="redBaseYSpinBox">
+         <widget class="QDoubleSpinBox" name="redBaseYSpinBox">
           <property name="focusPolicy">
            <enum>Qt::FocusPolicy::StrongFocus</enum>
           </property>
+          <property name="decimals">
+           <number>1</number>
+          </property>
           <property name="maximum">
-           <number>10000</number>
+           <double>10000.000000000000000</double>
           </property>
           <property name="value">
-           <number>314</number>
+           <double>314.000000000000000</double>
           </property>
          </widget>
         </item>
         <item row="1" column="4">
-         <widget class="QSpinBox" name="greenBaseXSpinBox">
+         <widget class="QDoubleSpinBox" name="greenBaseXSpinBox">
           <property name="focusPolicy">
            <enum>Qt::FocusPolicy::StrongFocus</enum>
           </property>
+          <property name="decimals">
+           <number>1</number>
+          </property>
           <property name="maximum">
-           <number>10000</number>
+           <double>10000.000000000000000</double>
           </property>
           <property name="value">
-           <number>656</number>
+           <double>656.000000000000000</double>
           </property>
          </widget>
         </item>
         <item row="1" column="5">
-         <widget class="QSpinBox" name="greenBaseYSpinBox">
+         <widget class="QDoubleSpinBox" name="greenBaseYSpinBox">
           <property name="focusPolicy">
            <enum>Qt::FocusPolicy::StrongFocus</enum>
           </property>
+          <property name="decimals">
+           <number>1</number>
+          </property>
           <property name="maximum">
-           <number>10000</number>
+           <double>10000.000000000000000</double>
           </property>
           <property name="value">
-           <number>1197</number>
+           <double>1197.000000000000000</double>
           </property>
          </widget>
         </item>
         <item row="2" column="4">
-         <widget class="QSpinBox" name="orangeBaseXSpinBox">
+         <widget class="QDoubleSpinBox" name="orangeBaseXSpinBox">
           <property name="focusPolicy">
            <enum>Qt::FocusPolicy::StrongFocus</enum>
           </property>
+          <property name="decimals">
+           <number>1</number>
+          </property>
           <property name="maximum">
-           <number>10000</number>
+           <double>10000.000000000000000</double>
           </property>
           <property name="value">
-           <number>1189</number>
+           <double>1189.000000000000000</double>
           </property>
          </widget>
         </item>
         <item row="2" column="2">
-         <widget class="QSpinBox" name="blueBaseYSpinBox">
+         <widget class="QDoubleSpinBox" name="blueBaseYSpinBox">
           <property name="focusPolicy">
            <enum>Qt::FocusPolicy::StrongFocus</enum>
           </property>
+          <property name="decimals">
+           <number>1</number>
+          </property>
           <property name="maximum">
-           <number>10000</number>
+           <double>10000.000000000000000</double>
           </property>
           <property name="value">
-           <number>68</number>
+           <double>68.000000000000000</double>
           </property>
          </widget>
         </item>
         <item row="2" column="5">
-         <widget class="QSpinBox" name="orangeBaseYSpinBox">
+         <widget class="QDoubleSpinBox" name="orangeBaseYSpinBox">
           <property name="focusPolicy">
            <enum>Qt::FocusPolicy::StrongFocus</enum>
           </property>
+          <property name="decimals">
+           <number>1</number>
+          </property>
           <property name="maximum">
-           <number>10000</number>
+           <double>10000.000000000000000</double>
           </property>
           <property name="value">
-           <number>565</number>
+           <double>565.000000000000000</double>
           </property>
          </widget>
         </item>
@@ -904,15 +925,18 @@
          </widget>
         </item>
         <item row="1" column="1">
-         <widget class="QSpinBox" name="redBaseXSpinBox">
+         <widget class="QDoubleSpinBox" name="redBaseXSpinBox">
           <property name="focusPolicy">
            <enum>Qt::FocusPolicy::StrongFocus</enum>
           </property>
+          <property name="decimals">
+           <number>1</number>
+          </property>
           <property name="maximum">
-           <number>10000</number>
+           <double>10000.000000000000000</double>
           </property>
           <property name="value">
-           <number>1850</number>
+           <double>1850.000000000000000</double>
           </property>
          </widget>
         </item>
@@ -1085,28 +1109,34 @@
        </property>
        <layout class="QGridLayout" name="gridLayout_4">
         <item row="1" column="2">
-         <widget class="QSpinBox" name="redEstimateYSpinBox">
+         <widget class="QDoubleSpinBox" name="redEstimateYSpinBox">
           <property name="focusPolicy">
            <enum>Qt::FocusPolicy::StrongFocus</enum>
           </property>
+          <property name="decimals">
+           <number>1</number>
+          </property>
           <property name="maximum">
-           <number>10000</number>
+           <double>10000.000000000000000</double>
           </property>
           <property name="value">
-           <number>438</number>
+           <double>438.000000000000000</double>
           </property>
          </widget>
         </item>
         <item row="1" column="1">
-         <widget class="QSpinBox" name="redEstimateXSpinBox">
+         <widget class="QDoubleSpinBox" name="redEstimateXSpinBox">
           <property name="focusPolicy">
            <enum>Qt::FocusPolicy::StrongFocus</enum>
           </property>
+          <property name="decimals">
+           <number>1</number>
+          </property>
           <property name="maximum">
-           <number>10000</number>
+           <double>10000.000000000000000</double>
           </property>
           <property name="value">
-           <number>733</number>
+           <double>733.000000000000000</double>
           </property>
          </widget>
         </item>
@@ -1121,15 +1151,18 @@
          </widget>
         </item>
         <item row="2" column="2">
-         <widget class="QSpinBox" name="blueEstimateYSpinBox">
+         <widget class="QDoubleSpinBox" name="blueEstimateYSpinBox">
           <property name="focusPolicy">
            <enum>Qt::FocusPolicy::StrongFocus</enum>
           </property>
+          <property name="decimals">
+           <number>1</number>
+          </property>
           <property name="maximum">
-           <number>10000</number>
+           <double>10000.000000000000000</double>
           </property>
           <property name="value">
-           <number>50</number>
+           <double>50.000000000000000</double>
           </property>
          </widget>
         </item>
@@ -1154,15 +1187,18 @@
          </widget>
         </item>
         <item row="2" column="1">
-         <widget class="QSpinBox" name="blueEstimateXSpinBox">
+         <widget class="QDoubleSpinBox" name="blueEstimateXSpinBox">
           <property name="focusPolicy">
            <enum>Qt::FocusPolicy::StrongFocus</enum>
           </property>
+          <property name="decimals">
+           <number>1</number>
+          </property>
           <property name="maximum">
-           <number>10000</number>
+           <double>10000.000000000000000</double>
           </property>
           <property name="value">
-           <number>1559</number>
+           <double>1559.000000000000000</double>
           </property>
          </widget>
         </item>
@@ -1207,41 +1243,50 @@
          </widget>
         </item>
         <item row="1" column="4">
-         <widget class="QSpinBox" name="greenEstimateXSpinBox">
+         <widget class="QDoubleSpinBox" name="greenEstimateXSpinBox">
           <property name="focusPolicy">
            <enum>Qt::FocusPolicy::StrongFocus</enum>
           </property>
+          <property name="decimals">
+           <number>1</number>
+          </property>
           <property name="maximum">
-           <number>10000</number>
+           <double>10000.000000000000000</double>
           </property>
           <property name="value">
-           <number>1256</number>
+           <double>1256.000000000000000</double>
           </property>
          </widget>
         </item>
         <item row="1" column="5">
-         <widget class="QSpinBox" name="greenEstimateYSpinBox">
+         <widget class="QDoubleSpinBox" name="greenEstimateYSpinBox">
           <property name="focusPolicy">
            <enum>Qt::FocusPolicy::StrongFocus</enum>
           </property>
+          <property name="decimals">
+           <number>1</number>
+          </property>
           <property name="maximum">
-           <number>10000</number>
+           <double>10000.000000000000000</double>
           </property>
           <property name="value">
-           <number>1086</number>
+           <double>1086.000000000000000</double>
           </property>
          </widget>
         </item>
         <item row="2" column="5">
-         <widget class="QSpinBox" name="orangeEstimateYSpinBox">
+         <widget class="QDoubleSpinBox" name="orangeEstimateYSpinBox">
           <property name="focusPolicy">
            <enum>Qt::FocusPolicy::StrongFocus</enum>
           </property>
+          <property name="decimals">
+           <number>1</number>
+          </property>
           <property name="maximum">
-           <number>10000</number>
+           <double>10000.000000000000000</double>
           </property>
           <property name="value">
-           <number>653</number>
+           <double>653.000000000000000</double>
           </property>
          </widget>
         </item>
@@ -1256,15 +1301,18 @@
          </widget>
         </item>
         <item row="2" column="4">
-         <widget class="QSpinBox" name="orangeEstimateXSpinBox">
+         <widget class="QDoubleSpinBox" name="orangeEstimateXSpinBox">
           <property name="focusPolicy">
            <enum>Qt::FocusPolicy::StrongFocus</enum>
           </property>
+          <property name="decimals">
+           <number>1</number>
+          </property>
           <property name="maximum">
-           <number>10000</number>
+           <double>10000.000000000000000</double>
           </property>
           <property name="value">
-           <number>251</number>
+           <double>251.000000000000000</double>
           </property>
          </widget>
         </item>

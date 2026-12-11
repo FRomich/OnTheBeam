@@ -6,6 +6,7 @@
 #include <QDate>
 #include <QDateTime>
 #include <QDialogButtonBox>
+#include <QDoubleSpinBox>
 #include <QFileDialog>
 #include <QImageReader>
 #include <QKeyEvent>
@@ -38,7 +39,7 @@
 class CameraImageCanvas final : public QWidget
 {
 public:
-	using PointMovedCallback = std::function<void(std::size_t, const QPoint&)>;
+	using PointMovedCallback = std::function<void(std::size_t, const QPointF&)>;
 
 	explicit CameraImageCanvas(PointMovedCallback pointMoved, QWidget* parent = nullptr)
 		: QWidget(parent)
@@ -69,7 +70,7 @@ public:
 		show();
 	}
 
-	void setPoints(const std::array<QPoint, 4>& points)
+	void setPoints(const std::array<QPointF, 4>& points)
 	{
 		m_points = points;
 		update();
@@ -274,10 +275,10 @@ private:
 			QPointF(scaledSize.width() / 2.0, scaledSize.height() / 2.0), scaledSize);
 	}
 
-	QPointF imageToWidget(const QPoint& point) const
+	QPointF imageToWidget(const QPointF& point) const
 	{
 		const QRectF target = imageRect();
-		return target.topLeft() + QPointF(point) * m_zoom;
+		return target.topLeft() + point * m_zoom;
 	}
 
 	QPointF widgetToImage(const QPointF& point) const
@@ -317,9 +318,9 @@ private:
 	{
 		const int maxX = std::max(0, m_image.width() - 1);
 		const int maxY = std::max(0, m_image.height() - 1);
-		const QPoint point(
-			std::clamp(qRound(imagePosition.x() + m_dragOffset.x()), 0, maxX),
-			std::clamp(qRound(imagePosition.y() + m_dragOffset.y()), 0, maxY));
+		const QPointF point(
+			std::clamp(imagePosition.x() + m_dragOffset.x(), 0.0, static_cast<double>(maxX)),
+			std::clamp(imagePosition.y() + m_dragOffset.y(), 0.0, static_cast<double>(maxY)));
 		m_points[static_cast<std::size_t>(m_draggedPoint)] = point;
 		update();
 		m_pointMoved(static_cast<std::size_t>(m_draggedPoint), point);
@@ -330,7 +331,7 @@ private:
 	PointMovedCallback m_pointMoved;
 	QPixmap m_image;
 	QPixmap m_markerPixmap;
-	std::array<QPoint, 4> m_points{};
+	std::array<QPointF, 4> m_points{};
 	QPointF m_pan;
 	QPointF m_lastPanPosition;
 	QPointF m_dragOffset;
@@ -352,7 +353,7 @@ CameraCalibrationDialog::CameraCalibrationDialog(
 	ui->estimateDateTimeEdit->setDateTime(QDateTime::currentDateTime());
 
 	const std::array<QLabel*, 2> imageLabels{ui->baseImageLabel, ui->estimateImageLabel};
-	const std::array<std::array<QSpinBox*, 8>, 2> pointSpinBoxes{{
+	const std::array<std::array<QDoubleSpinBox*, 8>, 2> pointSpinBoxes{{
 		{{ui->redBaseXSpinBox, ui->redBaseYSpinBox,
 			ui->greenBaseXSpinBox, ui->greenBaseYSpinBox,
 			ui->blueBaseXSpinBox, ui->blueBaseYSpinBox,
@@ -368,9 +369,9 @@ CameraCalibrationDialog::CameraCalibrationDialog(
 		imageLabel->setText(QString());
 		imageLabel->installEventFilter(this);
 		m_imageCanvases[cameraIndex] = new CameraImageCanvas(
-			[this, cameraIndex](std::size_t pointIndex, const QPoint& point)
+			[this, cameraIndex](std::size_t pointIndex, const QPointF& point)
 			{
-				const std::array<std::array<QSpinBox*, 8>, 2> spinBoxes{{
+				const std::array<std::array<QDoubleSpinBox*, 8>, 2> spinBoxes{{
 					{{ui->redBaseXSpinBox, ui->redBaseYSpinBox,
 						ui->greenBaseXSpinBox, ui->greenBaseYSpinBox,
 						ui->blueBaseXSpinBox, ui->blueBaseYSpinBox,
@@ -384,10 +385,10 @@ CameraCalibrationDialog::CameraCalibrationDialog(
 				spinBoxes[cameraIndex][pointIndex * 2 + 1]->setValue(point.y());
 			}, imageLabel);
 		m_imageCanvases[cameraIndex]->setGeometry(imageLabel->contentsRect());
-		for (QSpinBox* spinBox : pointSpinBoxes[cameraIndex])
+		for (QDoubleSpinBox* spinBox : pointSpinBoxes[cameraIndex])
 		{
-			connect(spinBox, qOverload<int>(&QSpinBox::valueChanged), this,
-				[this, cameraIndex](int) { updatePointMarkers(cameraIndex); });
+			connect(spinBox, qOverload<double>(&QDoubleSpinBox::valueChanged), this,
+				[this, cameraIndex](double) { updatePointMarkers(cameraIndex); });
 		}
 	}
 
@@ -887,7 +888,7 @@ void CameraCalibrationDialog::updatePointMarkers(std::size_t cameraIndex)
 	{
 		return;
 	}
-	const std::array<std::array<QSpinBox*, 8>, 2> pointSpinBoxes{{
+	const std::array<std::array<QDoubleSpinBox*, 8>, 2> pointSpinBoxes{{
 		{{ui->redBaseXSpinBox, ui->redBaseYSpinBox,
 			ui->greenBaseXSpinBox, ui->greenBaseYSpinBox,
 			ui->blueBaseXSpinBox, ui->blueBaseYSpinBox,
@@ -897,10 +898,10 @@ void CameraCalibrationDialog::updatePointMarkers(std::size_t cameraIndex)
 			ui->blueEstimateXSpinBox, ui->blueEstimateYSpinBox,
 			ui->orangeEstimateXSpinBox, ui->orangeEstimateYSpinBox}}
 	}};
-	std::array<QPoint, 4> points;
+	std::array<QPointF, 4> points;
 	for (std::size_t index = 0; index < points.size(); ++index)
 	{
-		points[index] = QPoint(
+		points[index] = QPointF(
 			pointSpinBoxes[cameraIndex][index * 2]->value(),
 			pointSpinBoxes[cameraIndex][index * 2 + 1]->value());
 	}
@@ -962,7 +963,7 @@ void CameraCalibrationDialog::estimateCameraPose()
 				readFiniteDouble(ui->p1EstimateLineEdit->text(), "estimate P1"),
 				readFiniteDouble(ui->p2EstimateLineEdit->text(), "estimate P2")));
 
-		const std::array<std::array<QSpinBox*, 8>, 2> pointSpinBoxes{{
+		const std::array<std::array<QDoubleSpinBox*, 8>, 2> pointSpinBoxes{{
 			{{ui->redBaseXSpinBox, ui->redBaseYSpinBox,
 				ui->greenBaseXSpinBox, ui->greenBaseYSpinBox,
 				ui->blueBaseXSpinBox, ui->blueBaseYSpinBox,
