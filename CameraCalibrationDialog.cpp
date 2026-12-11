@@ -8,6 +8,7 @@
 #include <QDialogButtonBox>
 #include <QFileDialog>
 #include <QImageReader>
+#include <QKeyEvent>
 #include <QLabel>
 #include <QListWidget>
 #include <QMessageBox>
@@ -42,7 +43,13 @@ public:
 	explicit CameraImageCanvas(PointMovedCallback pointMoved, QWidget* parent = nullptr)
 		: QWidget(parent)
 		, m_pointMoved(std::move(pointMoved))
+		, m_markerPixmap(QStringLiteral(":/res/aim.svg"))
 	{
+		if (m_markerPixmap.isNull())
+		{
+			throw std::runtime_error("Failed to load point marker resource :/res/aim.svg.");
+		}
+		setFocusPolicy(Qt::StrongFocus);
 		setMouseTracking(true);
 		setToolTip(tr("Drag points with the left mouse button; pan with the right button; zoom with the wheel."));
 		hide();
@@ -107,11 +114,22 @@ protected:
 
 		const std::array<QColor, 4> colors{
 			QColor(Qt::red), QColor(Qt::green), QColor(Qt::blue), QColor(255, 165, 0)};
-		painter.setPen(QPen(Qt::white, 2.0));
 		for (std::size_t index = 0; index < m_points.size(); ++index)
 		{
-			painter.setBrush(colors[index]);
-			painter.drawEllipse(imageToWidget(m_points[index]), 8.0, 8.0);
+			const QPointF center = imageToWidget(m_points[index]);
+			if (m_draggedPoint == static_cast<int>(index) && m_controlPressed)
+			{
+				const double aimSize = std::min(width(), height()) * aimSizeControlRatio;
+				const QRectF markerRect(center.x() - aimSize / 2.0, center.y() - aimSize / 2.0,
+					aimSize, aimSize);
+				painter.drawPixmap(markerRect, m_markerPixmap, QRectF(m_markerPixmap.rect()));
+			}
+			else
+			{
+				painter.setPen(QPen(Qt::white, 2.0));
+				painter.setBrush(colors[index]);
+				painter.drawEllipse(center, 8.0, 8.0);
+			}
 		}
 	}
 
@@ -131,7 +149,10 @@ protected:
 			{
 				const QPointF imagePoint = widgetToImage(event->position());
 				m_draggedPoint = pointIndex;
+				m_controlPressed = event->modifiers().testFlag(Qt::ControlModifier);
 				m_dragOffset = QPointF(m_points[static_cast<std::size_t>(m_draggedPoint)]) - imagePoint;
+				setFocus(Qt::MouseFocusReason);
+				update();
 				event->accept();
 				return;
 			}
@@ -153,6 +174,7 @@ protected:
 		}
 		if (m_draggedPoint >= 0 && (event->buttons() & Qt::LeftButton))
 		{
+			m_controlPressed = event->modifiers().testFlag(Qt::ControlModifier);
 			moveDraggedPoint(widgetToImage(event->position()));
 			updateHoverCursor(event->position());
 			event->accept();
@@ -160,6 +182,26 @@ protected:
 		}
 		updateHoverCursor(event->position());
 		QWidget::mouseMoveEvent(event);
+	}
+
+	void keyPressEvent(QKeyEvent* event) override
+	{
+		if (event->key() == Qt::Key_Control && m_draggedPoint >= 0 && !m_controlPressed)
+		{
+			m_controlPressed = true;
+			update();
+		}
+		QWidget::keyPressEvent(event);
+	}
+
+	void keyReleaseEvent(QKeyEvent* event) override
+	{
+		if (event->key() == Qt::Key_Control && m_draggedPoint >= 0 && m_controlPressed)
+		{
+			m_controlPressed = false;
+			update();
+		}
+		QWidget::keyReleaseEvent(event);
 	}
 
 	void mouseReleaseEvent(QMouseEvent* event) override
@@ -174,6 +216,8 @@ protected:
 		if (event->button() == Qt::LeftButton && m_draggedPoint >= 0)
 		{
 			m_draggedPoint = -1;
+			m_controlPressed = false;
+			update();
 			event->accept();
 			return;
 		}
@@ -281,14 +325,18 @@ private:
 		m_pointMoved(static_cast<std::size_t>(m_draggedPoint), point);
 	}
 
+	static constexpr double aimSizeControlRatio = 0.5;
+
 	PointMovedCallback m_pointMoved;
 	QPixmap m_image;
+	QPixmap m_markerPixmap;
 	std::array<QPoint, 4> m_points{};
 	QPointF m_pan;
 	QPointF m_lastPanPosition;
 	QPointF m_dragOffset;
 	double m_zoom = 1.0;
 	int m_draggedPoint = -1;
+	bool m_controlPressed = false;
 	bool m_viewModified = false;
 	bool m_panning = false;
 };

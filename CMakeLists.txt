@@ -24,7 +24,7 @@ FetchContent_MakeAvailable(Eigen)
 #QT
 find_package(Qt6 REQUIRED COMPONENTS Widgets)
 qt_standard_project_setup()
-#set(CMAKE_AUTORCC ON)
+set(CMAKE_AUTORCC ON)
 
 qt_add_executable(${PROJECT_NAME} WIN32
 )
@@ -43,6 +43,7 @@ target_sources(${PROJECT_NAME}
         MainWindow.ui
         CameraCalibrationDialog.ui
         CameraSelectionDialog.ui
+        res/markers.qrc
         #darkstyle.qrc
     PUBLIC
         MainWindow.h

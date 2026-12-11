@@ -1,0 +1,5 @@
+<RCC>
+	<qresource prefix="/res">
+		<file alias="aim.svg">aim.svg</file>
+	</qresource>
+</RCC>

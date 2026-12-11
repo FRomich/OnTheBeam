@@ -781,7 +781,7 @@
            <number>10000</number>
           </property>
           <property name="value">
-           <number>521</number>
+           <number>522</number>
           </property>
          </widget>
         </item>
@@ -794,7 +794,7 @@
            <number>10000</number>
           </property>
           <property name="value">
-           <number>310</number>
+           <number>314</number>
           </property>
          </widget>
         </item>
@@ -807,7 +807,7 @@
            <number>10000</number>
           </property>
           <property name="value">
-           <number>657</number>
+           <number>656</number>
           </property>
          </widget>
         </item>
@@ -820,7 +820,7 @@
            <number>10000</number>
           </property>
           <property name="value">
-           <number>1194</number>
+           <number>1197</number>
           </property>
          </widget>
         </item>
@@ -833,7 +833,7 @@
            <number>10000</number>
           </property>
           <property name="value">
-           <number>1188</number>
+           <number>1189</number>
           </property>
          </widget>
         </item>
@@ -846,7 +846,7 @@
            <number>10000</number>
           </property>
           <property name="value">
-           <number>67</number>
+           <number>68</number>
           </property>
          </widget>
         </item>
@@ -859,7 +859,7 @@
            <number>10000</number>
           </property>
           <property name="value">
-           <number>564</number>
+           <number>565</number>
           </property>
          </widget>
         </item>
@@ -1093,7 +1093,7 @@
            <number>10000</number>
           </property>
           <property name="value">
-           <number>439</number>
+           <number>438</number>
           </property>
          </widget>
         </item>
@@ -1106,7 +1106,7 @@
            <number>10000</number>
           </property>
           <property name="value">
-           <number>735</number>
+           <number>733</number>
           </property>
          </widget>
         </item>
@@ -1129,7 +1129,7 @@
            <number>10000</number>
           </property>
           <property name="value">
-           <number>48</number>
+           <number>50</number>
           </property>
          </widget>
         </item>
@@ -1162,7 +1162,7 @@
            <number>10000</number>
           </property>
           <property name="value">
-           <number>1561</number>
+           <number>1559</number>
           </property>
          </widget>
         </item>
@@ -1241,7 +1241,7 @@
            <number>10000</number>
           </property>
           <property name="value">
-           <number>651</number>
+           <number>653</number>
           </property>
          </widget>
         </item>
