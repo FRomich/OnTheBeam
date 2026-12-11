@@ -6,13 +6,21 @@
    <rect>
     <x>0</x>
     <y>0</y>
-    <width>1185</width>
-    <height>719</height>
+    <width>432</width>
+    <height>335</height>
    </rect>
   </property>
   <property name="windowTitle">
    <string>3D pose</string>
   </property>
+  <layout class="QGridLayout" name="gridLayout">
+   <item row="0" column="1">
+    <widget class="QOpenGLWidget" name="openGLWidget"/>
+   </item>
+   <item row="0" column="0">
+    <widget class="QListWidget" name="poseListWidget"/>
+   </item>
+  </layout>
  </widget>
  <resources/>
  <connections/>

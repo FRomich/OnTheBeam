@@ -22,7 +22,7 @@ FetchContent_Declare(
 FetchContent_MakeAvailable(Eigen)
 
 #QT
-find_package(Qt6 REQUIRED COMPONENTS Widgets)
+find_package(Qt6 REQUIRED COMPONENTS Widgets OpenGLWidgets)
 qt_standard_project_setup()
 set(CMAKE_AUTORCC ON)
 
@@ -34,6 +34,7 @@ target_sources(${PROJECT_NAME}
         main.cpp
         MainWindow.cpp
         CameraCalibrationDialog.cpp
+        View3DPoseDialog.cpp
         CameraCalibration.cpp
         CameraSelectionDialog.cpp
         CameraIntrinsics.cpp
@@ -43,11 +44,12 @@ target_sources(${PROJECT_NAME}
         MainWindow.ui
         CameraCalibrationDialog.ui
         CameraSelectionDialog.ui
+        View3DPoseDialog.ui
         res/markers.qrc
-        #darkstyle.qrc
     PUBLIC
         MainWindow.h
         CameraCalibrationDialog.h
+        View3DPoseDialog.h
         CameraSelectionDialog.h
         PlanarPoseEstimator.h
         StereoCameraPoseEstimator.h
@@ -72,7 +74,8 @@ source_group("rsc" REGULAR_EXPRESSION ".*\\.qrc$")
 target_link_libraries(${PROJECT_NAME}
 	PRIVATE
 		Qt6::Widgets
-        Eigen3::Eigen
+		Qt6::OpenGLWidgets
+		Eigen3::Eigen
 )
 
 target_include_directories(${PROJECT_NAME}

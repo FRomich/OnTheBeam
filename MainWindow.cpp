@@ -2,6 +2,7 @@
 #include "ui_MainWindow.h"
 #include "CameraCalibrationDialog.h"
 #include "Settings.h"
+#include "View3DPoseDialog.h"
 
 #include <QAction>
 #include <QMessageBox>
@@ -14,6 +15,8 @@ MainWindow::MainWindow(QWidget* parent)
 	initialization();
 	connect(ui->actionCamera_calibration, &QAction::triggered,
 		this, &MainWindow::openCameraCalibrationDialog);
+	connect(ui->actionView_3D_pose, &QAction::triggered,
+		this, &MainWindow::openCameraView3DPoseDialog);
 }
 
 MainWindow::~MainWindow()
@@ -84,5 +87,7 @@ void MainWindow::openCameraView3DPoseDialog()
 		return;
 	}
 
-
+	View3DPoseDialog dialog(m_cameraCalibrations, this);
+	dialog.setWindowModality(Qt::ApplicationModal);
+	dialog.exec();
 }
