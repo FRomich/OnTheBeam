@@ -29,10 +29,16 @@ set(CMAKE_AUTORCC ON)
 qt_add_executable(${PROJECT_NAME} WIN32
 )
 
+add_subdirectory(CameraSdk)
+
 target_sources(${PROJECT_NAME}
     PRIVATE
         main.cpp
         MainWindow.cpp
+        ConsoleWidget.cpp
+        CameraManager.cpp
+        CameraWidget.cpp
+        AddCameraDialog.cpp
         CameraCalibrationDialog.cpp
         View3DPoseDialog.cpp
         CameraCalibration.cpp
@@ -42,12 +48,18 @@ target_sources(${PROJECT_NAME}
         StereoCameraPoseEstimator.cpp
         Settings.cpp
         MainWindow.ui
+        CameraWidget.ui
         CameraCalibrationDialog.ui
         CameraSelectionDialog.ui
         View3DPoseDialog.ui
         res/markers.qrc
+
     PUBLIC
         MainWindow.h
+        ConsoleWidget.h
+        CameraManager.h
+        CameraWidget.h
+        AddCameraDialog.h
         CameraCalibrationDialog.h
         View3DPoseDialog.h
         CameraSelectionDialog.h
@@ -76,6 +88,7 @@ target_link_libraries(${PROJECT_NAME}
 		Qt6::Widgets
 		Qt6::OpenGL
 		Eigen3::Eigen
+		CameraSdk
 )
 
 target_include_directories(${PROJECT_NAME}

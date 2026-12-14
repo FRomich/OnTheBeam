@@ -1,5 +1,6 @@
 #include "CameraCalibrationDialog.h"
 #include "CameraSelectionDialog.h"
+#include "ConsoleWidget.h"
 #include "StereoCameraPoseEstimator.h"
 #include "ui_CameraCalibrationDialog.h"
 
@@ -416,6 +417,8 @@ CameraCalibrationDialog::CameraCalibrationDialog(
 		this, &CameraCalibrationDialog::loadImageBaseCamera);
 	connect(ui->browseEstimateImageButton, &QPushButton::clicked,
 		this, &CameraCalibrationDialog::loadImageEstimateCamera);
+
+	adjustSize();
 }
 
 CameraCalibrationDialog::~CameraCalibrationDialog()
@@ -440,6 +443,8 @@ void CameraCalibrationDialog::loadBaseCameraCalibration()
 
 	m_baseCameraCalibrationIndex = *selectedIndex;
 	const geometry::CameraCalibration& calibration = m_cameraCalibrations[*selectedIndex];
+	LOG_MESSAGE(tr("Loaded base camera calibration '%1'").arg(QString::fromStdString(calibration.name())),
+		LOG_STANDARD);
 	ui->lineEdit->setText(QString::fromStdString(calibration.id()));
 	ui->baseNameLineEdit->setText(QString::fromStdString(calibration.name()));
 	const auto timestamp = std::chrono::duration_cast<std::chrono::seconds>(
@@ -502,6 +507,8 @@ void CameraCalibrationDialog::loadEstimateCameraCalibration()
 	}
 
 	const geometry::CameraCalibration& calibration = m_cameraCalibrations[*selectedIndex];
+	LOG_MESSAGE(tr("Loaded estimate camera calibration '%1'").arg(QString::fromStdString(calibration.name())),
+		LOG_STANDARD);
 	ui->lineEdit_2->setText(QString::fromStdString(calibration.id()));
 	ui->estimateNameLineEdit->setText(QString::fromStdString(calibration.name()));
 	const auto timestamp = std::chrono::duration_cast<std::chrono::seconds>(
@@ -648,6 +655,7 @@ void CameraCalibrationDialog::saveBaseCameraCalibration()
 		m_baseCameraPose = calibration.pose();
 		m_cameraCalibrations.push_back(std::move(calibration));
 		m_baseCameraCalibrationIndex = m_cameraCalibrations.size() - 1;
+		LOG_MESSAGE(tr("Added base camera calibration '%1' to the list").arg(name), LOG_STANDARD);
 
 		QMessageBox::information(this, tr("Camera calibration saved"),
 			tr("The base camera calibration was saved to the calibration list."));
@@ -748,6 +756,7 @@ void CameraCalibrationDialog::saveEstimateCameraCalibration()
 		ui->lineEdit_2->setText(QString::fromStdString(calibration.id()));
 		m_estimateCameraPose = calibration.pose();
 		m_cameraCalibrations.push_back(std::move(calibration));
+		LOG_MESSAGE(tr("Added estimate camera calibration '%1' to the list").arg(name), LOG_STANDARD);
 
 		QMessageBox::information(this, tr("Camera calibration saved"),
 			tr("The estimate camera calibration was saved to the calibration list."));
@@ -790,6 +799,7 @@ void CameraCalibrationDialog::loadImageBaseCamera()
 	ui->offsetXBaseSpinBox->setValue(0);
 	ui->offsetYBaseSpinBox->setValue(0);
 	updatePointMarkers(0);
+	LOG_MESSAGE(tr("Loaded base camera image '%1'").arg(fileName), LOG_STANDARD);
 }
 
 void CameraCalibrationDialog::loadImageEstimateCamera()
@@ -824,6 +834,7 @@ void CameraCalibrationDialog::loadImageEstimateCamera()
 	ui->offsetXEstimateSpinBox->setValue(0);
 	ui->offsetYEstimateSpinBox->setValue(0);
 	updatePointMarkers(1);
+	LOG_MESSAGE(tr("Loaded estimate camera image '%1'").arg(fileName), LOG_STANDARD);
 }
 
 void CameraCalibrationDialog::loadBaseCameraIntrinsics()
@@ -847,6 +858,7 @@ void CameraCalibrationDialog::loadBaseCameraIntrinsics()
 		ui->k3BaseLineEdit->setText(QString::number(intrinsics.k3(), 'g', 15));
 		ui->p1BaseLineEdit->setText(QString::number(intrinsics.p1(), 'g', 15));
 		ui->p2BaseLineEdit->setText(QString::number(intrinsics.p2(), 'g', 15));
+		LOG_MESSAGE(tr("Loaded base camera intrinsics from '%1'").arg(fileName), LOG_STANDARD);
 	}
 	catch (const std::exception& exception)
 	{
@@ -875,6 +887,7 @@ void CameraCalibrationDialog::loadEstimateCameraIntrinsics()
 		ui->k3EstimateLineEdit->setText(QString::number(intrinsics.k3(), 'g', 15));
 		ui->p1EstimateLineEdit->setText(QString::number(intrinsics.p1(), 'g', 15));
 		ui->p2EstimateLineEdit->setText(QString::number(intrinsics.p2(), 'g', 15));
+		LOG_MESSAGE(tr("Loaded estimate camera intrinsics from '%1'").arg(fileName), LOG_STANDARD);
 	}
 	catch (const std::exception& exception)
 	{
@@ -1037,6 +1050,8 @@ void CameraCalibrationDialog::estimateCameraPose()
 			.arg(result.camera1ReprojectionRmsPixels, 0, 'f', 3)
 			.arg(result.camera2ReprojectionRmsPixels, 0, 'f', 3)
 			.arg(result.combinedReprojectionRmsPixels, 0, 'f', 3));
+		LOG_MESSAGE(tr("Estimated camera pose; combined RMS: %1 px")
+			.arg(result.combinedReprojectionRmsPixels, 0, 'f', 3), LOG_STANDARD);
 	}
 	catch (const std::exception& exception)
 	{

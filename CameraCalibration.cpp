@@ -79,6 +79,20 @@ namespace geometry
 		writer.writeStartElement(QStringLiteral("CameraCalibration"));
 		writer.writeAttribute(QStringLiteral("version"), QStringLiteral("1"));
 		writer.writeAttribute(QStringLiteral("id"), QString::fromStdString(id()));
+		if (!cameraId().empty())
+		{
+			writer.writeAttribute(QStringLiteral("cameraId"), QString::fromStdString(cameraId()));
+		}
+		if (!cameraUserDefinedName().empty())
+		{
+			writer.writeAttribute(QStringLiteral("cameraUserDefinedName"),
+				QString::fromStdString(cameraUserDefinedName()));
+		}
+		if (!cameraIpAddress().empty())
+		{
+			writer.writeAttribute(QStringLiteral("cameraIpAddress"),
+				QString::fromStdString(cameraIpAddress()));
+		}
 		writer.writeTextElement(QStringLiteral("Name"), QString::fromStdString(name()));
 
 		const auto timestamp = std::chrono::duration_cast<std::chrono::seconds>(
@@ -163,6 +177,11 @@ namespace geometry
 				}
 				calibrationId = id.toStdString();
 			}
+			const std::string cameraId = reader.attributes().value(QStringLiteral("cameraId")).toString().toStdString();
+			const std::string cameraUserDefinedName = reader.attributes()
+				.value(QStringLiteral("cameraUserDefinedName")).toString().toStdString();
+			const std::string cameraIpAddress = reader.attributes()
+				.value(QStringLiteral("cameraIpAddress")).toString().toStdString();
 
 			std::optional<QString> calibrationName;
 			std::optional<DateTime> calibrationDateTime;
@@ -315,9 +334,13 @@ namespace geometry
 				throw std::runtime_error("Camera calibration XML is missing one or more required elements.");
 			}
 
-			return CameraCalibration(calibrationName->toStdString(), std::move(*cameraIntrinsics),
+			CameraCalibration calibration(calibrationName->toStdString(), std::move(*cameraIntrinsics),
 				std::move(*cameraPose), std::move(*cameraResolution), *calibrationDateTime,
 				std::move(calibrationId));
+			calibration.setCameraId(cameraId);
+			calibration.setCameraUserDefinedName(cameraUserDefinedName);
+			calibration.setCameraIpAddress(cameraIpAddress);
+			return calibration;
 		}
 		catch (const std::exception& exception)
 		{

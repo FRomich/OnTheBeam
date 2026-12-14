@@ -1,5 +1,7 @@
 <RCC>
   <qresource prefix="/res">
+    <file>camera.png</file>
+    <file>start.png</file>
     <file>3d-pose.png</file>
     <file>timber-law.png</file>
     <file>aim_icon.svg</file>

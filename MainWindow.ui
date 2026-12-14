@@ -17,7 +17,33 @@
    <iconset resource="res/markers.qrc">
     <normaloff>:/res/timber-law.png</normaloff>:/res/timber-law.png</iconset>
   </property>
-  <widget class="QWidget" name="centralwidget"/>
+  <widget class="QWidget" name="centralwidget">
+   <layout class="QVBoxLayout" name="cameraWidgetsLayout">
+    <property name="spacing">
+     <number>8</number>
+    </property>
+    <property name="leftMargin">
+     <number>8</number>
+    </property>
+    <property name="topMargin">
+     <number>8</number>
+    </property>
+    <property name="rightMargin">
+     <number>8</number>
+    </property>
+    <property name="bottomMargin">
+     <number>8</number>
+    </property>
+    <item>
+     <widget class="QGroupBox" name="camerasGroupBox">
+      <property name="title">
+       <string>Cameras:</string>
+      </property>
+      <layout class="QVBoxLayout" name="camerasLayout"/>
+     </widget>
+    </item>
+   </layout>
+  </widget>
   <widget class="QMenuBar" name="menubar">
    <property name="geometry">
     <rect>
@@ -34,9 +60,65 @@
     <addaction name="actionCamera_calibration"/>
     <addaction name="actionView_3D_pose"/>
    </widget>
+   <widget class="QMenu" name="menuDevice">
+    <property name="title">
+     <string>Device</string>
+    </property>
+    <addaction name="actionAdd_camera"/>
+   </widget>
+   <addaction name="menuDevice"/>
    <addaction name="menuSettings"/>
   </widget>
   <widget class="QStatusBar" name="statusbar"/>
+  <widget class="QDockWidget" name="consoleDockWidget">
+   <property name="features">
+    <set>QDockWidget::DockWidgetFeature::DockWidgetFloatable|QDockWidget::DockWidgetFeature::DockWidgetMovable</set>
+   </property>
+   <property name="windowTitle">
+    <string>Console</string>
+   </property>
+   <property name="dockLocation">
+    <enum>Qt::DockWidgetArea::BottomDockWidgetArea</enum>
+   </property>
+   <attribute name="dockWidgetArea">
+    <number>8</number>
+   </attribute>
+   <widget class="QWidget" name="consoleDockWidgetContents">
+    <layout class="QVBoxLayout" name="verticalLayout">
+     <item>
+      <widget class="QListWidget" name="consoleListWidget"/>
+     </item>
+    </layout>
+   </widget>
+  </widget>
+  <widget class="QToolBar" name="toolBar">
+   <property name="windowTitle">
+    <string>toolBar</string>
+   </property>
+   <attribute name="toolBarArea">
+    <enum>TopToolBarArea</enum>
+   </attribute>
+   <attribute name="toolBarBreak">
+    <bool>false</bool>
+   </attribute>
+   <addaction name="actionRun"/>
+   <addaction name="separator"/>
+  </widget>
+  <widget class="QToolBar" name="toolBar_2">
+   <property name="windowTitle">
+    <string>toolBar_2</string>
+   </property>
+   <attribute name="toolBarArea">
+    <enum>RightToolBarArea</enum>
+   </attribute>
+   <attribute name="toolBarBreak">
+    <bool>false</bool>
+   </attribute>
+   <addaction name="actionCamera_calibration"/>
+   <addaction name="actionView_3D_pose"/>
+   <addaction name="separator"/>
+   <addaction name="actionAdd_camera"/>
+  </widget>
   <action name="actionCamera_calibration">
    <property name="icon">
     <iconset resource="res/markers.qrc">
@@ -53,6 +135,27 @@
    </property>
    <property name="text">
     <string>View 3D pose</string>
+   </property>
+  </action>
+  <action name="actionAdd_camera">
+   <property name="icon">
+    <iconset resource="res/markers.qrc">
+     <normaloff>:/res/camera.png</normaloff>:/res/camera.png</iconset>
+   </property>
+   <property name="text">
+    <string>Add camera</string>
+   </property>
+  </action>
+  <action name="actionRun">
+   <property name="icon">
+    <iconset resource="res/markers.qrc">
+     <normaloff>:/res/start.png</normaloff>:/res/start.png</iconset>
+   </property>
+   <property name="text">
+    <string>Run</string>
+   </property>
+   <property name="menuRole">
+    <enum>QAction::MenuRole::NoRole</enum>
    </property>
   </action>
  </widget>

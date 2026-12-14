@@ -43,6 +43,9 @@ namespace geometry
 		}
 
 		const std::string& id() const noexcept { return m_id; }
+		const std::string& cameraId() const noexcept { return m_cameraId; }
+		const std::string& cameraUserDefinedName() const noexcept { return m_cameraUserDefinedName; }
+		const std::string& cameraIpAddress() const noexcept { return m_cameraIpAddress; }
 		const std::string& name() const noexcept { return m_name; }
 		DateTime calibrationDateTime() const noexcept { return m_calibrationDateTime; }
 		const CameraIntrinsics& intrinsics() const noexcept { return m_intrinsics; }
@@ -61,6 +64,9 @@ namespace geometry
 		}
 
 		void setCalibrationDateTime(DateTime dateTime) noexcept { m_calibrationDateTime = dateTime; }
+		void setCameraId(std::string cameraId) { m_cameraId = std::move(cameraId); }
+		void setCameraUserDefinedName(std::string name) { m_cameraUserDefinedName = std::move(name); }
+		void setCameraIpAddress(std::string ipAddress) { m_cameraIpAddress = std::move(ipAddress); }
 		void setIntrinsics(CameraIntrinsics intrinsics) { m_intrinsics = std::move(intrinsics); }
 		void setPose(CameraPose pose) { m_pose = std::move(pose); }
 		void setResolution(CameraResolution resolution) { m_resolution = std::move(resolution); }
@@ -73,11 +79,16 @@ namespace geometry
 
 		bool operator==(const CameraCalibration& other) const noexcept
 		{
-			return m_id == other.m_id;
+			return m_id == other.m_id && m_cameraId == other.m_cameraId &&
+				m_cameraUserDefinedName == other.m_cameraUserDefinedName &&
+				m_cameraIpAddress == other.m_cameraIpAddress;
 		}
 
 	private:
 		std::string m_id;
+		std::string m_cameraId;
+		std::string m_cameraUserDefinedName;
+		std::string m_cameraIpAddress;
 		std::string m_name;
 		DateTime m_calibrationDateTime;
 		CameraIntrinsics m_intrinsics;

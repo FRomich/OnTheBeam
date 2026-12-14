@@ -1,17 +1,44 @@
 #include "MainWindow.h"
 #include "ui_MainWindow.h"
 #include "CameraCalibrationDialog.h"
+#include "CameraManager.h"
+#include "ConsoleWidget.h"
 #include "Settings.h"
 #include "View3DPoseDialog.h"
 
 #include <QAction>
+#include <QBoxLayout>
+#include <QComboBox>
+#include <QDebug>
+#include <QDialog>
 #include <QMessageBox>
+
+#include <exception>
 
 MainWindow::MainWindow(QWidget* parent)
 	: QMainWindow(parent)
 	, ui(new Ui::MainWindow)
 {
 	ui->setupUi(this);
+	auto* levelFilter = new QComboBox(ui->consoleDockWidgetContents);
+	levelFilter->addItem(tr("All messages"), LOG_VERBOSE);
+	levelFilter->addItem(tr("Information and above"), LOG_STANDARD);
+	levelFilter->addItem(tr("Warnings and errors"), LOG_WARNING);
+	levelFilter->addItem(tr("Errors only"), LOG_ERROR);
+	ui->verticalLayout->insertWidget(0, levelFilter);
+	auto* consoleWidget = new ConsoleWidget(ui->consoleListWidget, this);
+	connect(levelFilter, qOverload<int>(&QComboBox::currentIndexChanged),
+		this, [consoleWidget, levelFilter](int index)
+		{
+			ConsoleWidget::SetVerbosityLevel(levelFilter->itemData(index).toInt());
+			consoleWidget->refresh();
+		});
+	consoleWidget->setAutoRefresh(true);
+	LOG_MESSAGE(tr("Console initialized"), LOG_STANDARD);
+
+	m_cameraManager = std::make_unique<CameraManager>(
+		m_cameraCalibrations,
+		static_cast<QBoxLayout*>(ui->camerasGroupBox->layout()), this);
 	initialization();
 
 	connect(ui->actionCamera_calibration, &QAction::triggered,
@@ -19,6 +46,9 @@ MainWindow::MainWindow(QWidget* parent)
 
 	connect(ui->actionView_3D_pose, &QAction::triggered,
 		this, &MainWindow::openCameraView3DPoseDialog);
+
+	connect(ui->actionAdd_camera, &QAction::triggered,
+		this, &MainWindow::openAddCameraDialog);
 
 }
 
@@ -45,14 +75,22 @@ const std::vector<geometry::CameraCalibration>& MainWindow::cameraCalibrations()
 	return m_cameraCalibrations;
 }
 
+void MainWindow::forceConsoleDisplay()
+{
+	ui->consoleDockWidget->show();
+	ui->consoleDockWidget->raise();
+}
+
 void MainWindow::initialization()
 {
 	const settings::Settings settings;
 	m_cameraCalibrations = settings.loadCameraCalibrations();
+	m_cameraManager->loadAndShowCameras();
 }
 
 void MainWindow::openCameraCalibrationDialog()
 {
+	LOG_MESSAGE(tr("Opened camera calibration"), LOG_STANDARD);
 	const std::vector<geometry::CameraCalibration> previousCalibrations = m_cameraCalibrations;
 	CameraCalibrationDialog dialog(m_cameraCalibrations, this);
 	dialog.setWindowFlags(
@@ -82,6 +120,7 @@ void MainWindow::openCameraCalibrationDialog()
 		{
 			const settings::Settings settings;
 			settings.saveCameraCalibrations(m_cameraCalibrations);
+			LOG_MESSAGE(tr("Saved camera calibration changes"), LOG_STANDARD);
 		}
 		catch (const std::exception& exception)
 		{
@@ -92,11 +131,13 @@ void MainWindow::openCameraCalibrationDialog()
 	else
 	{
 		m_cameraCalibrations = previousCalibrations;
+		LOG_MESSAGE(tr("Discarded camera calibration changes"), LOG_STANDARD);
 	}
 }
 
 void MainWindow::openCameraView3DPoseDialog()
 {
+	LOG_MESSAGE(tr("Opened 3D pose view"), LOG_STANDARD);
 	if (m_cameraCalibrations.empty())
 	{
 		QMessageBox::warning(this, tr("No camera calibrations"), tr("Please calibrate the cameras first."));
@@ -115,6 +156,12 @@ void MainWindow::openCameraView3DPoseDialog()
 	dialog.setWindowState(dialog.windowState() | Qt::WindowMaximized);
 
 	dialog.exec();
+}
+
+void MainWindow::openAddCameraDialog()
+{
+	LOG_MESSAGE(tr("Opened camera assignment dialog"), LOG_STANDARD);
+	m_cameraManager->openAddCameraDialog();
 }
 
 

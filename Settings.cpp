@@ -61,6 +61,9 @@ std::vector<geometry::CameraCalibration> settings::Settings::loadCameraCalibrati
 				throw std::runtime_error("Missing camera name.");
 			}
 			const QString id = settings.value("id").toString();
+			const QString cameraId = settings.value("cameraId").toString();
+			const QString cameraUserDefinedName = settings.value("cameraUserDefinedName").toString();
+			const QString cameraIpAddress = settings.value("cameraIpAddress").toString();
 
 			const QString storedDate = settings.value("date").toString();
 			QDateTime storedDateTime = QDateTime::fromString(storedDate, Qt::ISODate);
@@ -128,6 +131,15 @@ std::vector<geometry::CameraCalibration> settings::Settings::loadCameraCalibrati
 				std::string(utf8Name.constData(), static_cast<std::size_t>(utf8Name.size())),
 				intrinsics, pose, resolution, calibrationDateTime,
 				std::string(utf8Id.constData(), static_cast<std::size_t>(utf8Id.size())));
+			const QByteArray utf8CameraId = cameraId.toUtf8();
+			calibrations.back().setCameraId(
+				std::string(utf8CameraId.constData(), static_cast<std::size_t>(utf8CameraId.size())));
+			const QByteArray utf8CameraName = cameraUserDefinedName.toUtf8();
+			calibrations.back().setCameraUserDefinedName(
+				std::string(utf8CameraName.constData(), static_cast<std::size_t>(utf8CameraName.size())));
+			const QByteArray utf8CameraIp = cameraIpAddress.toUtf8();
+			calibrations.back().setCameraIpAddress(
+				std::string(utf8CameraIp.constData(), static_cast<std::size_t>(utf8CameraIp.size())));
 		}
 		catch (const std::exception& exception)
 		{
@@ -159,6 +171,9 @@ void settings::Settings::saveCameraCalibrations(
 		settings.setArrayIndex(static_cast<int>(index));
 		const geometry::CameraCalibration& calibration = calibrations[index];
 		settings.setValue("id", QString::fromStdString(calibration.id()));
+		settings.setValue("cameraId", QString::fromStdString(calibration.cameraId()));
+		settings.setValue("cameraUserDefinedName", QString::fromStdString(calibration.cameraUserDefinedName()));
+		settings.setValue("cameraIpAddress", QString::fromStdString(calibration.cameraIpAddress()));
 		settings.setValue("name", QString::fromStdString(calibration.name()));
 
 		const auto timestamp = std::chrono::duration_cast<std::chrono::seconds>(

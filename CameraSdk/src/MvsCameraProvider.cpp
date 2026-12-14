@@ -1,0 +1,342 @@
+#include "CameraSdk/Camera.h"
+
+#include <MvCameraControl.h>
+
+#include <algorithm>
+#include <array>
+#include <exception>
+#include <iomanip>
+#include <memory>
+#include <mutex>
+#include <sstream>
+#include <stdexcept>
+#include <string>
+#include <utility>
+
+namespace camera_sdk
+{
+	namespace
+	{
+		std::string sdkError(const char* operation, int result)
+		{
+			std::ostringstream message;
+			message << "MVS " << operation << " failed (0x"
+				<< std::hex << std::uppercase << static_cast<unsigned int>(result) << ").";
+			return message.str();
+		}
+
+		template<std::size_t Size>
+		std::string readString(const unsigned char (&buffer)[Size])
+		{
+			const auto* end = std::find(buffer, buffer + Size, static_cast<unsigned char>(0));
+			return std::string(reinterpret_cast<const char*>(buffer),
+				static_cast<std::size_t>(end - buffer));
+		}
+
+		std::string gigeAddress(unsigned int address)
+		{
+			std::ostringstream value;
+			value << ((address >> 24) & 0xff) << '.'
+				<< ((address >> 16) & 0xff) << '.'
+				<< ((address >> 8) & 0xff) << '.'
+				<< (address & 0xff);
+			return value.str();
+		}
+
+		class MvsCamera final : public ICamera
+		{
+		public:
+			explicit MvsCamera(const MV_CC_DEVICE_INFO& deviceInfo)
+			{
+				const int createResult = MV_CC_CreateHandle(&m_handle, &deviceInfo);
+				if (createResult != MV_OK)
+				{
+					throw std::runtime_error(sdkError("MV_CC_CreateHandle", createResult));
+				}
+
+				const int openResult = MV_CC_OpenDevice(m_handle);
+				if (openResult != MV_OK)
+				{
+					MV_CC_DestroyHandle(m_handle);
+					m_handle = nullptr;
+					throw std::runtime_error(sdkError("MV_CC_OpenDevice", openResult));
+				}
+				m_isOpen = true;
+			}
+
+			~MvsCamera() override
+			{
+				release();
+			}
+
+			void startGrabbing(FrameCallback frameCallback,
+				CameraErrorCallback errorCallback) override
+			{
+				if (!m_isOpen)
+				{
+					throw std::logic_error("Cannot start grabbing: camera is closed.");
+				}
+				if (m_isGrabbing)
+				{
+					throw std::logic_error("Camera is already grabbing.");
+				}
+				if (!frameCallback)
+				{
+					throw std::invalid_argument("A frame callback is required to start grabbing.");
+				}
+
+				{
+					std::lock_guard lock(m_callbackMutex);
+					m_frameCallback = std::move(frameCallback);
+					m_errorCallback = std::move(errorCallback);
+				}
+
+				int result = MV_CC_RegisterImageCallBackEx(
+					m_handle, &MvsCamera::onFrame, this);
+				if (result != MV_OK)
+				{
+					clearCallbacks();
+					throw std::runtime_error(sdkError("MV_CC_RegisterImageCallBackEx", result));
+				}
+
+				result = MV_CC_StartGrabbing(m_handle);
+				if (result != MV_OK)
+				{
+					clearCallbacks();
+					throw std::runtime_error(sdkError("MV_CC_StartGrabbing", result));
+				}
+				m_isGrabbing = true;
+			}
+
+			void stopGrabbing() override
+			{
+				if (!m_isGrabbing)
+				{
+					return;
+				}
+
+				const int result = MV_CC_StopGrabbing(m_handle);
+				if (result != MV_OK)
+				{
+					throw std::runtime_error(sdkError("MV_CC_StopGrabbing", result));
+				}
+
+				m_isGrabbing = false;
+				clearCallbacks();
+			}
+
+			void close() override
+			{
+				const char* failedOperation = nullptr;
+				const int result = release(&failedOperation);
+				if (result != MV_OK)
+				{
+					throw std::runtime_error(sdkError(failedOperation, result));
+				}
+			}
+
+			bool isOpen() const noexcept override { return m_isOpen; }
+			bool isGrabbing() const noexcept override { return m_isGrabbing; }
+
+		private:
+			static void __stdcall onFrame(unsigned char* data, MV_FRAME_OUT_INFO_EX* frameInfo, void* userData) noexcept
+			{
+				auto* camera = static_cast<MvsCamera*>(userData);
+				if (camera == nullptr || data == nullptr || frameInfo == nullptr)
+				{
+					return;
+				}
+
+				try
+				{
+					ImageFrame frame;
+					const std::uint64_t frameLength = frameInfo->nFrameLenEx != 0
+						? frameInfo->nFrameLenEx
+						: frameInfo->nFrameLen;
+					if (frameLength > frame.data.max_size())
+					{
+						throw std::length_error("MVS frame is too large to fit in memory.");
+					}
+					frame.data.resize(static_cast<std::size_t>(frameLength));
+					std::copy_n(data, frame.data.size(), frame.data.begin());
+					frame.width = frameInfo->nExtendWidth != 0 ? frameInfo->nExtendWidth : frameInfo->nWidth;
+					frame.height = frameInfo->nExtendHeight != 0 ? frameInfo->nExtendHeight : frameInfo->nHeight;
+					frame.pixelFormat = static_cast<std::uint32_t>(frameInfo->enPixelType);
+					frame.frameNumber = frameInfo->nFrameNum;
+					frame.hostTimestamp = frameInfo->nHostTimeStamp;
+					frame.deviceTimestamp = (static_cast<std::uint64_t>(frameInfo->nDevTimeStampHigh) << 32) |
+						frameInfo->nDevTimeStampLow;
+
+					FrameCallback callback;
+					{
+						std::lock_guard lock(camera->m_callbackMutex);
+						callback = camera->m_frameCallback;
+					}
+					if (callback)
+					{
+						callback(std::move(frame));
+					}
+				}
+				catch (const std::exception& exception)
+				{
+					camera->reportCallbackError(exception.what());
+				}
+				catch (...)
+				{
+					camera->reportCallbackError("Unknown exception while handling an MVS image callback.");
+				}
+			}
+
+			void reportCallbackError(const std::string& message) noexcept
+			{
+				try
+				{
+					CameraErrorCallback callback;
+					{
+						std::lock_guard lock(m_callbackMutex);
+						callback = m_errorCallback;
+					}
+					if (callback)
+					{
+						callback(message);
+					}
+				}
+				catch (...)
+				{
+				}
+			}
+
+			void clearCallbacks() noexcept
+			{
+				std::lock_guard lock(m_callbackMutex);
+				m_frameCallback = {};
+				m_errorCallback = {};
+			}
+
+			int release(const char** failedOperation = nullptr) noexcept
+			{
+				int firstError = MV_OK;
+				const char* firstFailedOperation = nullptr;
+				if (m_handle != nullptr)
+				{
+					if (m_isGrabbing)
+					{
+						const int result = MV_CC_StopGrabbing(m_handle);
+						if (result != MV_OK && firstError == MV_OK)
+						{
+							firstError = result;
+							firstFailedOperation = "MV_CC_StopGrabbing";
+						}
+						m_isGrabbing = false;
+					}
+					if (m_isOpen)
+					{
+						const int result = MV_CC_CloseDevice(m_handle);
+						if (result != MV_OK && firstError == MV_OK)
+						{
+							firstError = result;
+							firstFailedOperation = "MV_CC_CloseDevice";
+						}
+						m_isOpen = false;
+					}
+					const int result = MV_CC_DestroyHandle(m_handle);
+					if (result != MV_OK && firstError == MV_OK)
+					{
+						firstError = result;
+						firstFailedOperation = "MV_CC_DestroyHandle";
+					}
+					m_handle = nullptr;
+				}
+				clearCallbacks();
+				if (failedOperation != nullptr)
+				{
+					*failedOperation = firstFailedOperation;
+				}
+				return firstError;
+			}
+
+			void* m_handle = nullptr;
+			bool m_isOpen = false;
+			bool m_isGrabbing = false;
+			std::mutex m_callbackMutex;
+			FrameCallback m_frameCallback;
+			CameraErrorCallback m_errorCallback;
+		};
+	}
+
+	class MvsCameraProvider final : public ICameraProvider
+	{
+	public:
+		std::vector<CameraDescriptor> enumerate() override
+		{
+			MV_CC_DEVICE_INFO_LIST devices{};
+			const int result = MV_CC_EnumDevices(MV_GIGE_DEVICE | MV_USB_DEVICE, &devices);
+			if (result != MV_OK)
+			{
+				throw std::runtime_error(sdkError("MV_CC_EnumDevices", result));
+			}
+
+			std::vector<CameraDescriptor> cameras;
+			cameras.reserve(devices.nDeviceNum);
+			for (unsigned int index = 0; index < devices.nDeviceNum; ++index)
+			{
+				const MV_CC_DEVICE_INFO* device = devices.pDeviceInfo[index];
+				if (device == nullptr)
+				{
+					continue;
+				}
+
+				CameraDescriptor descriptor;
+				std::string identity;
+				if (device->nTLayerType == MV_GIGE_DEVICE)
+				{
+					const auto& info = device->SpecialInfo.stGigEInfo;
+					descriptor.transport = Transport::GigE;
+					descriptor.userDefinedName = readString(info.chUserDefinedName);
+					descriptor.ipAddress = gigeAddress(info.nCurrentIp);
+					descriptor.manufacturer = readString(info.chManufacturerName);
+					descriptor.model = readString(info.chModelName);
+					descriptor.serialNumber = readString(info.chSerialNumber);
+					identity = descriptor.serialNumber.empty() ? gigeAddress(info.nCurrentIp) : descriptor.serialNumber;
+				}
+				else if (device->nTLayerType == MV_USB_DEVICE)
+				{
+					const auto& info = device->SpecialInfo.stUsb3VInfo;
+					descriptor.transport = Transport::USB;
+					descriptor.userDefinedName = readString(info.chUserDefinedName);
+					descriptor.manufacturer = readString(info.chManufacturerName);
+					descriptor.model = readString(info.chModelName);
+					descriptor.serialNumber = readString(info.chSerialNumber);
+					identity = descriptor.serialNumber.empty()
+						? readString(info.chDeviceGUID)
+						: descriptor.serialNumber;
+				}
+				else
+				{
+					continue;
+				}
+
+				descriptor.id = "mvs:" + std::to_string(device->nTLayerType) + ":" + identity;
+				descriptor.backendData = std::make_shared<MV_CC_DEVICE_INFO>(*device);
+				cameras.push_back(std::move(descriptor));
+			}
+			return cameras;
+		}
+
+		std::unique_ptr<ICamera> open(const CameraDescriptor& camera) override
+		{
+			if (!camera.backendData)
+			{
+				throw std::invalid_argument("Camera descriptor was not created by this MVS provider.");
+			}
+
+			const auto deviceInfo = std::static_pointer_cast<const MV_CC_DEVICE_INFO>(camera.backendData);
+			return std::make_unique<MvsCamera>(*deviceInfo);
+		}
+	};
+
+	std::unique_ptr<ICameraProvider> makeMvsCameraProvider()
+	{
+		return std::make_unique<MvsCameraProvider>();
+	}
+}

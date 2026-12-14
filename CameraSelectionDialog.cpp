@@ -1,4 +1,5 @@
 #include "CameraSelectionDialog.h"
+#include "ConsoleWidget.h"
 #include "ui_CameraSelectionDialog.h"
 
 #include <QDateTime>
@@ -152,6 +153,7 @@ void CameraSelectionDialog::deleteSelectedCalibration()
 		m_cameraCalibrations.erase(m_cameraCalibrations.begin() + *selectedIndex);
 		ui->cameraTableWidget->removeRow(selectedRow);
 	}
+	LOG_MESSAGE(tr("Removed camera calibration '%1' from the list").arg(calibrationName), LOG_STANDARD);
 
 	if (m_cameraCalibrations.empty())
 	{
@@ -210,6 +212,8 @@ void CameraSelectionDialog::importCalibration()
 		}
 
 		addCalibrationToTable(index);
+		LOG_MESSAGE(tr("Imported camera calibration '%1'")
+			.arg(QString::fromStdString(m_cameraCalibrations[index].name())), LOG_STANDARD);
 		ui->cameraTableWidget->setCurrentCell(static_cast<int>(index), 0);
 		updateSelectedCameraDetails(static_cast<int>(index));
 		ui->okButton->setEnabled(true);
@@ -296,6 +300,8 @@ void CameraSelectionDialog::exportSelectedCalibration()
 		QMessageBox::critical(this, tr("Export camera calibration"), QString::fromUtf8(exception.what()));
 		return;
 	}
+	LOG_MESSAGE(tr("Exported camera calibration '%1' to %2")
+		.arg(QString::fromStdString(calibration.name()), fileName), LOG_STANDARD);
 	QMessageBox::information(this, tr("Export camera calibration"),
 		tr("Camera calibration exported to:\n%1").arg(fileName));
 }
