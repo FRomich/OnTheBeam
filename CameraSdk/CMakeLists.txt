@@ -1,5 +1,6 @@
 cmake_minimum_required(VERSION 3.21)
 
+
 project(CameraSdk VERSION 1.0.0 LANGUAGES CXX)
 
 if(NOT WIN32 AND NOT CMAKE_SYSTEM_NAME STREQUAL "Linux")
