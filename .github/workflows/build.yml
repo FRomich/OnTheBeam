@@ -6,32 +6,40 @@ on:
   workflow_dispatch:
 
 jobs:
-  build-windows:
-    name: Windows x64
-    runs-on: windows-latest
+  
+    build-windows:
+      name: Windows x64
+      runs-on: windows-latest
 
-    steps:
-      - name: Check out repository
-        uses: actions/checkout@v4
+      steps:
+        - name: Check out repository
+          uses: actions/checkout@v4
 
-      - name: Install Qt
-        uses: jurplel/install-qt-action@v4
-        with:
-          version: 6.8.2
-          host: windows
-          target: desktop
-          arch: win64_msvc2022_64
-          modules: qtopengl
-          cache: true
+        - name: Setup Python
+          uses: actions/setup-python@v5
+          with:
+            python-version: '3.12'
 
-      - name: Configure CMake
-        run: >-
-          cmake -S . -B build
-          -DCMAKE_BUILD_TYPE=Release
-          -DCMAKE_PREFIX_PATH="$env:QT_ROOT_DIR"
+        - name: Install Qt
+          uses: jurplel/install-qt-action@v4
+          with:
+            version: '6.8.2'
+            host: windows
+            target: desktop
+            arch: win64_msvc2022_64
+            modules: qtopengl
+            cache: true
+            setup-python: false
 
-      - name: Build
-        run: cmake --build build --config Release --parallel
+        - name: Configure CMake
+          run: >-
+            cmake -S . -B build
+            -DCMAKE_BUILD_TYPE=Release
+            -DCMAKE_PREFIX_PATH="$env:QT_ROOT_DIR"
+
+        - name: Build
+          run: cmake --build build --config Release --parallel
+
 
   build-debian:
     name: Debian x86_64
