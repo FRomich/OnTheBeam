@@ -62,7 +62,7 @@ void MainWindow::openCameraCalibrationDialog()
 		Qt::WindowMaximizeButtonHint |
 		Qt::WindowCloseButtonHint
 	);
-	dialog.setWindowState(dialog.windowState() /* | Qt::WindowMaximized*/);
+	dialog.setWindowState(dialog.windowState()  | Qt::WindowMaximized);
 	dialog.exec();
 
 	if (m_cameraCalibrations == previousCalibrations)
@@ -104,6 +104,16 @@ void MainWindow::openCameraView3DPoseDialog()
 	}
 
 	View3DPoseDialog dialog(m_cameraCalibrations, this);
+
+	dialog.setWindowFlags(
+		Qt::Dialog |
+		Qt::WindowSystemMenuHint |
+		Qt::WindowMinimizeButtonHint |
+		Qt::WindowMaximizeButtonHint |
+		Qt::WindowCloseButtonHint
+	);
+	dialog.setWindowState(dialog.windowState() | Qt::WindowMaximized);
+
 	dialog.exec();
 }
 

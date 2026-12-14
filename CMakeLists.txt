@@ -22,7 +22,7 @@ FetchContent_Declare(
 FetchContent_MakeAvailable(Eigen)
 
 #QT
-find_package(Qt6 REQUIRED COMPONENTS Widgets OpenGLWidgets)
+find_package(Qt6 REQUIRED COMPONENTS Widgets OpenGL)
 qt_standard_project_setup()
 set(CMAKE_AUTORCC ON)
 
@@ -74,7 +74,7 @@ source_group("rsc" REGULAR_EXPRESSION ".*\\.qrc$")
 target_link_libraries(${PROJECT_NAME}
 	PRIVATE
 		Qt6::Widgets
-		Qt6::OpenGLWidgets
+		Qt6::OpenGL
 		Eigen3::Eigen
 )
 

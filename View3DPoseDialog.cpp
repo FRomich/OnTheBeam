@@ -2,13 +2,17 @@
 #include "ui_View3DPoseDialog.h"
 
 #include <QColor>
-#include <QListWidgetItem>
+#include <QCoreApplication>
+#include <QFontMetrics>
+#include <QGuiApplication>
 #include <QMouseEvent>
 #include <QOpenGLFunctions>
-#include <QOpenGLWidget>
+#include <QOpenGLWindow>
 #include <QPainter>
+#include <QWidget>
 #include <QPen>
 #include <QSizePolicy>
+#include <QVBoxLayout>
 #include <QWheelEvent>
 
 #include <Eigen/Geometry>
@@ -16,18 +20,22 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <utility>
 
-class CameraPoseView final : public QOpenGLWidget, protected QOpenGLFunctions
+class CameraPoseView final : public QOpenGLWindow, protected QOpenGLFunctions
 {
 public:
-	explicit CameraPoseView(QWidget* parent = nullptr)
-		: QOpenGLWidget(parent)
+	CameraPoseView()
+		: QOpenGLWindow(QOpenGLWindow::NoPartialUpdate)
 	{
+		setMinimumSize(QSize(420, 360));
 	}
 
-	void setCameras(std::vector<geometry::CameraCalibration> cameras)
+	void setCalibrations(std::vector<geometry::CameraCalibration> calibrations)
 	{
-		m_cameras = std::move(cameras);
+		m_calibrations = std::move(calibrations);
+		m_cameraVisible.assign(m_calibrations.size(), true);
+		m_firstVisibleCamera = 0;
 		update();
 	}
 
@@ -42,30 +50,45 @@ protected:
 	{
 		glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
+		std::vector<const geometry::CameraCalibration*> visibleCameras;
+		for (std::size_t index = 0; index < m_calibrations.size(); ++index)
+		{
+			if (m_cameraVisible[index])
+			{
+				visibleCameras.push_back(&m_calibrations[index]);
+			}
+		}
+
 		QPainter painter(this);
 		painter.setRenderHint(QPainter::Antialiasing);
-		painter.fillRect(rect(), palette().window());
-		painter.setPen(palette().text().color());
-		painter.drawText(12, 22, tr("3D camera poses — drag to rotate, wheel to zoom"));
+		QLinearGradient background(0, 0, 0, height());
+		background.setColorAt(0.0, QColor(0, 80, 190));
+		background.setColorAt(1.0, QColor(0, 0, 0));
+		painter.fillRect(QRect(0, 0, width(), height()), background);
+		painter.setPen(Qt::white);
+		painter.drawText(QRect(0, 0, width(), height()), Qt::AlignHCenter, tr("3D camera poses — drag to rotate, wheel to zoom"));
 
-		if (m_cameras.empty())
+		if (visibleCameras.empty())
 		{
-			painter.drawText(rect(), Qt::AlignCenter, tr("Select cameras to display their positions"));
-			return;
+			painter.drawText(QRect(0, 0, width(), height()), Qt::AlignCenter,
+				tr("Select cameras to display their positions"));
 		}
 
 		Eigen::Vector3d center = Eigen::Vector3d::Zero();
-		for (const auto& calibration : m_cameras)
+		for (const auto* calibration : visibleCameras)
 		{
-			center += calibration.pose().cameraToWorld().translation();
+			center += calibration->pose().cameraToWorld().translation();
 		}
-		center /= static_cast<double>(m_cameras.size());
+		if (!visibleCameras.empty())
+		{
+			center /= static_cast<double>(visibleCameras.size());
+		}
 
 		double sceneRadius = 0.0;
-		for (const auto& calibration : m_cameras)
+		for (const auto* calibration : visibleCameras)
 		{
 			sceneRadius = std::max(sceneRadius,
-				(calibration.pose().cameraToWorld().translation() - center).norm());
+				(calibration->pose().cameraToWorld().translation() - center).norm());
 		}
 		sceneRadius = std::max(sceneRadius, 0.5);
 		const double cameraDistance = sceneRadius * 3.5 / m_zoom;
@@ -105,9 +128,9 @@ protected:
 			QColor(255, 205, 70), QColor(190, 130, 255), QColor(255, 140, 200),
 			QColor(80, 220, 210), QColor(230, 230, 230)
 		};
-		for (std::size_t i = 0; i < m_cameras.size(); ++i)
+		for (std::size_t i = 0; i < visibleCameras.size(); ++i)
 		{
-			const auto& calibration = m_cameras[i];
+			const auto& calibration = *visibleCameras[i];
 			const auto& pose = calibration.pose().cameraToWorld();
 			const Eigen::Vector3d position = pose.translation();
 			const QColor color = colors[i % colors.size()];
@@ -136,20 +159,37 @@ protected:
 			painter.setPen(QPen(color.darker(150), 1));
 			painter.setBrush(color);
 			painter.drawEllipse(point, 6, 6);
-			painter.setPen(palette().text().color());
+			painter.setPen(Qt::white);
 			painter.drawText(point + QPointF(9, -8), QString::fromStdString(calibration.name()));
 		}
+
+		drawCameraList(painter);
 	}
 
 	void mousePressEvent(QMouseEvent* event) override
 	{
+		if (event->button() == Qt::LeftButton && cameraListRect().contains(event->position()))
+		{
+			const int row = cameraListRowAt(event->position());
+			if (row >= 0)
+			{
+				const std::size_t index = m_firstVisibleCamera + static_cast<std::size_t>(row);
+				if (index < m_cameraVisible.size())
+				{
+					m_cameraVisible[index] = !m_cameraVisible[index];
+					update();
+				}
+			}
+			event->accept();
+			return;
+		}
 		if (event->button() == Qt::LeftButton)
 		{
 			m_lastArcballPosition = arcballVector(event->position());
 			event->accept();
 			return;
 		}
-		QOpenGLWidget::mousePressEvent(event);
+		QOpenGLWindow::mousePressEvent(event);
 	}
 
 	void mouseMoveEvent(QMouseEvent* event) override
@@ -165,17 +205,151 @@ protected:
 			event->accept();
 			return;
 		}
-		QOpenGLWidget::mouseMoveEvent(event);
+		QOpenGLWindow::mouseMoveEvent(event);
 	}
 
 	void wheelEvent(QWheelEvent* event) override
 	{
-		m_zoom = std::clamp(m_zoom * std::pow(1.0015, event->angleDelta().y()), 0.1, 10.0);
+		if (cameraListRect().contains(event->position()))
+		{
+			const int step = event->angleDelta().y() > 0 ? -1 : 1;
+			const int maximumFirst = std::max(0,
+				static_cast<int>(m_calibrations.size()) - visibleCameraRows());
+			m_firstVisibleCamera = static_cast<std::size_t>(std::clamp(
+				static_cast<int>(m_firstVisibleCamera) + step, 0, maximumFirst));
+		}
+		else
+		{
+			m_zoom = std::clamp(m_zoom * std::pow(1.0015, event->angleDelta().y()), 0.1, 10.0);
+		}
 		update();
 		event->accept();
 	}
 
 private:
+	struct CameraListHotZone
+	{
+		explicit CameraListHotZone(CameraPoseView* win)
+			: textHeight(0)
+			, yTextBottomLineShift(0)
+			, color(133, 193, 39)
+			, label(QCoreApplication::translate("CameraPoseView", "Cameras"))
+			, margin(6)
+			, iconSize(16)
+			, topCorner(0, 0)
+			, pixelDeviceRatio(1.0)
+			, window(win)
+		{
+			updateInternalVariables();
+		}
+
+		void updateInternalVariables()
+		{
+			const QFontMetrics metrics(QGuiApplication::font());
+			textHeight = metrics.height();
+			yTextBottomLineShift = metrics.descent();
+			pixelDeviceRatio = window->devicePixelRatio();
+		}
+
+		int textHeight;
+		int yTextBottomLineShift;
+		QColor color;
+		QString label;
+		int margin;
+		int iconSize;
+		QPoint topCorner;
+		qreal pixelDeviceRatio;
+		CameraPoseView* window;
+	};
+
+	int visibleCameraRows() const
+	{
+		const int rowHeight = std::max(m_hotZone.iconSize + 8, m_hotZone.textHeight + 8);
+		const int availableHeight = std::max(0, height() - 2 * m_hotZone.margin -
+			m_hotZone.textHeight - 2 * m_hotZone.margin);
+		return std::max(1, availableHeight / rowHeight);
+	}
+
+	QRectF cameraListRect() const
+	{
+		const int rowHeight = std::max(m_hotZone.iconSize + 8, m_hotZone.textHeight + 8);
+		const int rows = std::min(static_cast<int>(m_calibrations.size()), visibleCameraRows());
+		const int listHeight = 2 * m_hotZone.margin + m_hotZone.textHeight +
+			rows * rowHeight + 2 * m_hotZone.margin;
+		return QRectF(m_hotZone.topCorner.x() + m_hotZone.margin,
+			m_hotZone.topCorner.y() + m_hotZone.margin,
+			std::min(260, std::max(180, width() / 3)), std::min(height() - 2 * m_hotZone.margin, listHeight));
+	}
+
+	qreal cameraListRowsTop() const
+	{
+		return cameraListRect().top() + 3 * m_hotZone.margin + m_hotZone.textHeight;
+	}
+
+	int cameraListRowAt(const QPointF& position) const
+	{
+		const QRectF panel = cameraListRect();
+		const int rowHeight = std::max(m_hotZone.iconSize + 8, m_hotZone.textHeight + 8);
+		const qreal rowTop = cameraListRowsTop();
+		if (position.y() < rowTop)
+		{
+			return -1;
+		}
+
+		const int row = static_cast<int>((position.y() - rowTop) / rowHeight);
+		return row >= 0 && row < visibleCameraRows() &&
+			m_firstVisibleCamera + static_cast<std::size_t>(row) < m_calibrations.size() ? row : -1;
+	}
+
+	void drawCameraList(QPainter& painter)
+	{
+		m_hotZone.updateInternalVariables();
+		const QRectF panel = cameraListRect();
+		const int rowHeight = std::max(m_hotZone.iconSize + 8, m_hotZone.textHeight + 8);
+		const qreal left = panel.left() + m_hotZone.margin;
+		qreal top = panel.top() + m_hotZone.margin;
+
+		painter.setPen(Qt::NoPen);
+		painter.setBrush(QColor(20, 20, 20, 210));
+		painter.drawRoundedRect(panel, 5, 5);
+		painter.setPen(m_hotZone.color);
+		painter.drawText(QPointF(left, top + m_hotZone.textHeight - m_hotZone.yTextBottomLineShift),
+			m_hotZone.label);
+		top = cameraListRowsTop();
+
+		painter.save();
+		painter.setClipRect(QRectF(panel.left(), top, panel.width(), panel.bottom() - top - m_hotZone.margin));
+		for (int row = 0; row < visibleCameraRows(); ++row)
+		{
+			const std::size_t index = m_firstVisibleCamera + static_cast<std::size_t>(row);
+			if (index >= m_calibrations.size())
+			{
+				break;
+			}
+
+			const QRectF rowRect(left, top + row * rowHeight, panel.width() - 2 * m_hotZone.margin, rowHeight);
+			const QRectF checkRect(rowRect.left(), rowRect.center().y() - m_hotZone.iconSize / 2.0,
+				m_hotZone.iconSize, m_hotZone.iconSize);
+			painter.setPen(QPen(m_cameraVisible[index] ? m_hotZone.color : QColor(180, 180, 180), 1.5));
+			painter.setBrush(m_cameraVisible[index] ? m_hotZone.color : Qt::NoBrush);
+			painter.drawRoundedRect(checkRect, 2, 2);
+			if (m_cameraVisible[index])
+			{
+				painter.setPen(QPen(QColor(25, 25, 25), 2));
+				painter.drawLine(checkRect.left() + 3, checkRect.center().y(),
+					checkRect.center().x() - 1, checkRect.bottom() - 3);
+				painter.drawLine(checkRect.center().x() - 1, checkRect.bottom() - 3,
+					checkRect.right() - 2, checkRect.top() + 3);
+			}
+			painter.setPen(Qt::white);
+			const QString name = QString::fromStdString(m_calibrations[index].name());
+			painter.drawText(QRectF(checkRect.right() + 8, rowRect.top(),
+				rowRect.right() - checkRect.right() - 8, rowRect.height()),
+				Qt::AlignVCenter | Qt::TextSingleLine, name);
+		}
+		painter.restore();
+	}
+
 	Eigen::Vector3d arcballVector(const QPointF& position) const
 	{
 		const double diameter = static_cast<double>(std::min(width(), height()));
@@ -201,7 +375,10 @@ private:
 		return Eigen::Vector3d(x, y, z);
 	}
 
-	std::vector<geometry::CameraCalibration> m_cameras;
+	std::vector<geometry::CameraCalibration> m_calibrations;
+	std::vector<bool> m_cameraVisible;
+	std::size_t m_firstVisibleCamera = 0;
+	CameraListHotZone m_hotZone{ this };
 	Eigen::Vector3d m_lastArcballPosition = Eigen::Vector3d::UnitZ();
 	Eigen::Quaterniond m_rotation = Eigen::Quaterniond(
 		Eigen::AngleAxisd(0.55, Eigen::Vector3d::UnitX()) *
@@ -213,63 +390,21 @@ View3DPoseDialog::View3DPoseDialog(
 	const std::vector<geometry::CameraCalibration>& cameraCalibrations, QWidget* parent)
 	: QDialog(parent)
 	, ui(new Ui::view3DPoseDialog)
-	, m_cameraCalibrations(cameraCalibrations)
 {
 	ui->setupUi(this);
 
-	ui->poseListWidget->setMinimumWidth(210);
-	ui->gridLayout->setColumnStretch(0, 0);
-	ui->gridLayout->setColumnStretch(1, 1);
+	ui->gridLayout->setColumnStretch(0, 1);
 	ui->gridLayout->setRowStretch(0, 1);
 
-	m_poseView = new CameraPoseView(this);
-	m_poseView->setObjectName(ui->openGLWidget->objectName());
-	ui->gridLayout->removeWidget(ui->openGLWidget);
-	delete ui->openGLWidget;
-	ui->gridLayout->addWidget(m_poseView, 0, 1);
-	m_poseView->show();
-	for (const geometry::CameraCalibration& calibration : m_cameraCalibrations)
-	{
-		auto* item = new QListWidgetItem(QString::fromStdString(calibration.name()), ui->poseListWidget);
-		item->setFlags(item->flags() | Qt::ItemIsUserCheckable);
-		item->setCheckState(Qt::Unchecked);
-
-		const QString id = QString::fromStdString(calibration.id());
-		item->setData(Qt::UserRole, id);
-		item->setToolTip(tr("UID: %1").arg(id));
-	}
-
-	connect(ui->poseListWidget, &QListWidget::itemChanged,
-		this, &View3DPoseDialog::updateVisibleCameras);
+	m_poseView = new CameraPoseView();
+	QWidget* openGLContainer = QWidget::createWindowContainer(m_poseView, ui->poseContainer);
+	openGLContainer->setMinimumSize(420, 360);
+	openGLContainer->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
+	ui->poseContainerLayout->addWidget(openGLContainer);
+	m_poseView->setCalibrations(cameraCalibrations);
 }
 
 View3DPoseDialog::~View3DPoseDialog()
 {
 	delete ui;
-}
-
-void View3DPoseDialog::updateVisibleCameras(QListWidgetItem*)
-{
-	std::vector<geometry::CameraCalibration> visibleCameras;
-	for (int row = 0; row < ui->poseListWidget->count(); ++row)
-	{
-		const QListWidgetItem* item = ui->poseListWidget->item(row);
-		if (item->checkState() != Qt::Checked)
-		{
-			continue;
-		}
-
-		const QString id = item->data(Qt::UserRole).toString();
-		const auto calibration = std::find_if(m_cameraCalibrations.begin(), m_cameraCalibrations.end(),
-			[&id](const geometry::CameraCalibration& candidate)
-			{
-				return QString::fromStdString(candidate.id()) == id;
-			});
-		if (calibration != m_cameraCalibrations.end())
-		{
-			visibleCameras.push_back(*calibration);
-		}
-	}
-
-	m_poseView->setCameras(std::move(visibleCameras));
 }

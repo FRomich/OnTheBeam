@@ -12,7 +12,6 @@ namespace Ui
 }
 
 class CameraPoseView;
-class QListWidgetItem;
 
 class View3DPoseDialog final : public QDialog
 {
@@ -23,11 +22,7 @@ public:
 		QWidget* parent = nullptr);
 	~View3DPoseDialog() override;
 
-private slots:
-	void updateVisibleCameras(QListWidgetItem* item);
-
 private:
 	Ui::view3DPoseDialog* ui;
-	std::vector<geometry::CameraCalibration> m_cameraCalibrations;
 	CameraPoseView* m_poseView = nullptr;
 };

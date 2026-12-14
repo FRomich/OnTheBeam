@@ -6,35 +6,40 @@
    <rect>
     <x>0</x>
     <y>0</y>
-    <width>564</width>
-    <height>378</height>
+    <width>500</width>
+    <height>450</height>
    </rect>
+  </property>
+  <property name="minimumSize">
+   <size>
+    <width>500</width>
+    <height>450</height>
+   </size>
   </property>
   <property name="windowTitle">
    <string>3D pose</string>
   </property>
   <layout class="QGridLayout" name="gridLayout">
-   <item row="0" column="1">
-    <widget class="QOpenGLWidget" name="openGLWidget">
-     <property name="sizePolicy">
-      <sizepolicy hsizetype="Expanding" vsizetype="Expanding">
-       <horstretch>0</horstretch>
-       <verstretch>0</verstretch>
-      </sizepolicy>
-     </property>
-     <property name="minimumSize">
-      <size>
-       <width>420</width>
-       <height>360</height>
-      </size>
-     </property>
-     <property name="focusPolicy">
-      <enum>Qt::FocusPolicy::StrongFocus</enum>
-     </property>
-    </widget>
-   </item>
    <item row="0" column="0">
-    <widget class="QListWidget" name="poseListWidget"/>
+    <widget class="QWidget" name="poseContainer">
+     <layout class="QVBoxLayout" name="poseContainerLayout">
+     <property name="spacing">
+      <number>0</number>
+     </property>
+     <property name="leftMargin">
+      <number>0</number>
+     </property>
+     <property name="topMargin">
+      <number>0</number>
+     </property>
+     <property name="rightMargin">
+      <number>0</number>
+     </property>
+     <property name="bottomMargin">
+      <number>0</number>
+     </property>
+     </layout>
+    </widget>
    </item>
   </layout>
  </widget>
