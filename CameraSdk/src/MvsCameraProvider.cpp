@@ -6,6 +6,7 @@
 #include <array>
 #include <exception>
 #include <iomanip>
+#include <limits>
 #include <memory>
 #include <mutex>
 #include <sstream>
@@ -123,6 +124,52 @@ namespace camera_sdk
 
 				m_isGrabbing = false;
 				clearCallbacks();
+			}
+
+			std::vector<std::uint8_t> saveFrameAsBmp(const ImageFrame& frame) override
+			{
+				if (!m_isOpen || m_handle == nullptr)
+				{
+					throw std::logic_error("Cannot convert a frame: camera is closed.");
+				}
+				if (frame.data.empty() || frame.width == 0 || frame.height == 0 ||
+					frame.data.size() > std::numeric_limits<unsigned int>::max())
+				{
+					throw std::invalid_argument("Camera frame data or dimensions are invalid for BMP conversion.");
+				}
+
+				constexpr std::uint64_t bufferOverhead = 1024 * 1024;
+				const std::uint64_t pixelCount = static_cast<std::uint64_t>(frame.width) * frame.height;
+				const std::uint64_t maximumBufferSize = std::numeric_limits<unsigned int>::max();
+				if (pixelCount > (maximumBufferSize - bufferOverhead) / 4)
+				{
+					throw std::length_error("Converted BMP is too large for the MVS SDK buffer.");
+				}
+				const std::uint64_t outputCapacity = pixelCount * 4 + bufferOverhead;
+
+				std::vector<std::uint8_t> bmpData(static_cast<std::size_t>(outputCapacity));
+				MV_SAVE_IMAGE_PARAM_EX3 saveParameters{};
+				saveParameters.pData = const_cast<unsigned char*>(frame.data.data());
+				saveParameters.nDataLen = static_cast<unsigned int>(frame.data.size());
+				saveParameters.enPixelType = static_cast<MvGvspPixelType>(frame.pixelFormat);
+				saveParameters.nWidth = frame.width;
+				saveParameters.nHeight = frame.height;
+				saveParameters.pImageBuffer = bmpData.data();
+				saveParameters.nBufferSize = static_cast<unsigned int>(bmpData.size());
+				saveParameters.enImageType = MV_Image_Bmp;
+				saveParameters.iMethodValue = 1;
+
+				const int result = MV_CC_SaveImageEx3(m_handle, &saveParameters);
+				if (result != MV_OK)
+				{
+					throw std::runtime_error(sdkError("MV_CC_SaveImageEx3", result));
+				}
+				if (saveParameters.nImageLen == 0 || saveParameters.nImageLen > bmpData.size())
+				{
+					throw std::runtime_error("MVS SDK returned an invalid BMP image length.");
+				}
+				bmpData.resize(saveParameters.nImageLen);
+				return bmpData;
 			}
 
 			void close() override

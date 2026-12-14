@@ -12,6 +12,7 @@
 #include <QDebug>
 #include <QDialog>
 #include <QMessageBox>
+#include <QSignalBlocker>
 
 #include <exception>
 
@@ -50,10 +51,32 @@ MainWindow::MainWindow(QWidget* parent)
 	connect(ui->actionAdd_camera, &QAction::triggered,
 		this, &MainWindow::openAddCameraDialog);
 
+	ui->actionRun->setCheckable(true);
+	connect(ui->actionRun, &QAction::toggled, this, [this](bool running)
+		{
+			if (running)
+			{
+				if (!m_cameraManager->startCapture())
+				{
+					const QSignalBlocker blocker(ui->actionRun);
+					ui->actionRun->setChecked(false);
+					ui->actionRun->setText(tr("Run"));
+					return;
+				}
+				ui->actionRun->setText(tr("Stop"));
+				LOG_MESSAGE(tr("User started camera capture"), LOG_STANDARD);
+				return;
+			}
+
+			m_cameraManager->stopCapture();
+			ui->actionRun->setText(tr("Run"));
+			LOG_MESSAGE(tr("User stopped camera capture"), LOG_STANDARD);
+		});
 }
 
 MainWindow::~MainWindow()
 {
+	m_cameraManager->stopCapture();
 	delete ui;
 }
 

@@ -36,6 +36,7 @@ target_sources(${PROJECT_NAME}
         main.cpp
         MainWindow.cpp
         ConsoleWidget.cpp
+        FrameProcessor.cpp
         CameraManager.cpp
         CameraWidget.cpp
         AddCameraDialog.cpp
@@ -57,6 +58,8 @@ target_sources(${PROJECT_NAME}
     PUBLIC
         MainWindow.h
         ConsoleWidget.h
+        FrameBuffer.h
+        FrameProcessor.h
         CameraManager.h
         CameraWidget.h
         AddCameraDialog.h
