@@ -22,7 +22,7 @@ elseif( WIN32 )
 endif()
 
 function( DeployQt )
-	if ( NOT APPLE AND NOT WIN32 )
+	if ( NOT APPLE AND NOT WIN32 AND NOT CMAKE_SYSTEM_NAME STREQUAL "Linux" )
 		return()
 	endif()
 
@@ -45,7 +45,34 @@ function( DeployQt )
 
 	get_target_property( name ${DEPLOY_QT_TARGET} NAME )
 
-	if ( APPLE )
+	if ( CMAKE_SYSTEM_NAME STREQUAL "Linux" )
+		if ( NOT TARGET CameraSdk )
+			message( FATAL_ERROR "DeployQt: CameraSdk target is required for Linux deployment" )
+		endif()
+
+		get_target_property( mvs_runtime_files CameraSdk MVS_RUNTIME_FILES )
+		if ( NOT mvs_runtime_files )
+			message( FATAL_ERROR "DeployQt: CameraSdk MVS runtime files are not configured" )
+		endif()
+
+		set( deployment_dir "${CMAKE_CURRENT_BINARY_DIR}/deploy/${deploy_path}" )
+		add_custom_command(
+			TARGET ${DEPLOY_QT_TARGET}
+			POST_BUILD
+			COMMAND ${CMAKE_COMMAND} -E remove_directory "${deployment_dir}"
+			COMMAND ${CMAKE_COMMAND} -E make_directory "${deployment_dir}"
+			COMMAND ${CMAKE_COMMAND} -E copy_if_different
+				"$<TARGET_FILE:${DEPLOY_QT_TARGET}>"
+				"$<TARGET_FILE:CameraSdk>"
+				${mvs_runtime_files}
+				"${deployment_dir}"
+			VERBATIM
+		)
+		install(
+			DIRECTORY "${deployment_dir}/"
+			DESTINATION "${deploy_path}"
+		)
+	elseif ( APPLE )
 		set( app_name "${name}.app" )
 		if (CMAKE_CONFIGURATION_TYPES)
 			set(app_path "${CMAKE_CURRENT_BINARY_DIR}/$<CONFIG>/${app_name}")

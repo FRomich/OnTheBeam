@@ -86,6 +86,7 @@ else()
 	if(NOT MVS_RUNTIME_FILES)
 		message(FATAL_ERROR "MVS Linux runtime files not found in ${MVS_RUNTIME}.")
 	endif()
+	set_property(TARGET CameraSdk PROPERTY MVS_RUNTIME_FILES "${MVS_RUNTIME_FILES}")
 	add_custom_command(TARGET CameraSdk POST_BUILD
 		COMMAND ${CMAKE_COMMAND} -E copy_if_different
 			${MVS_RUNTIME_FILES}

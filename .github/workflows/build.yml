@@ -84,8 +84,7 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/v')
         run: |
           mkdir -p release/OnTheBeam
-          cp build/OnTheBeam build/libCameraSdk.so release/OnTheBeam/
-          cp build/*.so* build/*.cti build/CommonParameters.ini release/OnTheBeam/
+          cp -a build/deploy/OnTheBeam/. release/OnTheBeam/
           printf '%s\n' \
             'OnTheBeam Debian x86_64 release' \
             'Run ./OnTheBeam to start the application.' \
