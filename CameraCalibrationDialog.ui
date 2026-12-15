@@ -638,7 +638,7 @@
        </property>
        <layout class="QGridLayout" name="gridLayout_8">
         <item row="0" column="3">
-         <widget class="QLabel" name="basePose03Lable">
+         <widget class="QLabel" name="basePose03Label">
           <property name="text">
            <string>0</string>
           </property>
@@ -648,7 +648,7 @@
          </widget>
         </item>
         <item row="1" column="1">
-         <widget class="QLabel" name="basePose11Lable">
+         <widget class="QLabel" name="basePose11Label">
           <property name="text">
            <string>1</string>
           </property>
@@ -658,7 +658,7 @@
          </widget>
         </item>
         <item row="0" column="1">
-         <widget class="QLabel" name="basePose01Lable">
+         <widget class="QLabel" name="basePose01Label">
           <property name="text">
            <string>0</string>
           </property>
@@ -668,7 +668,7 @@
          </widget>
         </item>
         <item row="0" column="2">
-         <widget class="QLabel" name="basePose02Lable">
+         <widget class="QLabel" name="basePose02Label">
           <property name="text">
            <string>0</string>
           </property>
@@ -678,7 +678,7 @@
          </widget>
         </item>
         <item row="1" column="0">
-         <widget class="QLabel" name="basePose10Lable">
+         <widget class="QLabel" name="basePose10Label">
           <property name="text">
            <string>0</string>
           </property>
@@ -688,7 +688,7 @@
          </widget>
         </item>
         <item row="0" column="0">
-         <widget class="QLabel" name="basePose00Lable">
+         <widget class="QLabel" name="basePose00Label">
           <property name="text">
            <string>1</string>
           </property>
@@ -698,7 +698,7 @@
          </widget>
         </item>
         <item row="1" column="2">
-         <widget class="QLabel" name="basePose12Lable">
+         <widget class="QLabel" name="basePose12Label">
           <property name="text">
            <string>0</string>
           </property>
@@ -708,7 +708,7 @@
          </widget>
         </item>
         <item row="1" column="3">
-         <widget class="QLabel" name="basePose13Lable">
+         <widget class="QLabel" name="basePose13Label">
           <property name="text">
            <string>0</string>
           </property>
@@ -718,7 +718,7 @@
          </widget>
         </item>
         <item row="2" column="0">
-         <widget class="QLabel" name="basePose20Lable">
+         <widget class="QLabel" name="basePose20Label">
           <property name="text">
            <string>0</string>
           </property>
@@ -728,7 +728,7 @@
          </widget>
         </item>
         <item row="2" column="2">
-         <widget class="QLabel" name="basePose22Lable">
+         <widget class="QLabel" name="basePose22Label">
           <property name="text">
            <string>1</string>
           </property>
@@ -738,7 +738,7 @@
          </widget>
         </item>
         <item row="2" column="1">
-         <widget class="QLabel" name="basePose21Lable">
+         <widget class="QLabel" name="basePose21Label">
           <property name="text">
            <string>0</string>
           </property>
@@ -748,7 +748,7 @@
          </widget>
         </item>
         <item row="2" column="3">
-         <widget class="QLabel" name="basePose23Lable">
+         <widget class="QLabel" name="basePose23Label">
           <property name="text">
            <string>0</string>
           </property>
@@ -769,10 +769,16 @@
         <item row="1" column="3">
          <widget class="QLabel" name="greenBaseLabel">
           <property name="toolTip">
-           <string>RT</string>
+           <string>Green</string>
           </property>
           <property name="text">
-           <string>Green:</string>
+           <string/>
+          </property>
+          <property name="pixmap">
+           <pixmap resource="res/markers.qrc">:/res/green.svg</pixmap>
+          </property>
+          <property name="alignment">
+           <set>Qt::AlignmentFlag::AlignCenter</set>
           </property>
          </widget>
         </item>
@@ -788,23 +794,7 @@
            <double>10000.000000000000000</double>
           </property>
           <property name="value">
-           <double>522.000000000000000</double>
-          </property>
-         </widget>
-        </item>
-        <item row="1" column="2">
-         <widget class="QDoubleSpinBox" name="redBaseYSpinBox">
-          <property name="focusPolicy">
-           <enum>Qt::FocusPolicy::StrongFocus</enum>
-          </property>
-          <property name="decimals">
-           <number>1</number>
-          </property>
-          <property name="maximum">
-           <double>10000.000000000000000</double>
-          </property>
-          <property name="value">
-           <double>314.000000000000000</double>
+           <double>475.199999999999989</double>
           </property>
          </widget>
         </item>
@@ -820,7 +810,7 @@
            <double>10000.000000000000000</double>
           </property>
           <property name="value">
-           <double>656.000000000000000</double>
+           <double>1104.000000000000000</double>
           </property>
          </widget>
         </item>
@@ -836,7 +826,7 @@
            <double>10000.000000000000000</double>
           </property>
           <property name="value">
-           <double>1197.000000000000000</double>
+           <double>581.799999999999955</double>
           </property>
          </widget>
         </item>
@@ -852,7 +842,7 @@
            <double>10000.000000000000000</double>
           </property>
           <property name="value">
-           <double>1189.000000000000000</double>
+           <double>501.399999999999977</double>
           </property>
          </widget>
         </item>
@@ -868,7 +858,7 @@
            <double>10000.000000000000000</double>
           </property>
           <property name="value">
-           <double>68.000000000000000</double>
+           <double>145.000000000000000</double>
           </property>
          </widget>
         </item>
@@ -884,12 +874,12 @@
            <double>10000.000000000000000</double>
           </property>
           <property name="value">
-           <double>565.000000000000000</double>
+           <double>1053.400000000000091</double>
           </property>
          </widget>
         </item>
         <item row="0" column="1">
-         <widget class="QLabel" name="basePointLeftXLable">
+         <widget class="QLabel" name="basePointLeftXLabel">
           <property name="text">
            <string>X</string>
           </property>
@@ -899,7 +889,7 @@
          </widget>
         </item>
         <item row="0" column="2">
-         <widget class="QLabel" name="basePointLeftYLable">
+         <widget class="QLabel" name="basePointLeftYLabel">
           <property name="text">
            <string>Y</string>
           </property>
@@ -911,15 +901,21 @@
         <item row="2" column="0">
          <widget class="QLabel" name="blueBaseLabel">
           <property name="toolTip">
-           <string>LB</string>
+           <string>Blue</string>
           </property>
           <property name="text">
-           <string>Blue:</string>
+           <string/>
+          </property>
+          <property name="pixmap">
+           <pixmap resource="res/markers.qrc">:/res/blue.svg</pixmap>
+          </property>
+          <property name="alignment">
+           <set>Qt::AlignmentFlag::AlignCenter</set>
           </property>
          </widget>
         </item>
         <item row="0" column="4">
-         <widget class="QLabel" name="basePointRightXLable">
+         <widget class="QLabel" name="basePointRightXLabel">
           <property name="text">
            <string>X</string>
           </property>
@@ -940,12 +936,12 @@
            <double>10000.000000000000000</double>
           </property>
           <property name="value">
-           <double>1850.000000000000000</double>
+           <double>1255.599999999999909</double>
           </property>
          </widget>
         </item>
         <item row="0" column="5">
-         <widget class="QLabel" name="basePointRightYLable">
+         <widget class="QLabel" name="basePointRightYLabel">
           <property name="text">
            <string>Y</string>
           </property>
@@ -957,20 +953,48 @@
         <item row="2" column="3">
          <widget class="QLabel" name="orangeBaseLabel">
           <property name="toolTip">
-           <string>RB</string>
+           <string>White</string>
           </property>
           <property name="text">
-           <string>Orange:</string>
+           <string/>
+          </property>
+          <property name="pixmap">
+           <pixmap resource="res/markers.qrc">:/res/white.svg</pixmap>
+          </property>
+          <property name="alignment">
+           <set>Qt::AlignmentFlag::AlignCenter</set>
           </property>
          </widget>
         </item>
         <item row="1" column="0">
          <widget class="QLabel" name="redBaseLabel">
           <property name="toolTip">
-           <string>LT</string>
+           <string>Purple</string>
           </property>
           <property name="text">
-           <string>Red:</string>
+           <string/>
+          </property>
+          <property name="pixmap">
+           <pixmap resource="res/markers.qrc">:/res/purple.svg</pixmap>
+          </property>
+          <property name="alignment">
+           <set>Qt::AlignmentFlag::AlignCenter</set>
+          </property>
+         </widget>
+        </item>
+        <item row="1" column="2">
+         <widget class="QDoubleSpinBox" name="redBaseYSpinBox">
+          <property name="focusPolicy">
+           <enum>Qt::FocusPolicy::StrongFocus</enum>
+          </property>
+          <property name="decimals">
+           <number>1</number>
+          </property>
+          <property name="maximum">
+           <double>10000.000000000000000</double>
+          </property>
+          <property name="value">
+           <double>356.800000000000011</double>
           </property>
          </widget>
         </item>
@@ -984,16 +1008,31 @@
        </property>
        <layout class="QGridLayout" name="gridLayout_5">
         <item row="0" column="0">
-         <widget class="QLabel" name="baseRGLabel">
+         <widget class="QLabel" name="basePGLabel">
+          <property name="toolTip">
+           <string>Red - Green</string>
+          </property>
           <property name="text">
-           <string>Red -Green:</string>
+           <string/>
+          </property>
+          <property name="pixmap">
+           <pixmap resource="res/markers.qrc">:/res/purple-green.svg</pixmap>
+          </property>
+          <property name="alignment">
+           <set>Qt::AlignmentFlag::AlignCenter</set>
           </property>
          </widget>
         </item>
         <item row="1" column="0">
-         <widget class="QLabel" name="baseROLable">
+         <widget class="QLabel" name="basePWLabel">
           <property name="text">
-           <string>Red - Orange:</string>
+           <string/>
+          </property>
+          <property name="pixmap">
+           <pixmap resource="res/markers.qrc">:/res/purple-white.svg</pixmap>
+          </property>
+          <property name="alignment">
+           <set>Qt::AlignmentFlag::AlignCenter</set>
           </property>
          </widget>
         </item>
@@ -1006,7 +1045,7 @@
            <number>9999</number>
           </property>
           <property name="value">
-           <number>1026</number>
+           <number>920</number>
           </property>
          </widget>
         </item>
@@ -1019,14 +1058,20 @@
            <number>9999</number>
           </property>
           <property name="value">
-           <number>1022</number>
+           <number>918</number>
           </property>
          </widget>
         </item>
         <item row="2" column="0">
-         <widget class="QLabel" name="baseRBLabel">
+         <widget class="QLabel" name="basePBLabel">
           <property name="text">
-           <string>Red -Blue:</string>
+           <string/>
+          </property>
+          <property name="pixmap">
+           <pixmap resource="res/markers.qrc">:/res/purple-blue.svg</pixmap>
+          </property>
+          <property name="alignment">
+           <set>Qt::AlignmentFlag::AlignCenter</set>
           </property>
          </widget>
         </item>
@@ -1039,28 +1084,46 @@
            <number>9999</number>
           </property>
           <property name="value">
-           <number>1021</number>
+           <number>919</number>
           </property>
          </widget>
         </item>
         <item row="0" column="2">
-         <widget class="QLabel" name="baseOBLabel">
+         <widget class="QLabel" name="baseWBLabel">
           <property name="text">
-           <string>Orange - Blue:</string>
+           <string/>
+          </property>
+          <property name="pixmap">
+           <pixmap resource="res/markers.qrc">:/res/blue-white.svg</pixmap>
+          </property>
+          <property name="alignment">
+           <set>Qt::AlignmentFlag::AlignCenter</set>
           </property>
          </widget>
         </item>
         <item row="1" column="2">
          <widget class="QLabel" name="baseGBLabel">
           <property name="text">
-           <string>Green - Blue:</string>
+           <string/>
+          </property>
+          <property name="pixmap">
+           <pixmap resource="res/markers.qrc">:/res/green-blue.svg</pixmap>
+          </property>
+          <property name="alignment">
+           <set>Qt::AlignmentFlag::AlignCenter</set>
           </property>
          </widget>
         </item>
         <item row="2" column="2">
-         <widget class="QLabel" name="baseOGLabel">
+         <widget class="QLabel" name="baseWGLabel">
           <property name="text">
-           <string>Orange - Green:</string>
+           <string/>
+          </property>
+          <property name="pixmap">
+           <pixmap resource="res/markers.qrc">:/res/white-green.svg</pixmap>
+          </property>
+          <property name="alignment">
+           <set>Qt::AlignmentFlag::AlignCenter</set>
           </property>
          </widget>
         </item>
@@ -1073,7 +1136,7 @@
            <number>9999</number>
           </property>
           <property name="value">
-           <number>1017</number>
+           <number>919</number>
           </property>
          </widget>
         </item>
@@ -1086,7 +1149,7 @@
            <number>9999</number>
           </property>
           <property name="value">
-           <number>1018</number>
+           <number>923</number>
           </property>
          </widget>
         </item>
@@ -1099,7 +1162,7 @@
            <number>9999</number>
           </property>
           <property name="value">
-           <number>1020</number>
+           <number>920</number>
           </property>
          </widget>
         </item>
@@ -1124,7 +1187,7 @@
            <double>10000.000000000000000</double>
           </property>
           <property name="value">
-           <double>438.000000000000000</double>
+           <double>395.899999999999977</double>
           </property>
          </widget>
         </item>
@@ -1140,17 +1203,23 @@
            <double>10000.000000000000000</double>
           </property>
           <property name="value">
-           <double>733.000000000000000</double>
+           <double>1808.200000000000045</double>
           </property>
          </widget>
         </item>
         <item row="2" column="3">
          <widget class="QLabel" name="orangeEstimateLabel">
           <property name="toolTip">
-           <string>RB</string>
+           <string>White</string>
           </property>
           <property name="text">
-           <string>Orange:</string>
+           <string/>
+          </property>
+          <property name="pixmap">
+           <pixmap resource="res/markers.qrc">:/res/white.svg</pixmap>
+          </property>
+          <property name="alignment">
+           <set>Qt::AlignmentFlag::AlignCenter</set>
           </property>
          </widget>
         </item>
@@ -1166,22 +1235,28 @@
            <double>10000.000000000000000</double>
           </property>
           <property name="value">
-           <double>50.000000000000000</double>
+           <double>81.700000000000003</double>
           </property>
          </widget>
         </item>
         <item row="1" column="3">
          <widget class="QLabel" name="greenEstimateLabel">
           <property name="toolTip">
-           <string>RT</string>
+           <string>Green</string>
           </property>
           <property name="text">
-           <string>Green:</string>
+           <string/>
+          </property>
+          <property name="pixmap">
+           <pixmap resource="res/markers.qrc">:/res/green.svg</pixmap>
+          </property>
+          <property name="alignment">
+           <set>Qt::AlignmentFlag::AlignCenter</set>
           </property>
          </widget>
         </item>
         <item row="0" column="4">
-         <widget class="QLabel" name="EstimateRightXLable">
+         <widget class="QLabel" name="EstimateRightXLabel">
           <property name="text">
            <string>X</string>
           </property>
@@ -1202,22 +1277,28 @@
            <double>10000.000000000000000</double>
           </property>
           <property name="value">
-           <double>1559.000000000000000</double>
+           <double>705.700000000000045</double>
           </property>
          </widget>
         </item>
         <item row="1" column="0">
          <widget class="QLabel" name="redEstimateLabel">
           <property name="toolTip">
-           <string>LT</string>
+           <string>Purple</string>
           </property>
           <property name="text">
-           <string>Red:</string>
+           <string/>
+          </property>
+          <property name="pixmap">
+           <pixmap resource="res/markers.qrc">:/res/purple.svg</pixmap>
+          </property>
+          <property name="alignment">
+           <set>Qt::AlignmentFlag::AlignCenter</set>
           </property>
          </widget>
         </item>
         <item row="0" column="5">
-         <widget class="QLabel" name="EstimateRightYLable">
+         <widget class="QLabel" name="EstimateRightYLabel">
           <property name="text">
            <string>Y</string>
           </property>
@@ -1227,7 +1308,7 @@
          </widget>
         </item>
         <item row="0" column="2">
-         <widget class="QLabel" name="EstimateLeftYLable">
+         <widget class="QLabel" name="EstimateLeftYLabel">
           <property name="text">
            <string>Y</string>
           </property>
@@ -1237,7 +1318,7 @@
          </widget>
         </item>
         <item row="0" column="1">
-         <widget class="QLabel" name="EstimateLeftXLable">
+         <widget class="QLabel" name="EstimateLeftXLabel">
           <property name="text">
            <string>X</string>
           </property>
@@ -1258,7 +1339,7 @@
            <double>10000.000000000000000</double>
           </property>
           <property name="value">
-           <double>1256.000000000000000</double>
+           <double>1186.599999999999909</double>
           </property>
          </widget>
         </item>
@@ -1274,7 +1355,7 @@
            <double>10000.000000000000000</double>
           </property>
           <property name="value">
-           <double>1086.000000000000000</double>
+           <double>567.500000000000000</double>
           </property>
          </widget>
         </item>
@@ -1290,17 +1371,23 @@
            <double>10000.000000000000000</double>
           </property>
           <property name="value">
-           <double>653.000000000000000</double>
+           <double>1087.900000000000091</double>
           </property>
          </widget>
         </item>
         <item row="2" column="0">
          <widget class="QLabel" name="blueEstimateLabel">
           <property name="toolTip">
-           <string>LB</string>
+           <string>Blue</string>
           </property>
           <property name="text">
-           <string>Blue:</string>
+           <string/>
+          </property>
+          <property name="pixmap">
+           <pixmap resource="res/markers.qrc">:/res/blue.svg</pixmap>
+          </property>
+          <property name="alignment">
+           <set>Qt::AlignmentFlag::AlignCenter</set>
           </property>
          </widget>
         </item>
@@ -1316,7 +1403,7 @@
            <double>10000.000000000000000</double>
           </property>
           <property name="value">
-           <double>251.000000000000000</double>
+           <double>799.299999999999955</double>
           </property>
          </widget>
         </item>
@@ -1330,7 +1417,7 @@
        </property>
        <layout class="QGridLayout" name="gridLayout_7">
         <item row="2" column="3">
-         <widget class="QLabel" name="estimatePose23Lable">
+         <widget class="QLabel" name="estimatePose23Label">
           <property name="text">
            <string>0</string>
           </property>
@@ -1340,7 +1427,7 @@
          </widget>
         </item>
         <item row="1" column="1">
-         <widget class="QLabel" name="estimatePose11Lable">
+         <widget class="QLabel" name="estimatePose11Label">
           <property name="text">
            <string>1</string>
           </property>
@@ -1350,7 +1437,7 @@
          </widget>
         </item>
         <item row="0" column="0">
-         <widget class="QLabel" name="estimatePose00Lable">
+         <widget class="QLabel" name="estimatePose00Label">
           <property name="text">
            <string>1</string>
           </property>
@@ -1360,7 +1447,7 @@
          </widget>
         </item>
         <item row="0" column="3">
-         <widget class="QLabel" name="estimatePose03Lable">
+         <widget class="QLabel" name="estimatePose03Label">
           <property name="text">
            <string>0</string>
           </property>
@@ -1370,7 +1457,7 @@
          </widget>
         </item>
         <item row="1" column="3">
-         <widget class="QLabel" name="estimatePose13Lable">
+         <widget class="QLabel" name="estimatePose13Label">
           <property name="text">
            <string>0</string>
           </property>
@@ -1380,7 +1467,7 @@
          </widget>
         </item>
         <item row="0" column="2">
-         <widget class="QLabel" name="estimatePose02Lable">
+         <widget class="QLabel" name="estimatePose02Label">
           <property name="text">
            <string>0</string>
           </property>
@@ -1390,7 +1477,7 @@
          </widget>
         </item>
         <item row="1" column="2">
-         <widget class="QLabel" name="estimatePose12Lable">
+         <widget class="QLabel" name="estimatePose12Label">
           <property name="text">
            <string>0</string>
           </property>
@@ -1400,7 +1487,7 @@
          </widget>
         </item>
         <item row="2" column="2">
-         <widget class="QLabel" name="estimatePose22Lable">
+         <widget class="QLabel" name="estimatePose22Label">
           <property name="text">
            <string>1</string>
           </property>
@@ -1410,7 +1497,7 @@
          </widget>
         </item>
         <item row="1" column="0">
-         <widget class="QLabel" name="estimatePose10Lable">
+         <widget class="QLabel" name="estimatePose10Label">
           <property name="text">
            <string>0</string>
           </property>
@@ -1420,7 +1507,7 @@
          </widget>
         </item>
         <item row="2" column="0">
-         <widget class="QLabel" name="estimatePose20Lable">
+         <widget class="QLabel" name="estimatePose20Label">
           <property name="text">
            <string>0</string>
           </property>
@@ -1430,7 +1517,7 @@
          </widget>
         </item>
         <item row="2" column="1">
-         <widget class="QLabel" name="estimatePose21Lable">
+         <widget class="QLabel" name="estimatePose21Label">
           <property name="text">
            <string>0</string>
           </property>
@@ -1440,7 +1527,7 @@
          </widget>
         </item>
         <item row="0" column="1">
-         <widget class="QLabel" name="estimatePose01Lable">
+         <widget class="QLabel" name="estimatePose01Label">
           <property name="text">
            <string>0</string>
           </property>
@@ -1592,7 +1679,7 @@
          <widget class="QLineEdit" name="estimateNameLineEdit"/>
         </item>
         <item>
-         <widget class="QLabel" name="dateEstimateLable">
+         <widget class="QLabel" name="dateEstimateLabel">
           <property name="text">
            <string>Date/time:</string>
           </property>

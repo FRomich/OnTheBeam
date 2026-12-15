@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16">
+  <g fill="none" stroke="white" stroke-width="8">
+    <!-- Three concentric circles -->
+    <circle cx="8" cy="8" r="4"/>
+  </g>
+  <g fill="none" stroke="black" stroke-width="1">
+    <!-- Three concentric circles -->
+    <circle cx="8" cy="8" r="7"/>
+  </g>
+</svg>
+

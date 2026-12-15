@@ -46,10 +46,20 @@ public:
 		: QWidget(parent)
 		, m_pointMoved(std::move(pointMoved))
 		, m_markerPixmap(QStringLiteral(":/res/aim.svg"))
+		, m_pointMarkerPixmaps{{QPixmap(QStringLiteral(":/res/purple.svg")),
+			QPixmap(QStringLiteral(":/res/green.svg")), QPixmap(QStringLiteral(":/res/blue.svg")),
+			QPixmap(QStringLiteral(":/res/white.svg"))}}
 	{
 		if (m_markerPixmap.isNull())
 		{
 			throw std::runtime_error("Failed to load point marker resource :/res/aim.svg.");
+		}
+		for (const QPixmap& pointMarkerPixmap : m_pointMarkerPixmaps)
+		{
+			if (pointMarkerPixmap.isNull())
+			{
+				throw std::runtime_error("Failed to load a calibration point marker resource.");
+			}
 		}
 		setFocusPolicy(Qt::StrongFocus);
 		setMouseTracking(true);
@@ -114,8 +124,6 @@ protected:
 		const QRectF target = imageRect();
 		painter.drawPixmap(target, m_image, QRectF(m_image.rect()));
 
-		const std::array<QColor, 4> colors{
-			QColor(Qt::red), QColor(Qt::green), QColor(Qt::blue), QColor(255, 165, 0)};
 		for (std::size_t index = 0; index < m_points.size(); ++index)
 		{
 			const QPointF center = imageToWidget(m_points[index]);
@@ -128,9 +136,11 @@ protected:
 			}
 			else
 			{
-				painter.setPen(QPen(Qt::white, 2.0));
-				painter.setBrush(colors[index]);
-				painter.drawEllipse(center, 8.0, 8.0);
+				constexpr double markerSize = 16.0;
+				const QRectF markerRect(center.x() - markerSize / 2.0, center.y() - markerSize / 2.0,
+					markerSize, markerSize);
+				painter.drawPixmap(markerRect, m_pointMarkerPixmaps[index],
+					QRectF(m_pointMarkerPixmaps[index].rect()));
 			}
 		}
 	}
@@ -332,6 +342,7 @@ private:
 	PointMovedCallback m_pointMoved;
 	QPixmap m_image;
 	QPixmap m_markerPixmap;
+	std::array<QPixmap, 4> m_pointMarkerPixmaps;
 	std::array<QPointF, 4> m_points{};
 	QPointF m_pan;
 	QPointF m_lastPanPosition;
@@ -477,9 +488,9 @@ void CameraCalibrationDialog::loadBaseCameraCalibration()
 	m_baseCameraPose = calibration.pose();
 	const auto& pose = m_baseCameraPose->cameraToWorld().matrix();
 	const std::array<QLabel*, 12> poseLabels{
-		ui->basePose00Lable, ui->basePose01Lable, ui->basePose02Lable, ui->basePose03Lable,
-		ui->basePose10Lable, ui->basePose11Lable, ui->basePose12Lable, ui->basePose13Lable,
-		ui->basePose20Lable, ui->basePose21Lable, ui->basePose22Lable, ui->basePose23Lable};
+		ui->basePose00Label, ui->basePose01Label, ui->basePose02Label, ui->basePose03Label,
+		ui->basePose10Label, ui->basePose11Label, ui->basePose12Label, ui->basePose13Label,
+		ui->basePose20Label, ui->basePose21Label, ui->basePose22Label, ui->basePose23Label};
 	for (int row = 0; row < 3; ++row)
 	{
 		for (int column = 0; column < 4; ++column)
@@ -541,9 +552,9 @@ void CameraCalibrationDialog::loadEstimateCameraCalibration()
 	m_estimateCameraPose = calibration.pose();
 	const auto& pose = m_estimateCameraPose->cameraToWorld().matrix();
 	const std::array<QLabel*, 12> poseLabels{
-		ui->estimatePose00Lable, ui->estimatePose01Lable, ui->estimatePose02Lable, ui->estimatePose03Lable,
-		ui->estimatePose10Lable, ui->estimatePose11Lable, ui->estimatePose12Lable, ui->estimatePose13Lable,
-		ui->estimatePose20Lable, ui->estimatePose21Lable, ui->estimatePose22Lable, ui->estimatePose23Lable};
+		ui->estimatePose00Label, ui->estimatePose01Label, ui->estimatePose02Label, ui->estimatePose03Label,
+		ui->estimatePose10Label, ui->estimatePose11Label, ui->estimatePose12Label, ui->estimatePose13Label,
+		ui->estimatePose20Label, ui->estimatePose21Label, ui->estimatePose22Label, ui->estimatePose23Label};
 	for (int row = 0; row < 3; ++row)
 	{
 		for (int column = 0; column < 4; ++column)
@@ -616,9 +627,9 @@ void CameraCalibrationDialog::saveBaseCameraCalibration()
 		else
 		{
 			const std::array<QLabel*, 12> poseLabels{
-				ui->basePose00Lable, ui->basePose01Lable, ui->basePose02Lable, ui->basePose03Lable,
-				ui->basePose10Lable, ui->basePose11Lable, ui->basePose12Lable, ui->basePose13Lable,
-				ui->basePose20Lable, ui->basePose21Lable, ui->basePose22Lable, ui->basePose23Lable};
+				ui->basePose00Label, ui->basePose01Label, ui->basePose02Label, ui->basePose03Label,
+				ui->basePose10Label, ui->basePose11Label, ui->basePose12Label, ui->basePose13Label,
+				ui->basePose20Label, ui->basePose21Label, ui->basePose22Label, ui->basePose23Label};
 			geometry::CameraPose::Transform cameraToWorld = geometry::CameraPose::Transform::Identity();
 			for (int row = 0; row < 3; ++row)
 			{
@@ -728,9 +739,9 @@ void CameraCalibrationDialog::saveEstimateCameraCalibration()
 		else
 		{
 			const std::array<QLabel*, 12> poseLabels{
-				ui->estimatePose00Lable, ui->estimatePose01Lable, ui->estimatePose02Lable, ui->estimatePose03Lable,
-				ui->estimatePose10Lable, ui->estimatePose11Lable, ui->estimatePose12Lable, ui->estimatePose13Lable,
-				ui->estimatePose20Lable, ui->estimatePose21Lable, ui->estimatePose22Lable, ui->estimatePose23Lable};
+				ui->estimatePose00Label, ui->estimatePose01Label, ui->estimatePose02Label, ui->estimatePose03Label,
+				ui->estimatePose10Label, ui->estimatePose11Label, ui->estimatePose12Label, ui->estimatePose13Label,
+				ui->estimatePose20Label, ui->estimatePose21Label, ui->estimatePose22Label, ui->estimatePose23Label};
 			geometry::CameraPose::Transform cameraToWorld = geometry::CameraPose::Transform::Identity();
 			for (int row = 0; row < 3; ++row)
 			{
@@ -1006,9 +1017,9 @@ void CameraCalibrationDialog::estimateCameraPose()
 			static_cast<double>(ui->baseOBSpinBox->value())};
 
 		const std::array<QLabel*, 12> basePoseLabels{
-			ui->basePose00Lable, ui->basePose01Lable, ui->basePose02Lable, ui->basePose03Lable,
-			ui->basePose10Lable, ui->basePose11Lable, ui->basePose12Lable, ui->basePose13Lable,
-			ui->basePose20Lable, ui->basePose21Lable, ui->basePose22Lable, ui->basePose23Lable};
+			ui->basePose00Label, ui->basePose01Label, ui->basePose02Label, ui->basePose03Label,
+			ui->basePose10Label, ui->basePose11Label, ui->basePose12Label, ui->basePose13Label,
+			ui->basePose20Label, ui->basePose21Label, ui->basePose22Label, ui->basePose23Label};
 		geometry::CameraPose baseCameraPose;
 		if (m_baseCameraPose)
 		{
@@ -1034,9 +1045,9 @@ void CameraCalibrationDialog::estimateCameraPose()
 		m_estimateCameraPose = result.camera2ToWorld;
 		const auto& estimateCameraToWorld = m_estimateCameraPose->cameraToWorld().matrix();
 		const std::array<QLabel*, 12> estimatePoseLabels{
-			ui->estimatePose00Lable, ui->estimatePose01Lable, ui->estimatePose02Lable, ui->estimatePose03Lable,
-			ui->estimatePose10Lable, ui->estimatePose11Lable, ui->estimatePose12Lable, ui->estimatePose13Lable,
-			ui->estimatePose20Lable, ui->estimatePose21Lable, ui->estimatePose22Lable, ui->estimatePose23Lable};
+			ui->estimatePose00Label, ui->estimatePose01Label, ui->estimatePose02Label, ui->estimatePose03Label,
+			ui->estimatePose10Label, ui->estimatePose11Label, ui->estimatePose12Label, ui->estimatePose13Label,
+			ui->estimatePose20Label, ui->estimatePose21Label, ui->estimatePose22Label, ui->estimatePose23Label};
 		for (int row = 0; row < 3; ++row)
 		{
 			for (int column = 0; column < 4; ++column)

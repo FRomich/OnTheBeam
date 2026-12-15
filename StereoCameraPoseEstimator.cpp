@@ -323,7 +323,7 @@ namespace
 
 		const double initialDepth = maximumDistance / maximumRaySeparation;
 		const std::array<double, 3> seedScales{0.5, 1.0, 2.0};
-		const double distanceTolerance = std::max(1.0, maximumDistance * 0.01);
+		const double distanceTolerance = std::max(1.0, maximumDistance * 0.02);
 		std::vector<Eigen::Vector4d> solutions;
 		for (const double redScale : seedScales)
 		{

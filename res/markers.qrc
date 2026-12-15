@@ -1,5 +1,15 @@
 <RCC>
   <qresource prefix="/res">
+    <file>blue-white.svg</file>
+    <file>green-blue.svg</file>
+    <file>purple-blue.svg</file>
+    <file>purple-green.svg</file>
+    <file>purple-white.svg</file>
+    <file>white-green.svg</file>
+    <file>blue.svg</file>
+    <file>green.svg</file>
+    <file>white.svg</file>
+    <file>purple.svg</file>
     <file>camera.png</file>
     <file>start.png</file>
     <file>3d-pose.png</file>

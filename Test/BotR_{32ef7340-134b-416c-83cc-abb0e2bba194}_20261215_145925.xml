@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CameraCalibration version="1" id="{32ef7340-134b-416c-83cc-abb0e2bba194}">
+    <Name>BotR</Name>
+    <DateTime>15-12-2026 14:59:25</DateTime>
+    <Camera>
+        <InternalParameters AU="1057.97588854" AV="1057.53578154" U0="982.1822558" V0="635.27153808"/>
+        <Distortion K1="-0.10758527" K2="0.04951378" K3="0" P1="-0.00007317" P2="0.00021196"/>
+    </Camera>
+    <Resolution widthMax="1920" heightMax="1200" width="1920" height="1200" offsetX="0" offsetY="0"/>
+    <Pose convention="cameraToWorld">
+        <Row values="-0.99882550593425323 -0.0027497696780227204 0.048374037064321473 -321.15994282069266"/>
+        <Row values="-0.00036896578607941571 0.99879100568768586 0.049156798325655338 -40.462622705472732"/>
+        <Row values="-0.048450723002151974 0.049081215593121008 -0.99761894614951407 1999.9181589198042"/>
+        <Row values="0 0 0 1"/>
+    </Pose>
+</CameraCalibration>
