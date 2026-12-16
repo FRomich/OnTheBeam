@@ -11,10 +11,9 @@
 #include <optional>
 #include <vector>
 
-class QEvent;
 class QDoubleSpinBox;
 class QLabel;
-class CameraImageCanvas;
+class CameraImageView;
 
 namespace Ui
 {
@@ -41,11 +40,7 @@ private slots:
 	void loadImageEstimateCamera();
 	void estimateCameraPose();
 
-protected:
-	bool eventFilter(QObject* watched, QEvent* event) override;
-
 private:
-	void updatePointMarkers(std::size_t cameraIndex);
 	std::array<QDoubleSpinBox*, 8> pointSpinBoxes(std::size_t cameraIndex) const;
 	std::array<QLabel*, 12> poseLabels(bool estimateCamera) const;
 
@@ -54,5 +49,5 @@ private:
 	std::optional<std::size_t> m_baseCameraCalibrationIndex;
 	std::optional<geometry::CameraPose> m_baseCameraPose;
 	std::optional<geometry::CameraPose> m_estimateCameraPose;
-	std::array<CameraImageCanvas*, 2> m_imageCanvases{};
+	std::array<CameraImageView*, 2> m_imageViews{};
 };

@@ -3,6 +3,7 @@
 #include "CameraCalibration.h"
 
 #include <QDialog>
+#include <QString>
 
 #include <memory>
 #include <optional>
@@ -23,6 +24,8 @@ public:
 	~CameraSelectionDialog() override;
 
 	std::optional<std::size_t> selectedCameraIndex() const;
+	static std::optional<std::size_t> choose(std::vector<geometry::CameraCalibration>& cameraCalibrations,
+		QWidget* parent, const QString& emptySelectionMessage);
 
 private:
 	void deleteSelectedCalibration();

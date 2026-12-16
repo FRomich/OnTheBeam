@@ -102,7 +102,7 @@
            <double>10000.000000000000000</double>
           </property>
           <property name="value">
-           <double>395.899999999999977</double>
+           <double>0.000000000000000</double>
           </property>
          </widget>
         </item>
@@ -118,7 +118,7 @@
            <double>10000.000000000000000</double>
           </property>
           <property name="value">
-           <double>567.500000000000000</double>
+           <double>0.000000000000000</double>
           </property>
          </widget>
         </item>
@@ -170,7 +170,7 @@
            <double>10000.000000000000000</double>
           </property>
           <property name="value">
-           <double>1186.599999999999909</double>
+           <double>0.000000000000000</double>
           </property>
          </widget>
         </item>
@@ -212,7 +212,7 @@
            <double>10000.000000000000000</double>
           </property>
           <property name="value">
-           <double>1808.200000000000045</double>
+           <double>0.000000000000000</double>
           </property>
          </widget>
         </item>
@@ -438,7 +438,7 @@
            <double>10000.000000000000000</double>
           </property>
           <property name="value">
-           <double>356.800000000000011</double>
+           <double>0.000000000000000</double>
           </property>
          </widget>
         </item>
@@ -474,7 +474,7 @@
            <double>10000.000000000000000</double>
           </property>
           <property name="value">
-           <double>581.799999999999955</double>
+           <double>0.000000000000000</double>
           </property>
          </widget>
         </item>
@@ -490,7 +490,7 @@
            <double>10000.000000000000000</double>
           </property>
           <property name="value">
-           <double>1255.599999999999909</double>
+           <double>0.000000000000000</double>
           </property>
          </widget>
         </item>
@@ -522,7 +522,7 @@
            <double>10000.000000000000000</double>
           </property>
           <property name="value">
-           <double>1104.000000000000000</double>
+           <double>0.000000000000000</double>
           </property>
          </widget>
         </item>

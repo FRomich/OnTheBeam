@@ -1,5 +1,5 @@
 #include "CameraCalibrationDialog.h"
-#include "CameraImageCanvas.h"
+#include "CameraImageView.h"
 #include "CameraSelectionDialog.h"
 #include "MessageLog.h"
 #include "StereoCameraPoseEstimator.h"
@@ -9,7 +9,6 @@
 #include <QDateTime>
 #include <QDoubleSpinBox>
 #include <QFileDialog>
-#include <QImageReader>
 #include <QLabel>
 #include <QMessageBox>
 #include <QPushButton>
@@ -73,22 +72,11 @@ CameraCalibrationDialog::CameraCalibrationDialog(
 	const std::array<QLabel*, 2> imageLabels{ui->baseImageLabel, ui->estimateImageLabel};
 	for (std::size_t cameraIndex = 0; cameraIndex < imageLabels.size(); ++cameraIndex)
 	{
-		QLabel* imageLabel = imageLabels[cameraIndex];
-		imageLabel->setText(QString());
-		imageLabel->installEventFilter(this);
-		m_imageCanvases[cameraIndex] = new CameraImageCanvas(
-			[this, cameraIndex](std::size_t pointIndex, const QPointF& point)
-			{
-				const auto spinBoxes = pointSpinBoxes(cameraIndex);
-				spinBoxes[pointIndex * 2]->setValue(point.x());
-				spinBoxes[pointIndex * 2 + 1]->setValue(point.y());
-			}, imageLabel);
-		m_imageCanvases[cameraIndex]->setGeometry(imageLabel->contentsRect());
-		for (QDoubleSpinBox* spinBox : pointSpinBoxes(cameraIndex))
-		{
-			connect(spinBox, qOverload<double>(&QDoubleSpinBox::valueChanged), this,
-				[this, cameraIndex](double) { updatePointMarkers(cameraIndex); });
-		}
+		const auto spinBoxes = pointSpinBoxes(cameraIndex);
+		m_imageViews[cameraIndex] = new CameraImageView(imageLabels[cameraIndex],
+			{{spinBoxes[0], spinBoxes[1]}, {spinBoxes[2], spinBoxes[3]},
+				{spinBoxes[4], spinBoxes[5]}, {spinBoxes[6], spinBoxes[7]}},
+			{}, this);
 	}
 
 	connect(ui->poseEstimateButton, &QPushButton::clicked,
@@ -145,16 +133,10 @@ std::array<QLabel*, 12> CameraCalibrationDialog::poseLabels(bool estimateCamera)
 
 void CameraCalibrationDialog::loadBaseCameraCalibration()
 {
-	CameraSelectionDialog selectionDialog(m_cameraCalibrations, this);
-	if (selectionDialog.exec() != QDialog::Accepted)
+	const std::optional<std::size_t> selectedIndex = CameraSelectionDialog::choose(
+		m_cameraCalibrations, this, tr("Select a camera calibration from the list."));
+	if (!selectedIndex)
 	{
-		return;
-	}
-
-	const std::optional<std::size_t> selectedIndex = selectionDialog.selectedCameraIndex();
-	if (!selectedIndex || *selectedIndex >= m_cameraCalibrations.size())
-	{
-		QMessageBox::warning(this, tr("Select base camera calibration"), tr("Select a camera calibration from the list."));
 		return;
 	}
 
@@ -206,17 +188,10 @@ void CameraCalibrationDialog::loadBaseCameraCalibration()
 
 void CameraCalibrationDialog::loadEstimateCameraCalibration()
 {
-	CameraSelectionDialog selectionDialog(m_cameraCalibrations, this);
-	if (selectionDialog.exec() != QDialog::Accepted)
+	const std::optional<std::size_t> selectedIndex = CameraSelectionDialog::choose(
+		m_cameraCalibrations, this, tr("Select a camera calibration from the list."));
+	if (!selectedIndex)
 	{
-		return;
-	}
-
-	const std::optional<std::size_t> selectedIndex = selectionDialog.selectedCameraIndex();
-	if (!selectedIndex || *selectedIndex >= m_cameraCalibrations.size())
-	{
-		QMessageBox::warning(this, tr("Select estimate camera calibration"),
-			tr("Select a camera calibration from the list."));
 		return;
 	}
 
@@ -438,72 +413,45 @@ void CameraCalibrationDialog::saveEstimateCameraCalibration()
 
 void CameraCalibrationDialog::loadImageBaseCamera()
 {
-	const QString fileName = QFileDialog::getOpenFileName(
-		this, tr("Load base camera image"), QString(),
-		tr("Images (*.png *.jpg *.jpeg *.bmp *.tif *.tiff *.webp);;All files (*)"));
-	if (fileName.isEmpty())
+	if (!m_imageViews[0]->loadImage(this, ui->baseImagePathLineEdit, tr("Load base camera image")))
 	{
 		return;
 	}
 
-	QImageReader imageReader(fileName);
-	imageReader.setAutoTransform(true);
-	const QImage image = imageReader.read();
-	if (image.isNull())
-	{
-		QMessageBox::warning(this, tr("Load base camera image"), imageReader.errorString());
-		return;
-	}
-
-	ui->baseImagePathLineEdit->setText(fileName);
-	m_imageCanvases[0]->setImage(QPixmap::fromImage(image));
-	ui->widthMaxBaseLineEdit->setText(QString::number(image.width()));
-	ui->heightMaxBaseLineEdit->setText(QString::number(image.height()));
-	ui->widthBaseSpinBox->setMaximum(image.width());
-	ui->heightBaseSpinBox->setMaximum(image.height());
-	ui->offsetXBaseSpinBox->setMaximum(image.width() - 1);
-	ui->offsetYBaseSpinBox->setMaximum(image.height() - 1);
-	ui->widthBaseSpinBox->setValue(image.width());
-	ui->heightBaseSpinBox->setValue(image.height());
+	const QSize imageSize = m_imageViews[0]->imageSize();
+	ui->widthMaxBaseLineEdit->setText(QString::number(imageSize.width()));
+	ui->heightMaxBaseLineEdit->setText(QString::number(imageSize.height()));
+	ui->widthBaseSpinBox->setMaximum(imageSize.width());
+	ui->heightBaseSpinBox->setMaximum(imageSize.height());
+	ui->offsetXBaseSpinBox->setMaximum(imageSize.width() - 1);
+	ui->offsetYBaseSpinBox->setMaximum(imageSize.height() - 1);
+	ui->widthBaseSpinBox->setValue(imageSize.width());
+	ui->heightBaseSpinBox->setValue(imageSize.height());
 	ui->offsetXBaseSpinBox->setValue(0);
 	ui->offsetYBaseSpinBox->setValue(0);
-	updatePointMarkers(0);
-	LOG_MESSAGE(tr("Loaded base camera image '%1'").arg(fileName), LOG_STANDARD);
+	LOG_MESSAGE(tr("Loaded base camera image '%1'").arg(ui->baseImagePathLineEdit->text()), LOG_STANDARD);
 }
 
 void CameraCalibrationDialog::loadImageEstimateCamera()
 {
-	const QString fileName = QFileDialog::getOpenFileName(
-		this, tr("Load estimate camera image"), QString(),
-		tr("Images (*.png *.jpg *.jpeg *.bmp *.tif *.tiff *.webp);;All files (*)"));
-	if (fileName.isEmpty())
+	if (!m_imageViews[1]->loadImage(this, ui->estimateImagePathLineEdit, tr("Load estimate camera image")))
 	{
 		return;
 	}
 
-	QImageReader imageReader(fileName);
-	imageReader.setAutoTransform(true);
-	const QImage image = imageReader.read();
-	if (image.isNull())
-	{
-		QMessageBox::warning(this, tr("Load estimate camera image"), imageReader.errorString());
-		return;
-	}
-
-	ui->estimateImagePathLineEdit->setText(fileName);
-	m_imageCanvases[1]->setImage(QPixmap::fromImage(image));
-	ui->widthMaxEstimateLineEdit->setText(QString::number(image.width()));
-	ui->heightMaxEstimateLineEdit->setText(QString::number(image.height()));
-	ui->widthEstimateSpinBox->setMaximum(image.width());
-	ui->heightEstimateSpinBox->setMaximum(image.height());
-	ui->offsetXEstimateSpinBox->setMaximum(image.width() - 1);
-	ui->offsetYEstimateSpinBox->setMaximum(image.height() - 1);
-	ui->widthEstimateSpinBox->setValue(image.width());
-	ui->heightEstimateSpinBox->setValue(image.height());
+	const QSize imageSize = m_imageViews[1]->imageSize();
+	ui->widthMaxEstimateLineEdit->setText(QString::number(imageSize.width()));
+	ui->heightMaxEstimateLineEdit->setText(QString::number(imageSize.height()));
+	ui->widthEstimateSpinBox->setMaximum(imageSize.width());
+	ui->heightEstimateSpinBox->setMaximum(imageSize.height());
+	ui->offsetXEstimateSpinBox->setMaximum(imageSize.width() - 1);
+	ui->offsetYEstimateSpinBox->setMaximum(imageSize.height() - 1);
+	ui->widthEstimateSpinBox->setValue(imageSize.width());
+	ui->heightEstimateSpinBox->setValue(imageSize.height());
 	ui->offsetXEstimateSpinBox->setValue(0);
 	ui->offsetYEstimateSpinBox->setValue(0);
-	updatePointMarkers(1);
-	LOG_MESSAGE(tr("Loaded estimate camera image '%1'").arg(fileName), LOG_STANDARD);
+	LOG_MESSAGE(tr("Loaded estimate camera image '%1'").arg(ui->estimateImagePathLineEdit->text()),
+		LOG_STANDARD);
 }
 
 void CameraCalibrationDialog::loadBaseCameraIntrinsics()
@@ -562,38 +510,6 @@ void CameraCalibrationDialog::loadEstimateCameraIntrinsics()
 	{
 		QMessageBox::warning(this, tr("Load estimate camera intrinsics"), QString::fromStdString(exception.what()));
 	}
-}
-
-void CameraCalibrationDialog::updatePointMarkers(std::size_t cameraIndex)
-{
-	if (cameraIndex >= m_imageCanvases.size() || m_imageCanvases[cameraIndex] == nullptr)
-	{
-		return;
-	}
-	const auto spinBoxes = pointSpinBoxes(cameraIndex);
-	std::array<QPointF, 4> points;
-	for (std::size_t index = 0; index < points.size(); ++index)
-	{
-		points[index] = QPointF(
-			spinBoxes[index * 2]->value(),
-			spinBoxes[index * 2 + 1]->value());
-	}
-	m_imageCanvases[cameraIndex]->setPoints(points);
-}
-
-bool CameraCalibrationDialog::eventFilter(QObject* watched, QEvent* event)
-{
-	const std::array<QLabel*, 2> imageLabels{ui->baseImageLabel, ui->estimateImageLabel};
-	for (std::size_t index = 0; index < imageLabels.size(); ++index)
-	{
-		if (watched == imageLabels[index] && event->type() == QEvent::Resize)
-		{
-			m_imageCanvases[index]->setGeometry(imageLabels[index]->contentsRect());
-			m_imageCanvases[index]->update();
-			break;
-		}
-	}
-	return QDialog::eventFilter(watched, event);
 }
 
 void CameraCalibrationDialog::estimateCameraPose()

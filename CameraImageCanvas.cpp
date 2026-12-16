@@ -51,10 +51,30 @@ void CameraImageCanvas::setImage(const QPixmap& image)
 	show();
 }
 
-void CameraImageCanvas::setPoints(const std::array<QPointF, 4>& points)
+void CameraImageCanvas::setPointCount(std::size_t pointCount)
 {
+	if (pointCount == 0 || pointCount > m_pointMarkerPixmaps.size())
+	{
+		throw std::invalid_argument("CameraImageCanvas point count must be between 1 and 4.");
+	}
+	m_pointCount = pointCount;
+	m_points.resize(m_pointCount);
+	update();
+}
+
+void CameraImageCanvas::setPoints(const std::vector<QPointF>& points)
+{
+	if (points.size() != m_pointCount)
+	{
+		throw std::invalid_argument("CameraImageCanvas received an unexpected number of points.");
+	}
 	m_points = points;
 	update();
+}
+
+void CameraImageCanvas::setPoints(const std::array<QPointF, 4>& points)
+{
+	setPoints(std::vector<QPointF>(points.begin(), points.begin() + static_cast<std::ptrdiff_t>(m_pointCount)));
 }
 
 void CameraImageCanvas::resizeEvent(QResizeEvent* event)
@@ -93,7 +113,7 @@ void CameraImageCanvas::paintEvent(QPaintEvent*)
 	const QRectF target = imageRect();
 	painter.drawPixmap(target, m_image, QRectF(m_image.rect()));
 
-	for (std::size_t index = 0; index < m_points.size(); ++index)
+	for (std::size_t index = 0; index < m_pointCount; ++index)
 	{
 		const QPointF center = imageToWidget(m_points[index]);
 		if (m_draggedPoint == static_cast<int>(index) && m_controlPressed)
@@ -282,7 +302,7 @@ int CameraImageCanvas::pointAt(const QPointF& widgetPosition) const
 {
 	constexpr double markerRadius = 9.0;
 	const double hitRadiusSquared = markerRadius * markerRadius;
-	for (std::size_t index = 0; index < m_points.size(); ++index)
+	for (std::size_t index = 0; index < m_pointCount; ++index)
 	{
 		const QPointF delta = imageToWidget(m_points[index]) - widgetPosition;
 		if (QPointF::dotProduct(delta, delta) <= hitRadiusSquared)

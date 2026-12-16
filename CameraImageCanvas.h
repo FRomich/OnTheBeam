@@ -6,6 +6,7 @@
 
 #include <array>
 #include <functional>
+#include <vector>
 
 class QKeyEvent;
 class QMouseEvent;
@@ -21,6 +22,8 @@ public:
 	explicit CameraImageCanvas(PointMovedCallback pointMoved, QWidget* parent = nullptr);
 
 	void setImage(const QPixmap& image);
+	void setPointCount(std::size_t pointCount);
+	void setPoints(const std::vector<QPointF>& points);
 	void setPoints(const std::array<QPointF, 4>& points);
 
 protected:
@@ -50,7 +53,8 @@ private:
 	QPixmap m_image;
 	QPixmap m_markerPixmap;
 	std::array<QPixmap, 4> m_pointMarkerPixmaps;
-	std::array<QPointF, 4> m_points{};
+	std::vector<QPointF> m_points = std::vector<QPointF>(4);
+	std::size_t m_pointCount = 4;
 	QPointF m_pan;
 	QPointF m_lastPanPosition;
 	QPointF m_dragOffset;

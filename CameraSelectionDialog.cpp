@@ -79,6 +79,25 @@ CameraSelectionDialog::CameraSelectionDialog(
 
 CameraSelectionDialog::~CameraSelectionDialog() = default;
 
+std::optional<std::size_t> CameraSelectionDialog::choose(
+	std::vector<geometry::CameraCalibration>& cameraCalibrations, QWidget* parent,
+	const QString& emptySelectionMessage)
+{
+	CameraSelectionDialog selectionDialog(cameraCalibrations, parent);
+	if (selectionDialog.exec() != QDialog::Accepted)
+	{
+		return std::nullopt;
+	}
+
+	const std::optional<std::size_t> selectedIndex = selectionDialog.selectedCameraIndex();
+	if (!selectedIndex || *selectedIndex >= cameraCalibrations.size())
+	{
+		QMessageBox::warning(parent, QObject::tr("Select camera calibration"), emptySelectionMessage);
+		return std::nullopt;
+	}
+	return selectedIndex;
+}
+
 std::optional<std::size_t> CameraSelectionDialog::selectedCameraIndex() const
 {
 	const int row = ui->cameraTableWidget->currentRow();

@@ -4,8 +4,15 @@
 
 #include <QDialog>
 
+#include <QString>
+
+#include <array>
 #include <memory>
+#include <optional>
 #include <vector>
+
+class CameraImageView;
+class QDoubleSpinBox;
 
 namespace Ui
 {
@@ -21,7 +28,23 @@ public:
 		QWidget* parent = nullptr);
 	~TestCameraCalibrationDialog() override;
 
+private slots:
+	void loadBaseCameraCalibration();
+	void loadEstimateCameraCalibration();
+	void loadImageBaseCamera();
+	void loadImageEstimateCamera();
+
 private:
+	void updateCoordinates();
+	void clearCoordinates();
+	void setPointCoordinates(QDoubleSpinBox* xSpinBox, QDoubleSpinBox* ySpinBox, QDoubleSpinBox* zSpinBox,
+		const geometry::Point3D& point);
+	void prepareCoordinateSpinBox(QDoubleSpinBox* spinBox);
+
 	std::unique_ptr<Ui::TestCameraCalibrationDialog> ui;
 	std::vector<geometry::CameraCalibration>& m_cameraCalibrations;
+	std::optional<std::size_t> m_baseCameraCalibrationIndex;
+	std::optional<std::size_t> m_estimateCameraCalibrationIndex;
+	std::array<CameraImageView*, 2> m_imageViews{};
+	QString m_lastCalculationError;
 };

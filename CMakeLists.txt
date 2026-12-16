@@ -43,6 +43,10 @@ target_sources(${PROJECT_NAME}
         CameraWidget.cpp
         AddCameraDialog.cpp
         CameraImageCanvas.cpp
+        CameraImageLoader.cpp
+        CameraImageView.cpp
+        CameraProjection.cpp
+        StereoTriangulator.cpp
         CameraCalibrationDialog.cpp
         View3DPoseDialog.cpp
         TestCameraCalibrationDialog.cpp
@@ -72,6 +76,10 @@ target_sources(${PROJECT_NAME}
         CameraWidget.h
         AddCameraDialog.h
         CameraImageCanvas.h
+        CameraImageLoader.h
+        CameraImageView.h
+        CameraProjection.h
+        StereoTriangulator.h
         CameraCalibrationDialog.h
         View3DPoseDialog.h
         TestCameraCalibrationDialog.h
