@@ -1,6 +1,6 @@
 #include "FrameProcessor.h"
 
-#include "ConsoleWidget.h"
+#include "MessageLog.h"
 
 #include <QDateTime>
 #include <QDir>
@@ -12,6 +12,7 @@
 #include <cstdint>
 #include <exception>
 #include <unordered_map>
+#include <unordered_set>
 #include <utility>
 
 FrameProcessor::FrameProcessor(std::shared_ptr<FrameBuffer> frameBuffer, QString outputDirectory)
@@ -81,6 +82,7 @@ void FrameProcessor::processFrames()
 	const QString sessionId = QDateTime::currentDateTimeUtc().toString(QStringLiteral("yyyyMMdd_HHmmss_zzz"));
 	const QRegularExpression invalidFileNameCharacters(QStringLiteral("[^A-Za-z0-9._-]"));
 	std::unordered_map<std::string, std::uint64_t> frameCounters;
+	std::unordered_set<QString> createdCameraDirectories;
 	std::uint64_t savedFrameCount = 0;
 	bool writeErrorLogged = false;
 	BufferedFrame bufferedFrame;
@@ -95,14 +97,18 @@ void FrameProcessor::processFrames()
 		}
 
 		const QString cameraDirectory = QDir(m_outputDirectory).filePath(cameraDirectoryName);
-		if (!QDir().mkpath(cameraDirectory))
+		if (!createdCameraDirectories.contains(cameraDirectory))
 		{
-			if (!writeErrorLogged)
+			if (!QDir().mkpath(cameraDirectory))
 			{
-				qCritical().noquote() << "Cannot create camera frame directory:" << cameraDirectory;
-				writeErrorLogged = true;
+				if (!writeErrorLogged)
+				{
+					qCritical().noquote() << "Cannot create camera frame directory:" << cameraDirectory;
+					writeErrorLogged = true;
+				}
+				continue;
 			}
-			continue;
+			createdCameraDirectories.insert(cameraDirectory);
 		}
 
 		const std::uint64_t sequence = frameCounters[bufferedFrame.cameraId]++;

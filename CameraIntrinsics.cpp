@@ -1,6 +1,7 @@
 #include "CameraIntrinsics.h"
 
 #include <QFile>
+#include <QSaveFile>
 #include <QStringList>
 #include <QXmlStreamReader>
 #include <QXmlStreamWriter>
@@ -35,7 +36,7 @@ namespace geometry
 {
 	void CameraIntrinsics::saveXml(const QString& fileName) const
 	{
-		QFile file(fileName);
+		QSaveFile file(fileName);
 		if (!file.open(QIODevice::WriteOnly | QIODevice::Text))
 		{
 			throw xmlError(fileName, file.errorString());
@@ -49,9 +50,16 @@ namespace geometry
 		writer.writeEndElement();
 		writer.writeEndDocument();
 
-		if (writer.hasError() || !file.flush())
+		if (writer.hasError())
 		{
-			throw xmlError(fileName, file.errorString().isEmpty() ? QStringLiteral("Failed to write the document.") : file.errorString());
+			const QString reason = file.errorString().isEmpty()
+				? QStringLiteral("Failed to write the document.") : file.errorString();
+			file.cancelWriting();
+			throw xmlError(fileName, reason);
+		}
+		if (!file.commit())
+		{
+			throw xmlError(fileName, file.errorString());
 		}
 	}
 

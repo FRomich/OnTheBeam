@@ -2,11 +2,12 @@
 
 #include <QWidget>
 
+#include <memory>
 #include <string>
 
 namespace Ui
 {
-	class cameraForm;
+	class CameraWidgetForm;
 }
 
 class CameraWidget final : public QWidget
@@ -30,7 +31,7 @@ protected:
 private:
 	void updateStatus();
 
-	Ui::cameraForm* ui;
+	std::unique_ptr<Ui::CameraWidgetForm> ui;
 	std::string m_cameraId;
 	bool m_available;
 	bool m_capturing;

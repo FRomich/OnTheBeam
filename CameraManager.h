@@ -3,11 +3,16 @@
 #include "CameraCalibration.h"
 #include <CameraSdk/Camera.h>
 
+#include <QObject>
 #include <QString>
 
 #include <atomic>
+#include <condition_variable>
+#include <deque>
 #include <memory>
+#include <mutex>
 #include <string>
+#include <thread>
 #include <unordered_set>
 #include <vector>
 
@@ -16,24 +21,58 @@ class FrameProcessor;
 class QBoxLayout;
 class QWidget;
 
-class CameraManager final
+class CameraManager final : public QObject
 {
+	Q_OBJECT
+
 public:
 	CameraManager(std::vector<geometry::CameraCalibration>& calibrations,
 		QBoxLayout* camerasLayout, QWidget* dialogParent);
-	~CameraManager();
+	~CameraManager() override;
 
 	void loadAndShowCameras();
 	void openAddCameraDialog();
-	bool startCapture();
+	void startCapture();
 	void stopCapture();
+	void shutdown();
 	bool isCapturing() const noexcept;
+	bool isCaptureStarting() const noexcept;
+	bool isBusy() const noexcept;
+
+signals:
+	void captureStartFinished(bool started);
+	void discoveryFinished();
 
 private:
+	enum class JobType
+	{
+		Discover,
+		StartCapture,
+		OpenAssignment
+	};
+
+	struct Job
+	{
+		JobType type = JobType::Discover;
+		std::string selectedCameraId;
+	};
+
+	void enqueue(Job job);
+	void workerLoop();
+	std::vector<camera_sdk::CameraDescriptor> enumerateCameras(QString* errorMessage);
+	bool startCaptureBlocking();
+	void stopCaptureDevices();
+	void applyDiscovery(std::vector<camera_sdk::CameraDescriptor> cameras, QString errorMessage);
+	void applyCaptureStart(bool started);
+	void applyAssignmentDiscovery(std::string selectedCameraId,
+		std::vector<camera_sdk::CameraDescriptor> cameras, QString errorMessage);
 	void openCameraAssignmentDialog(std::string selectedCameraId);
 	void editCameraAssignment(const QString& cameraId);
+	void showAssignmentDialog(std::string selectedCameraId,
+		std::vector<camera_sdk::CameraDescriptor> cameras);
 	void refreshCameraWidgets(const std::vector<camera_sdk::CameraDescriptor>& cameras);
 	void updateCameraCaptureStatus(const std::string& cameraId, bool capturing);
+	void finishJob();
 
 	std::vector<geometry::CameraCalibration>& m_calibrations;
 	QBoxLayout* m_camerasLayout;
@@ -43,4 +82,15 @@ private:
 	std::shared_ptr<FrameBuffer> m_frameBuffer;
 	std::unique_ptr<FrameProcessor> m_frameProcessor;
 	std::shared_ptr<std::atomic_bool> m_captureActive;
+	std::vector<camera_sdk::CameraDescriptor> m_discoveredCameras;
+
+	std::mutex m_jobMutex;
+	std::condition_variable m_jobReady;
+	std::deque<Job> m_jobs;
+	std::thread m_worker;
+	bool m_workerStopping = false;
+	std::atomic_int m_pendingJobs{0};
+	std::atomic_bool m_acceptUiUpdates{true};
+	std::atomic_bool m_capturing{false};
+	std::atomic_bool m_captureStarting{false};
 };

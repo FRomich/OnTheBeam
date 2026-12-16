@@ -1,10 +1,12 @@
 #include "CameraCalibration.h"
 
+#include <QDate>
 #include <QDateTime>
 #include <QFile>
 #include <QRegularExpression>
 #include <QSaveFile>
 #include <QStringList>
+#include <QTime>
 #include <QXmlStreamReader>
 #include <QXmlStreamWriter>
 
@@ -65,6 +67,52 @@ namespace
 
 namespace geometry
 {
+	QString CameraCalibration::formatUtcDateTime(DateTime dateTime)
+	{
+		const auto timestamp = std::chrono::duration_cast<std::chrono::seconds>(
+			dateTime.time_since_epoch()).count();
+		return QDateTime::fromSecsSinceEpoch(timestamp, Qt::UTC).toString(Qt::ISODate);
+	}
+
+	CameraCalibration::DateTime CameraCalibration::parseStoredDateTime(const QString& text)
+	{
+		const QString stored = text.trimmed();
+		QDateTime dateTime = QDateTime::fromString(stored, Qt::ISODate);
+		if (dateTime.isValid())
+		{
+			if (stored.size() == 10)
+			{
+				dateTime = QDateTime(dateTime.date(), QTime(0, 0), Qt::LocalTime);
+				return DateTime{std::chrono::seconds{dateTime.toSecsSinceEpoch()}};
+			}
+			const bool hasTimeZone = stored.endsWith(QLatin1Char('Z'), Qt::CaseInsensitive)
+				|| stored.contains(QLatin1Char('+'))
+				|| stored.lastIndexOf(QLatin1Char('-')) > 7;
+			if (!hasTimeZone)
+			{
+				dateTime = QDateTime(dateTime.date(), dateTime.time(), Qt::UTC);
+			}
+			return DateTime{std::chrono::seconds{dateTime.toSecsSinceEpoch()}};
+		}
+
+		const QString legacyFormat = QStringLiteral("dd-MM-yyyy HH:mm:ss");
+		dateTime = QDateTime::fromString(stored, legacyFormat);
+		if (dateTime.isValid() && dateTime.toString(legacyFormat) == stored)
+		{
+			dateTime = QDateTime(dateTime.date(), dateTime.time(), Qt::LocalTime);
+			return DateTime{std::chrono::seconds{dateTime.toSecsSinceEpoch()}};
+		}
+
+		const QDate legacyDate = QDate::fromString(stored, Qt::ISODate);
+		if (legacyDate.isValid())
+		{
+			dateTime = QDateTime(legacyDate, QTime(0, 0), Qt::LocalTime);
+			return DateTime{std::chrono::seconds{dateTime.toSecsSinceEpoch()}};
+		}
+
+		throw std::runtime_error("Missing or invalid calibration date/time.");
+	}
+
 	void CameraCalibration::saveXml(const QString& fileName) const
 	{
 		QSaveFile file(fileName);
@@ -95,11 +143,8 @@ namespace geometry
 		}
 		writer.writeTextElement(QStringLiteral("Name"), QString::fromStdString(name()));
 
-		const auto timestamp = std::chrono::duration_cast<std::chrono::seconds>(
-			calibrationDateTime().time_since_epoch()).count();
 		writer.writeTextElement(QStringLiteral("DateTime"),
-			QDateTime::fromSecsSinceEpoch(timestamp, Qt::LocalTime)
-				.toString(QStringLiteral("dd-MM-yyyy HH:mm:ss")));
+			formatUtcDateTime(calibrationDateTime()));
 
 		writer.writeStartElement(QStringLiteral("Camera"));
 		intrinsics().writeXml(writer);
@@ -219,13 +264,15 @@ namespace geometry
 					{
 						throw std::runtime_error(reader.errorString().toStdString());
 					}
-					const QString dateTimeFormat = QStringLiteral("dd-MM-yyyy HH:mm:ss");
-					const QDateTime dateTime = QDateTime::fromString(dateTimeText, dateTimeFormat);
-					if (!dateTime.isValid() || dateTime.toString(dateTimeFormat) != dateTimeText)
+					try
 					{
-						throw std::runtime_error("<DateTime> must use the dd-MM-yyyy HH:mm:ss format.");
+						calibrationDateTime = parseStoredDateTime(dateTimeText);
 					}
-					calibrationDateTime = DateTime{std::chrono::seconds{dateTime.toSecsSinceEpoch()}};
+					catch (const std::runtime_error&)
+					{
+						throw std::runtime_error(
+							"<DateTime> must use UTC ISO-8601 or the legacy dd-MM-yyyy HH:mm:ss format.");
+					}
 				}
 				else if (elementName == u"Camera")
 				{

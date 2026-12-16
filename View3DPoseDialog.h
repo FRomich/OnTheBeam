@@ -4,11 +4,12 @@
 
 #include <QDialog>
 
+#include <memory>
 #include <vector>
 
 namespace Ui
 {
-	class view3DPoseDialog;
+	class View3DPoseDialog;
 }
 
 class CameraPoseView;
@@ -23,6 +24,6 @@ public:
 	~View3DPoseDialog() override;
 
 private:
-	Ui::view3DPoseDialog* ui;
+	std::unique_ptr<Ui::View3DPoseDialog> ui;
 	CameraPoseView* m_poseView = nullptr;
 };

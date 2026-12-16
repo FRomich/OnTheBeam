@@ -2,7 +2,7 @@
 
 #include "AddCameraDialog.h"
 #include "CameraWidget.h"
-#include "ConsoleWidget.h"
+#include "MessageLog.h"
 #include "FrameBuffer.h"
 #include "FrameProcessor.h"
 #include "Settings.h"
@@ -14,33 +14,228 @@
 #include <QDialog>
 #include <QLayout>
 #include <QMessageBox>
+#include <QMetaObject>
 #include <QWidget>
 
 #include <algorithm>
 #include <exception>
-#include <unordered_set>
 #include <utility>
-#include <vector>
 
 CameraManager::CameraManager(std::vector<geometry::CameraCalibration>& calibrations,
 	QBoxLayout* camerasLayout, QWidget* dialogParent)
-	: m_calibrations(calibrations)
+	: QObject(nullptr)
+	, m_calibrations(calibrations)
 	, m_camerasLayout(camerasLayout)
 	, m_dialogParent(dialogParent)
 {
+	m_worker = std::thread(&CameraManager::workerLoop, this);
 }
 
 CameraManager::~CameraManager()
 {
-	stopCapture();
+	shutdown();
 }
 
 bool CameraManager::isCapturing() const noexcept
 {
-	return !m_captureCameras.empty();
+	return m_capturing.load();
 }
 
-bool CameraManager::startCapture()
+bool CameraManager::isCaptureStarting() const noexcept
+{
+	return m_captureStarting.load();
+}
+
+bool CameraManager::isBusy() const noexcept
+{
+	return m_pendingJobs.load() > 0;
+}
+
+void CameraManager::enqueue(Job job)
+{
+	{
+		std::lock_guard lock(m_jobMutex);
+		if (m_workerStopping)
+		{
+			return;
+		}
+		m_jobs.push_back(std::move(job));
+		m_pendingJobs.fetch_add(1);
+	}
+	m_jobReady.notify_one();
+}
+
+void CameraManager::finishJob()
+{
+	m_pendingJobs.fetch_sub(1);
+}
+
+void CameraManager::workerLoop()
+{
+	while (true)
+	{
+		Job job;
+		{
+			std::unique_lock lock(m_jobMutex);
+			m_jobReady.wait(lock, [this] { return m_workerStopping || !m_jobs.empty(); });
+			if (m_jobs.empty())
+			{
+				return;
+			}
+			job = std::move(m_jobs.front());
+			m_jobs.pop_front();
+		}
+
+		if (job.type == JobType::Discover)
+		{
+			QString errorMessage;
+			auto cameras = enumerateCameras(&errorMessage);
+			QMetaObject::invokeMethod(this, [this, cameras = std::move(cameras), errorMessage]() mutable
+			{
+				applyDiscovery(std::move(cameras), errorMessage);
+			}, Qt::QueuedConnection);
+		}
+		else if (job.type == JobType::StartCapture)
+		{
+			const bool started = startCaptureBlocking();
+			QMetaObject::invokeMethod(this, [this, started]
+			{
+				applyCaptureStart(started);
+			}, Qt::QueuedConnection);
+		}
+		else
+		{
+			QString errorMessage;
+			auto cameras = enumerateCameras(&errorMessage);
+			const std::string selectedCameraId = job.selectedCameraId;
+			QMetaObject::invokeMethod(this,
+				[this, selectedCameraId, cameras = std::move(cameras), errorMessage]() mutable
+				{
+					applyAssignmentDiscovery(selectedCameraId, std::move(cameras), errorMessage);
+				}, Qt::QueuedConnection);
+		}
+	}
+}
+
+std::vector<camera_sdk::CameraDescriptor> CameraManager::enumerateCameras(QString* errorMessage)
+{
+	try
+	{
+		auto provider = camera_sdk::makeMvsCameraProvider();
+		return provider->enumerate();
+	}
+	catch (const std::exception& exception)
+	{
+		if (errorMessage != nullptr)
+		{
+			*errorMessage = QString::fromUtf8(exception.what());
+		}
+		return {};
+	}
+}
+
+void CameraManager::loadAndShowCameras()
+{
+	LOG_MESSAGE(tr("Discovering cameras"), LOG_STANDARD);
+	enqueue({JobType::Discover, {}});
+}
+
+void CameraManager::startCapture()
+{
+	if (isCapturing())
+	{
+		qWarning() << "Camera capture is already running.";
+		emit captureStartFinished(false);
+		return;
+	}
+
+	m_captureStarting.store(true);
+	LOG_MESSAGE(tr("Starting camera capture"), LOG_STANDARD);
+	enqueue({JobType::StartCapture, {}});
+}
+
+void CameraManager::stopCapture()
+{
+	stopCaptureDevices();
+
+	for (const std::string& cameraId : m_capturingCameraIds)
+	{
+		updateCameraCaptureStatus(cameraId, false);
+	}
+	m_capturingCameraIds.clear();
+	m_capturing.store(false);
+}
+
+void CameraManager::stopCaptureDevices()
+{
+	if (m_captureActive)
+	{
+		m_captureActive->store(false);
+	}
+
+	for (const std::unique_ptr<camera_sdk::ICamera>& camera : m_captureCameras)
+	{
+		try
+		{
+			if (camera->isGrabbing())
+			{
+				camera->stopGrabbing();
+			}
+		}
+		catch (const std::exception& exception)
+		{
+			qWarning().noquote() << "Failed to stop camera grabbing:" << exception.what();
+		}
+	}
+
+	if (m_frameProcessor)
+	{
+		m_frameProcessor->stop();
+		m_frameProcessor.reset();
+	}
+
+	for (const std::unique_ptr<camera_sdk::ICamera>& camera : m_captureCameras)
+	{
+		try
+		{
+			if (camera->isOpen())
+			{
+				camera->close();
+			}
+		}
+		catch (const std::exception& exception)
+		{
+			qWarning().noquote() << "Failed to close camera:" << exception.what();
+		}
+	}
+	const bool wasCapturing = !m_captureCameras.empty();
+	m_captureCameras.clear();
+	m_frameBuffer.reset();
+	m_captureActive.reset();
+	m_capturing.store(false);
+
+	if (wasCapturing)
+	{
+		LOG_MESSAGE(QStringLiteral("Camera capture stopped"), LOG_STANDARD);
+	}
+}
+
+void CameraManager::shutdown()
+{
+	m_acceptUiUpdates.store(false);
+	{
+		std::lock_guard lock(m_jobMutex);
+		m_workerStopping = true;
+	}
+	m_jobReady.notify_all();
+	if (m_worker.joinable())
+	{
+		m_worker.join();
+	}
+	stopCapture();
+}
+
+bool CameraManager::startCaptureBlocking()
 {
 	if (isCapturing())
 	{
@@ -143,7 +338,6 @@ bool CameraManager::startCapture()
 				});
 			m_captureCameras.push_back(std::move(camera));
 			m_capturingCameraIds.insert(cameraId);
-			updateCameraCaptureStatus(cameraId, true);
 			LOG_MESSAGE(QStringLiteral("Started capture from camera '%1'")
 				.arg(QString::fromStdString(cameraId)), LOG_STANDARD);
 		}
@@ -154,89 +348,51 @@ bool CameraManager::startCapture()
 		}
 	}
 
-	if (!isCapturing())
+	if (m_captureCameras.empty())
 	{
-		stopCapture();
+		stopCaptureDevices();
 		return false;
 	}
 
+	m_capturing.store(true);
 	LOG_MESSAGE(QStringLiteral("Capture started for %1 camera(s)").arg(m_captureCameras.size()), LOG_STANDARD);
 	return true;
 }
 
-void CameraManager::stopCapture()
+void CameraManager::applyDiscovery(std::vector<camera_sdk::CameraDescriptor> cameras, QString errorMessage)
 {
-	if (m_captureActive)
+	if (m_acceptUiUpdates.load())
 	{
-		m_captureActive->store(false);
-	}
-
-	for (const std::unique_ptr<camera_sdk::ICamera>& camera : m_captureCameras)
-	{
-		try
+		if (!errorMessage.isEmpty())
 		{
-			if (camera->isGrabbing())
-			{
-				camera->stopGrabbing();
-			}
+			QMessageBox::warning(m_dialogParent, tr("Camera discovery failed"), errorMessage);
 		}
-		catch (const std::exception& exception)
-		{
-			qWarning().noquote() << "Failed to stop camera grabbing:" << exception.what();
-		}
+		m_discoveredCameras = cameras;
+		refreshCameraWidgets(m_discoveredCameras);
+		emit discoveryFinished();
 	}
-
-	for (const std::string& cameraId : m_capturingCameraIds)
-	{
-		updateCameraCaptureStatus(cameraId, false);
-	}
-	m_capturingCameraIds.clear();
-
-	if (m_frameProcessor)
-	{
-		m_frameProcessor->stop();
-		m_frameProcessor.reset();
-	}
-
-	for (const std::unique_ptr<camera_sdk::ICamera>& camera : m_captureCameras)
-	{
-		try
-		{
-			if (camera->isOpen())
-			{
-				camera->close();
-			}
-		}
-		catch (const std::exception& exception)
-		{
-			qWarning().noquote() << "Failed to close camera:" << exception.what();
-		}
-	}
-	const bool wasCapturing = isCapturing();
-	m_captureCameras.clear();
-	m_frameBuffer.reset();
-	m_captureActive.reset();
-
-	if (wasCapturing)
-	{
-		LOG_MESSAGE(QStringLiteral("Camera capture stopped"), LOG_STANDARD);
-	}
+	finishJob();
 }
 
-void CameraManager::loadAndShowCameras()
+void CameraManager::applyCaptureStart(bool started)
 {
-	std::vector<camera_sdk::CameraDescriptor> cameras;
-	try
+	if (m_acceptUiUpdates.load())
 	{
-		auto provider = camera_sdk::makeMvsCameraProvider();
-		cameras = provider->enumerate();
+		if (started)
+		{
+			for (const std::string& cameraId : m_capturingCameraIds)
+			{
+				updateCameraCaptureStatus(cameraId, true);
+			}
+		}
+		m_captureStarting.store(false);
+		emit captureStartFinished(started);
 	}
-	catch (const std::exception& exception)
+	else
 	{
-		QMessageBox::warning(m_dialogParent, QObject::tr("Camera discovery failed"),
-			QString::fromUtf8(exception.what()));
+		m_captureStarting.store(false);
 	}
-	refreshCameraWidgets(cameras);
+	finishJob();
 }
 
 void CameraManager::openAddCameraDialog()
@@ -251,20 +407,43 @@ void CameraManager::editCameraAssignment(const QString& cameraId)
 
 void CameraManager::openCameraAssignmentDialog(std::string selectedCameraId)
 {
-	const bool editingExistingCamera = !selectedCameraId.empty();
-	std::vector<camera_sdk::CameraDescriptor> cameras;
-	try
+	if (isCapturing() || isCaptureStarting())
 	{
-		auto provider = camera_sdk::makeMvsCameraProvider();
-		cameras = provider->enumerate();
-	}
-	catch (const std::exception& exception)
-	{
-		QMessageBox::critical(m_dialogParent, QObject::tr("Camera discovery failed"),
-			QString::fromUtf8(exception.what()));
+		QMessageBox::information(m_dialogParent, tr("Camera assignment locked"),
+			tr("Stop camera capture before changing camera assignments."));
 		return;
 	}
+	LOG_MESSAGE(tr("Discovering cameras for assignment"), LOG_STANDARD);
+	enqueue({JobType::OpenAssignment, std::move(selectedCameraId)});
+}
 
+void CameraManager::applyAssignmentDiscovery(std::string selectedCameraId,
+	std::vector<camera_sdk::CameraDescriptor> cameras, QString errorMessage)
+{
+	if (m_acceptUiUpdates.load())
+	{
+		if (!errorMessage.isEmpty())
+		{
+			QMessageBox::critical(m_dialogParent, tr("Camera discovery failed"), errorMessage);
+		}
+		else if (isCapturing() || isCaptureStarting())
+		{
+			QMessageBox::information(m_dialogParent, tr("Camera assignment locked"),
+				tr("Stop camera capture before changing camera assignments."));
+		}
+		else
+		{
+			m_discoveredCameras = cameras;
+			showAssignmentDialog(std::move(selectedCameraId), std::move(cameras));
+		}
+	}
+	finishJob();
+}
+
+void CameraManager::showAssignmentDialog(std::string selectedCameraId,
+	std::vector<camera_sdk::CameraDescriptor> cameras)
+{
+	const bool editingExistingCamera = !selectedCameraId.empty();
 	std::vector<camera_sdk::CameraDescriptor> dialogCameras = cameras;
 	if (!selectedCameraId.empty() && std::none_of(dialogCameras.begin(), dialogCameras.end(),
 		[&selectedCameraId](const camera_sdk::CameraDescriptor& camera)
@@ -289,8 +468,8 @@ void CameraManager::openCameraAssignmentDialog(std::string selectedCameraId)
 
 	if (dialogCameras.empty())
 	{
-		QMessageBox::information(m_dialogParent, QObject::tr("No cameras found"),
-			QObject::tr("No supported cameras were found. Check the camera connection and try again."));
+		QMessageBox::information(m_dialogParent, tr("No cameras found"),
+			tr("No supported cameras were found. Check the camera connection and try again."));
 		return;
 	}
 
@@ -317,11 +496,11 @@ void CameraManager::openCameraAssignmentDialog(std::string selectedCameraId)
 		catch (const std::exception& exception)
 		{
 			m_calibrations = previousCalibrations;
-			QMessageBox::critical(m_dialogParent, QObject::tr("Settings error"),
+			QMessageBox::critical(m_dialogParent, tr("Settings error"),
 				QString::fromUtf8(exception.what()));
 			return;
 		}
-		LOG_MESSAGE(QObject::tr("Removed camera assignment for camera '%1'")
+		LOG_MESSAGE(tr("Removed camera assignment for camera '%1'")
 			.arg(QString::fromStdString(cameraIdToDelete)), LOG_STANDARD);
 		refreshCameraWidgets(cameras);
 		return;
@@ -342,8 +521,8 @@ void CameraManager::openCameraAssignmentDialog(std::string selectedCameraId)
 		});
 	if (selectedCamera == dialogCameras.end() || selectedCalibration == m_calibrations.end())
 	{
-		QMessageBox::critical(m_dialogParent, QObject::tr("Camera assignment failed"),
-			QObject::tr("The selected camera or calibration is no longer available."));
+		QMessageBox::critical(m_dialogParent, tr("Camera assignment failed"),
+			tr("The selected camera or calibration is no longer available."));
 		return;
 	}
 
@@ -369,7 +548,7 @@ void CameraManager::openCameraAssignmentDialog(std::string selectedCameraId)
 	catch (const std::exception& exception)
 	{
 		m_calibrations = previousCalibrations;
-		QMessageBox::critical(m_dialogParent, QObject::tr("Settings error"),
+		QMessageBox::critical(m_dialogParent, tr("Settings error"),
 			QString::fromUtf8(exception.what()));
 		return;
 	}
@@ -379,12 +558,12 @@ void CameraManager::openCameraAssignmentDialog(std::string selectedCameraId)
 	const QString calibrationName = QString::fromStdString(selectedCalibration->name());
 	if (editingExistingCamera)
 	{
-		LOG_MESSAGE(QObject::tr("Updated assignment: camera '%1' -> calibration '%2'")
+		LOG_MESSAGE(tr("Updated assignment: camera '%1' -> calibration '%2'")
 			.arg(cameraName, calibrationName), LOG_STANDARD);
 	}
 	else
 	{
-		LOG_MESSAGE(QObject::tr("Added camera '%1' to calibration '%2'")
+		LOG_MESSAGE(tr("Added camera '%1' to calibration '%2'")
 			.arg(cameraName, calibrationName), LOG_STANDARD);
 	}
 	refreshCameraWidgets(cameras);
@@ -429,8 +608,8 @@ void CameraManager::refreshCameraWidgets(
 		auto* cameraWidget = new CameraWidget(calibration.cameraId(), userDefinedName, ipAddress,
 			calibration.name(), available, m_capturingCameraIds.contains(calibration.cameraId()),
 			m_camerasLayout->parentWidget());
-		QObject::connect(cameraWidget, &CameraWidget::editRequested,
-			[this](const QString& id) { editCameraAssignment(id); });
+		QObject::connect(cameraWidget, &CameraWidget::editRequested, this,
+			[this](const QString& id) { editCameraAssignment(id); }, Qt::QueuedConnection);
 		m_camerasLayout->addWidget(cameraWidget);
 	}
 	m_camerasLayout->addStretch();
@@ -453,4 +632,3 @@ void CameraManager::updateCameraCaptureStatus(const std::string& cameraId, bool 
 		}
 	}
 }
-

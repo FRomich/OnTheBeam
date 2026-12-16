@@ -2,53 +2,75 @@
 #include "ui_MainWindow.h"
 #include "CameraCalibrationDialog.h"
 #include "CameraManager.h"
-#include "ConsoleWidget.h"
+#include "FileLogSink.h"
+#include "MessageLog.h"
 #include "Settings.h"
 #include "View3DPoseDialog.h"
 
 #include <QAction>
 #include <QBoxLayout>
 #include <QComboBox>
+#include <QCoreApplication>
 #include <QDebug>
 #include <QDialog>
 #include <QMessageBox>
+#include <QDir>
 #include <QSignalBlocker>
 
 #include <exception>
 
 MainWindow::MainWindow(QWidget* parent)
 	: QMainWindow(parent)
-	, ui(new Ui::MainWindow)
+	, ui(std::make_unique<Ui::MainWindow>())
 {
 	ui->setupUi(this);
-	auto* levelFilter = new QComboBox(ui->consoleDockWidgetContents);
-	levelFilter->addItem(tr("All messages"), LOG_VERBOSE);
-	levelFilter->addItem(tr("Information and above"), LOG_STANDARD);
-	levelFilter->addItem(tr("Warnings and errors"), LOG_WARNING);
-	levelFilter->addItem(tr("Errors only"), LOG_ERROR);
-	ui->verticalLayout->insertWidget(0, levelFilter);
-	auto* consoleWidget = new ConsoleWidget(ui->consoleListWidget, this);
-	connect(levelFilter, qOverload<int>(&QComboBox::currentIndexChanged),
-		this, [consoleWidget, levelFilter](int index)
+	ui->messageLevelComboBox->setItemData(0, LOG_VERBOSE);
+	ui->messageLevelComboBox->setItemData(1, LOG_STANDARD);
+	ui->messageLevelComboBox->setItemData(2, LOG_WARNING);
+	ui->messageLevelComboBox->setItemData(3, LOG_ERROR);
+
+	const int keepIndex = ui->keepLinesComboBox->findText(QStringLiteral("1000"));
+	ui->keepLinesComboBox->setCurrentIndex(keepIndex >= 0 ? keepIndex : ui->keepLinesComboBox->count() - 1);
+
+	const QString logPath = QDir(QCoreApplication::applicationDirPath())
+		.filePath(QStringLiteral("log/consol.log"));
+	ui->logPathLineEdit->setText(QDir::toNativeSeparators(logPath));
+
+	m_messageLog = new MessageLog(ui->consoleListWidget, this);
+	m_messageLog->addSink(std::make_unique<FileLogSink>(logPath));
+	m_messageLog->setMaxLines(ui->keepLinesComboBox->currentText().toInt());
+	MessageLog::SetVerbosityLevel(ui->messageLevelComboBox->currentData().toInt());
+	connect(ui->messageLevelComboBox, qOverload<int>(&QComboBox::currentIndexChanged),
+		this, [this](int index)
 		{
-			ConsoleWidget::SetVerbosityLevel(levelFilter->itemData(index).toInt());
-			consoleWidget->refresh();
+			MessageLog::SetVerbosityLevel(ui->messageLevelComboBox->itemData(index).toInt());
+			m_messageLog->refresh();
 		});
-	consoleWidget->setAutoRefresh(true);
+	connect(ui->keepLinesComboBox, qOverload<int>(&QComboBox::currentIndexChanged),
+		this, [this](int)
+		{
+			m_messageLog->setMaxLines(ui->keepLinesComboBox->currentText().toInt());
+		});
+	m_messageLog->setAutoRefresh(true);
 	LOG_MESSAGE(tr("Console initialized"), LOG_STANDARD);
 
 	m_cameraManager = std::make_unique<CameraManager>(
 		m_cameraCalibrations,
 		static_cast<QBoxLayout*>(ui->camerasGroupBox->layout()), this);
+	connect(m_cameraManager.get(), &CameraManager::captureStartFinished,
+		this, &MainWindow::onCaptureStartFinished);
+	connect(m_cameraManager.get(), &CameraManager::discoveryFinished,
+		this, &MainWindow::updateAssignmentActions);
 	initialization();
+	updateAssignmentActions();
 
-	connect(ui->actionCamera_calibration, &QAction::triggered,
+	connect(ui->actionCameraCalibration, &QAction::triggered,
 		this, &MainWindow::openCameraCalibrationDialog);
 
-	connect(ui->actionView_3D_pose, &QAction::triggered,
+	connect(ui->actionView3DPose, &QAction::triggered,
 		this, &MainWindow::openCameraView3DPoseDialog);
 
-	connect(ui->actionAdd_camera, &QAction::triggered,
+	connect(ui->actionAddCamera, &QAction::triggered,
 		this, &MainWindow::openAddCameraDialog);
 
 	ui->actionRun->setCheckable(true);
@@ -56,28 +78,32 @@ MainWindow::MainWindow(QWidget* parent)
 		{
 			if (running)
 			{
-				if (!m_cameraManager->startCapture())
-				{
-					const QSignalBlocker blocker(ui->actionRun);
-					ui->actionRun->setChecked(false);
-					ui->actionRun->setText(tr("Run"));
-					return;
-				}
-				ui->actionRun->setText(tr("Stop"));
-				LOG_MESSAGE(tr("User started camera capture"), LOG_STANDARD);
+				ui->actionRun->setEnabled(false);
+				ui->actionRun->setText(tr("Starting"));
+				updateAssignmentActions();
+				m_cameraManager->startCapture();
 				return;
 			}
 
 			m_cameraManager->stopCapture();
-			ui->actionRun->setText(tr("Run"));
+			setRunActionCapturing(false);
+			updateAssignmentActions();
 			LOG_MESSAGE(tr("User stopped camera capture"), LOG_STANDARD);
 		});
 }
 
 MainWindow::~MainWindow()
 {
-	m_cameraManager->stopCapture();
-	delete ui;
+	if (m_cameraManager)
+	{
+		m_cameraManager->shutdown();
+	}
+	if (m_messageLog)
+	{
+		m_messageLog->refresh();
+		m_messageLog->detachDisplay();
+	}
+	ui.reset();
 }
 
 void MainWindow::hideEvent(QHideEvent* event)
@@ -109,6 +135,31 @@ void MainWindow::initialization()
 	const settings::Settings settings;
 	m_cameraCalibrations = settings.loadCameraCalibrations();
 	m_cameraManager->loadAndShowCameras();
+}
+
+void MainWindow::setRunActionCapturing(bool capturing)
+{
+	const QSignalBlocker blocker(ui->actionRun);
+	ui->actionRun->setChecked(capturing);
+	ui->actionRun->setEnabled(true);
+	ui->actionRun->setText(capturing ? tr("Stop") : tr("Run"));
+}
+
+void MainWindow::onCaptureStartFinished(bool started)
+{
+	setRunActionCapturing(started);
+	updateAssignmentActions();
+	if (started)
+	{
+		LOG_MESSAGE(tr("User started camera capture"), LOG_STANDARD);
+	}
+}
+
+void MainWindow::updateAssignmentActions()
+{
+	const bool assignmentLocked = m_cameraManager &&
+		(m_cameraManager->isCapturing() || m_cameraManager->isCaptureStarting());
+	ui->actionAddCamera->setEnabled(!assignmentLocked);
 }
 
 void MainWindow::openCameraCalibrationDialog()
@@ -183,8 +234,12 @@ void MainWindow::openCameraView3DPoseDialog()
 
 void MainWindow::openAddCameraDialog()
 {
+	if (m_cameraManager->isCapturing() || m_cameraManager->isCaptureStarting())
+	{
+		QMessageBox::information(this, tr("Camera assignment locked"),
+			tr("Stop camera capture before changing camera assignments."));
+		return;
+	}
 	LOG_MESSAGE(tr("Opened camera assignment dialog"), LOG_STANDARD);
 	m_cameraManager->openAddCameraDialog();
 }
-
-

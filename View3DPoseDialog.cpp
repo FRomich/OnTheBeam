@@ -389,12 +389,12 @@ private:
 View3DPoseDialog::View3DPoseDialog(
 	const std::vector<geometry::CameraCalibration>& cameraCalibrations, QWidget* parent)
 	: QDialog(parent)
-	, ui(new Ui::view3DPoseDialog)
+	, ui(std::make_unique<Ui::View3DPoseDialog>())
 {
 	ui->setupUi(this);
 
-	ui->gridLayout->setColumnStretch(0, 1);
-	ui->gridLayout->setRowStretch(0, 1);
+	ui->poseGridLayout->setColumnStretch(0, 1);
+	ui->poseGridLayout->setRowStretch(0, 1);
 
 	m_poseView = new CameraPoseView();
 	QWidget* openGLContainer = QWidget::createWindowContainer(m_poseView, ui->poseContainer);
@@ -404,7 +404,4 @@ View3DPoseDialog::View3DPoseDialog(
 	m_poseView->setCalibrations(cameraCalibrations);
 }
 
-View3DPoseDialog::~View3DPoseDialog()
-{
-	delete ui;
-}
+View3DPoseDialog::~View3DPoseDialog() = default;

@@ -13,6 +13,7 @@ namespace Ui
 }
 
 class CameraManager;
+class MessageLog;
 
 class MainWindow : public QMainWindow
 {
@@ -33,11 +34,15 @@ private slots:
 	void openCameraCalibrationDialog();
 	void openCameraView3DPoseDialog();
 	void openAddCameraDialog();
+	void onCaptureStartFinished(bool started);
 
 private:
 	void initialization();
+	void setRunActionCapturing(bool capturing);
+	void updateAssignmentActions();
 
-	Ui::MainWindow* ui;
+	std::unique_ptr<Ui::MainWindow> ui;
 	std::vector<geometry::CameraCalibration> m_cameraCalibrations;
 	std::unique_ptr<CameraManager> m_cameraManager;
+	MessageLog* m_messageLog = nullptr;
 };

@@ -9,7 +9,7 @@
 CameraWidget::CameraWidget(std::string cameraId, std::string userDefinedName,
 	std::string ipAddress, std::string calibrationName, bool available, bool capturing, QWidget* parent)
 	: QWidget(parent)
-	, ui(new Ui::cameraForm)
+	, ui(std::make_unique<Ui::CameraWidgetForm>())
 	, m_cameraId(std::move(cameraId))
 	, m_available(available)
 	, m_capturing(capturing)
@@ -18,9 +18,9 @@ CameraWidget::CameraWidget(std::string cameraId, std::string userDefinedName,
 	setFixedSize(size());
 	ui->nameLabel->setText(userDefinedName.empty()
 		? tr("(unnamed)") : QString::fromStdString(userDefinedName));
-	ui->lineEdit_2->setText(ipAddress.empty()
+	ui->ipAddressLineEdit->setText(ipAddress.empty()
 		? tr("(not available)") : QString::fromStdString(ipAddress));
-	ui->lineEdit_3->setText(QString::fromStdString(calibrationName));
+	ui->calibrationNameLineEdit->setText(QString::fromStdString(calibrationName));
 	updateStatus();
 
 	installEventFilter(this);
@@ -30,10 +30,7 @@ CameraWidget::CameraWidget(std::string cameraId, std::string userDefinedName,
 	}
 }
 
-CameraWidget::~CameraWidget()
-{
-	delete ui;
-}
+CameraWidget::~CameraWidget() = default;
 
 const std::string& CameraWidget::cameraId() const noexcept
 {
@@ -48,7 +45,7 @@ void CameraWidget::setCapturing(bool capturing)
 
 void CameraWidget::updateStatus()
 {
-	ui->lineEdit_4->setText(m_capturing ? tr("Capturing")
+	ui->statusLineEdit->setText(m_capturing ? tr("Capturing")
 		: m_available ? tr("Available") : tr("Offline"));
 }
 

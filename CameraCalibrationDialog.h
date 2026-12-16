@@ -7,10 +7,13 @@
 #include <QSize>
 
 #include <array>
+#include <memory>
 #include <optional>
 #include <vector>
 
 class QEvent;
+class QDoubleSpinBox;
+class QLabel;
 class CameraImageCanvas;
 
 namespace Ui
@@ -43,8 +46,10 @@ protected:
 
 private:
 	void updatePointMarkers(std::size_t cameraIndex);
+	std::array<QDoubleSpinBox*, 8> pointSpinBoxes(std::size_t cameraIndex) const;
+	std::array<QLabel*, 12> poseLabels(bool estimateCamera) const;
 
-	Ui::CameraCalibrationDialog* ui;
+	std::unique_ptr<Ui::CameraCalibrationDialog> ui;
 	std::vector<geometry::CameraCalibration>& m_cameraCalibrations;
 	std::optional<std::size_t> m_baseCameraCalibrationIndex;
 	std::optional<geometry::CameraPose> m_baseCameraPose;

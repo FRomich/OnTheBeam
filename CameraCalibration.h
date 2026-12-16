@@ -53,6 +53,8 @@ namespace geometry
 		const CameraResolution& resolution() const noexcept { return m_resolution; }
 		void saveXml(const QString& fileName) const;
 		static CameraCalibration loadXml(const QString& fileName);
+		static QString formatUtcDateTime(DateTime dateTime);
+		static DateTime parseStoredDateTime(const QString& text);
 
 		void setName(std::string name)
 		{

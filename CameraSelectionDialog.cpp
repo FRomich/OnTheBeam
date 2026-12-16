@@ -1,5 +1,5 @@
 #include "CameraSelectionDialog.h"
-#include "ConsoleWidget.h"
+#include "MessageLog.h"
 #include "ui_CameraSelectionDialog.h"
 
 #include <QDateTime>
@@ -19,12 +19,13 @@
 #include <chrono>
 #include <exception>
 #include <iterator>
+#include <memory>
 #include <utility>
 
 CameraSelectionDialog::CameraSelectionDialog(
 	std::vector<geometry::CameraCalibration>& cameraCalibrations, QWidget* parent)
 	: QDialog(parent)
-	, ui(new Ui::cameraSelectionDialog)
+	, ui(std::make_unique<Ui::CameraSelectionDialog>())
 	, m_cameraCalibrations(cameraCalibrations)
 {
 	ui->setupUi(this);
@@ -76,10 +77,7 @@ CameraSelectionDialog::CameraSelectionDialog(
 	}
 }
 
-CameraSelectionDialog::~CameraSelectionDialog()
-{
-	delete ui;
-}
+CameraSelectionDialog::~CameraSelectionDialog() = default;
 
 std::optional<std::size_t> CameraSelectionDialog::selectedCameraIndex() const
 {

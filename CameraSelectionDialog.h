@@ -4,12 +4,13 @@
 
 #include <QDialog>
 
+#include <memory>
 #include <optional>
 #include <vector>
 
 namespace Ui
 {
-	class cameraSelectionDialog;
+	class CameraSelectionDialog;
 }
 
 class CameraSelectionDialog : public QDialog
@@ -30,6 +31,6 @@ private:
 	void addCalibrationToTable(std::size_t index);
 	void updateSelectedCameraDetails(int row);
 
-	Ui::cameraSelectionDialog* ui;
+	std::unique_ptr<Ui::CameraSelectionDialog> ui;
 	std::vector<geometry::CameraCalibration>& m_cameraCalibrations;
 };

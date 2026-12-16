@@ -16,8 +16,8 @@
 namespace
 {
 	using TargetPoints = std::array<Eigen::Vector3d, 4>;
-	using ImagePoints = geometry::PlanarPoseEstimator::ImagePoints;
-	using PoseResult = geometry::PlanarPoseEstimator::Result;
+	using ImagePoints = geometry::StereoCameraPoseEstimator::ImagePoints;
+	using PoseResult = geometry::StereoCameraPoseEstimator::PoseEstimate;
 	using PoseTransform = Eigen::Isometry3d;
 	using PoseIncrement = Eigen::Matrix<double, 6, 1>;
 	using ReprojectionResidual = Eigen::Matrix<double, 8, 1>;
@@ -478,9 +478,9 @@ namespace
 
 geometry::StereoCameraPoseEstimator::Result geometry::StereoCameraPoseEstimator::estimate(
 	const CameraIntrinsics& camera1Intrinsics,
-	const PlanarPoseEstimator::ImagePoints& camera1ImagePoints,
+	const ImagePoints& camera1ImagePoints,
 	const CameraIntrinsics& camera2Intrinsics,
-	const PlanarPoseEstimator::ImagePoints& camera2ImagePoints,
+	const ImagePoints& camera2ImagePoints,
 	const Distances& targetDistances,
 	const CameraPose& camera1ToWorld)
 {

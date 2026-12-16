@@ -1,15 +1,19 @@
 #pragma once
 
+#include "LogSink.h"
+
 #include <QListWidget>
 #include <QMutex>
 #include <QObject>
-#include <QPair>
+#include <QPointer>
 #include <QTimer>
 #include <QVector>
-#include <QtGlobal>
+
+#include <memory>
+#include <vector>
 
 #define LOG_MESSAGE(message, level) \
-	ConsoleWidget::LogMessage(message, level, __func__)
+	MessageLog::LogMessage(message, level, __func__)
 
 class MainWindow;
 
@@ -23,16 +27,20 @@ enum MessageLevelFlags
 	DEBUG_FLAG = 8
 };
 
-class ConsoleWidget final : public QObject
+class MessageLog final : public QObject
 {
 	Q_OBJECT
 
 public:
-	explicit ConsoleWidget(QListWidget* textDisplay, MainWindow* parentWindow = nullptr);
-	~ConsoleWidget() override;
+	explicit MessageLog(QListWidget* textDisplay, MainWindow* parentWindow = nullptr);
+	~MessageLog() override;
 
 	void setAutoRefresh(bool state);
 	void refresh();
+	void detachDisplay();
+	void setMaxLines(int maxLines);
+	int maxLines() const noexcept;
+	void addSink(std::unique_ptr<ILogSink> sink);
 
 	static int VerbosityLevel();
 	static void SetVerbosityLevel(int level);
@@ -42,13 +50,17 @@ public:
 private:
 	static void handleQtMessage(QtMsgType type, const QMessageLogContext& context,
 		const QString& message);
+	void trimDisplay();
+	void writeToSinks(const LogRecord& record);
 
 	static QMutex m_mutex;
-	static QVector<QPair<QString, int>> m_queue;
+	static QVector<LogRecord> m_queue;
 	static QtMessageHandler m_previousMessageHandler;
 	static int s_verbosityLevel;
 
 	QTimer m_timer;
-	QListWidget* m_textDisplay = nullptr;
+	QPointer<QListWidget> m_textDisplay;
 	MainWindow* m_parentWindow = nullptr;
+	int m_maxLines = 1000;
+	std::vector<std::unique_ptr<ILogSink>> m_sinks;
 };

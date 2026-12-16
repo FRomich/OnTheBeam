@@ -35,11 +35,14 @@ target_sources(${PROJECT_NAME}
     PRIVATE
         main.cpp
         MainWindow.cpp
-        ConsoleWidget.cpp
+        MessageLog.cpp
+        FileLogSink.cpp
+        DatabaseLogSink.cpp
         FrameProcessor.cpp
         CameraManager.cpp
         CameraWidget.cpp
         AddCameraDialog.cpp
+        CameraImageCanvas.cpp
         CameraCalibrationDialog.cpp
         View3DPoseDialog.cpp
         CameraCalibration.cpp
@@ -57,12 +60,16 @@ target_sources(${PROJECT_NAME}
 
     PUBLIC
         MainWindow.h
-        ConsoleWidget.h
+        MessageLog.h
+        LogSink.h
+        FileLogSink.h
+        DatabaseLogSink.h
         FrameBuffer.h
         FrameProcessor.h
         CameraManager.h
         CameraWidget.h
         AddCameraDialog.h
+        CameraImageCanvas.h
         CameraCalibrationDialog.h
         View3DPoseDialog.h
         CameraSelectionDialog.h

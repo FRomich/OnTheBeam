@@ -2,13 +2,19 @@
 
 #include "CameraIntrinsics.h"
 #include "CameraPose.h"
-#include "PlanarPoseEstimator.h"
+
+#include <Eigen/Core>
+#include <Eigen/Geometry>
+
+#include <array>
 
 namespace geometry
 {
 	class StereoCameraPoseEstimator
 	{
 	public:
+		using ImagePoints = std::array<Eigen::Vector2d, 4>;
+
 		struct Distances
 		{
 			double redGreen;
@@ -17,6 +23,12 @@ namespace geometry
 			double greenBlue;
 			double greenOrange;
 			double blueOrange;
+		};
+
+		struct PoseEstimate
+		{
+			Eigen::Isometry3d cameraFromTarget = Eigen::Isometry3d::Identity();
+			double reprojectionRmsPixels = 0.0;
 		};
 
 		struct Result
@@ -30,9 +42,9 @@ namespace geometry
 
 		static Result estimate(
 			const CameraIntrinsics& camera1Intrinsics,
-			const PlanarPoseEstimator::ImagePoints& camera1ImagePoints,
+			const ImagePoints& camera1ImagePoints,
 			const CameraIntrinsics& camera2Intrinsics,
-			const PlanarPoseEstimator::ImagePoints& camera2ImagePoints,
+			const ImagePoints& camera2ImagePoints,
 			const Distances& targetDistances,
 			const CameraPose& camera1ToWorld);
 	};

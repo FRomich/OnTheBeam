@@ -1,10 +1,7 @@
 #include "Settings.h"
 
-#include <QDate>
-#include <QDateTime>
 #include <QDebug>
 #include <QSettings>
-#include <QTime>
 #include <QVariantList>
 
 #include <cmath>
@@ -65,22 +62,8 @@ std::vector<geometry::CameraCalibration> settings::Settings::loadCameraCalibrati
 			const QString cameraUserDefinedName = settings.value("cameraUserDefinedName").toString();
 			const QString cameraIpAddress = settings.value("cameraIpAddress").toString();
 
-			const QString storedDate = settings.value("date").toString();
-			QDateTime storedDateTime = QDateTime::fromString(storedDate, Qt::ISODate);
-			if (!storedDateTime.isValid())
-			{
-				const QDate legacyDate = QDate::fromString(storedDate, Qt::ISODate);
-				if (legacyDate.isValid())
-				{
-					storedDateTime = QDateTime(legacyDate, QTime(0, 0), Qt::LocalTime);
-				}
-			}
-			if (!storedDateTime.isValid())
-			{
-				throw std::runtime_error("Missing or invalid calibration date/time.");
-			}
-			const geometry::CameraCalibration::DateTime calibrationDateTime{
-				std::chrono::seconds{storedDateTime.toSecsSinceEpoch()}};
+			const geometry::CameraCalibration::DateTime calibrationDateTime =
+				geometry::CameraCalibration::parseStoredDateTime(settings.value("date").toString());
 
 			const geometry::CameraIntrinsics intrinsics(
 				readDouble(settings, "intrinsics/fx"),
@@ -176,9 +159,8 @@ void settings::Settings::saveCameraCalibrations(
 		settings.setValue("cameraIpAddress", QString::fromStdString(calibration.cameraIpAddress()));
 		settings.setValue("name", QString::fromStdString(calibration.name()));
 
-		const auto timestamp = std::chrono::duration_cast<std::chrono::seconds>(
-			calibration.calibrationDateTime().time_since_epoch()).count();
-		settings.setValue("date", QDateTime::fromSecsSinceEpoch(timestamp, Qt::UTC).toString(Qt::ISODate));
+		settings.setValue("date",
+			geometry::CameraCalibration::formatUtcDateTime(calibration.calibrationDateTime()));
 
 		const geometry::CameraIntrinsics& intrinsics = calibration.intrinsics();
 		settings.setValue("intrinsics/fx", intrinsics.fx());

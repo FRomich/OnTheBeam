@@ -9,3 +9,4 @@
 #include "Point2D.h"
 #include "Point3D.h"
 #include "Ray3D.h"
+#include "StereoCameraPoseEstimator.h"
