@@ -45,6 +45,7 @@ target_sources(${PROJECT_NAME}
         CameraImageCanvas.cpp
         CameraCalibrationDialog.cpp
         View3DPoseDialog.cpp
+        TestCameraCalibrationDialog.cpp
         CameraCalibration.cpp
         CameraSelectionDialog.cpp
         CameraIntrinsics.cpp
@@ -57,6 +58,7 @@ target_sources(${PROJECT_NAME}
         CameraSelectionDialog.ui
         View3DPoseDialog.ui
         res/markers.qrc
+        TestCameraCalibrationDialog.ui
 
     PUBLIC
         MainWindow.h
@@ -72,6 +74,7 @@ target_sources(${PROJECT_NAME}
         CameraImageCanvas.h
         CameraCalibrationDialog.h
         View3DPoseDialog.h
+        TestCameraCalibrationDialog.h
         CameraSelectionDialog.h
         PlanarPoseEstimator.h
         StereoCameraPoseEstimator.h

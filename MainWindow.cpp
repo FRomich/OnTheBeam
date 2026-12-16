@@ -5,6 +5,7 @@
 #include "FileLogSink.h"
 #include "MessageLog.h"
 #include "Settings.h"
+#include "TestCameraCalibrationDialog.h"
 #include "View3DPoseDialog.h"
 
 #include <QAction>
@@ -70,8 +71,13 @@ MainWindow::MainWindow(QWidget* parent)
 	connect(ui->actionView3DPose, &QAction::triggered,
 		this, &MainWindow::openCameraView3DPoseDialog);
 
+	connect(ui->actionTestCameraCalibration, &QAction::triggered,
+		this, &MainWindow::openTestCameraCalibrationDialog);
+
 	connect(ui->actionAddCamera, &QAction::triggered,
 		this, &MainWindow::openAddCameraDialog);
+
+
 
 	ui->actionRun->setCheckable(true);
 	connect(ui->actionRun, &QAction::toggled, this, [this](bool running)
@@ -229,6 +235,21 @@ void MainWindow::openCameraView3DPoseDialog()
 	);
 	dialog.setWindowState(dialog.windowState() | Qt::WindowMaximized);
 
+	dialog.exec();
+}
+
+void MainWindow::openTestCameraCalibrationDialog()
+{
+	LOG_MESSAGE(tr("Opened test camera calibration"), LOG_STANDARD);
+	TestCameraCalibrationDialog dialog(m_cameraCalibrations, this);
+	dialog.setWindowFlags(
+		Qt::Dialog |
+		Qt::WindowSystemMenuHint |
+		Qt::WindowMinimizeButtonHint |
+		Qt::WindowMaximizeButtonHint |
+		Qt::WindowCloseButtonHint
+	);
+	dialog.setWindowState(dialog.windowState() | Qt::WindowMaximized);
 	dialog.exec();
 }
 

@@ -33,6 +33,7 @@ protected:
 private slots:
 	void openCameraCalibrationDialog();
 	void openCameraView3DPoseDialog();
+	void openTestCameraCalibrationDialog();
 	void openAddCameraDialog();
 	void onCaptureStartFinished(bool started);
 

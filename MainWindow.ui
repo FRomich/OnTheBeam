@@ -89,7 +89,7 @@
   <widget class="QDockWidget" name="consoleDockWidget">
    <property name="minimumSize">
     <size>
-     <width>377</width>
+     <width>434</width>
      <height>200</height>
     </size>
    </property>
@@ -206,6 +206,7 @@
    </attribute>
    <addaction name="actionCameraCalibration"/>
    <addaction name="actionView3DPose"/>
+   <addaction name="actionTestCameraCalibration"/>
    <addaction name="separator"/>
    <addaction name="actionAddCamera"/>
   </widget>
@@ -243,6 +244,18 @@
    </property>
    <property name="text">
     <string>Run</string>
+   </property>
+   <property name="menuRole">
+    <enum>QAction::MenuRole::NoRole</enum>
+   </property>
+  </action>
+  <action name="actionTestCameraCalibration">
+   <property name="icon">
+    <iconset resource="res/markers.qrc">
+     <normaloff>:/res/purple-green.svg</normaloff>:/res/purple-green.svg</iconset>
+   </property>
+   <property name="text">
+    <string>Test camera calibration</string>
    </property>
    <property name="menuRole">
     <enum>QAction::MenuRole::NoRole</enum>
