@@ -10,10 +10,14 @@ geometry::Point3D geometry::StereoTriangulator::triangulate(
 	const CameraCalibration& firstCamera, const Eigen::Vector2d& firstPixel,
 	const CameraCalibration& secondCamera, const Eigen::Vector2d& secondPixel)
 {
+	const Eigen::Vector2d firstSensorPixel = firstPixel +
+		firstCamera.resolution().offset().cast<double>();
+	const Eigen::Vector2d secondSensorPixel = secondPixel +
+		secondCamera.resolution().offset().cast<double>();
 	const Ray3D firstRay = CameraProjection::worldRay(
-		firstCamera.intrinsics(), firstCamera.pose(), firstPixel);
+		firstCamera.intrinsics(), firstCamera.pose(), firstSensorPixel);
 	const Ray3D secondRay = CameraProjection::worldRay(
-		secondCamera.intrinsics(), secondCamera.pose(), secondPixel);
+		secondCamera.intrinsics(), secondCamera.pose(), secondSensorPixel);
 
 	const Eigen::Vector3d firstOrigin = firstRay.origin().eigen();
 	const Eigen::Vector3d secondOrigin = secondRay.origin().eigen();

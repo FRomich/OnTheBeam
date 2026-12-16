@@ -13,6 +13,8 @@
 #include <QPushButton>
 
 #include <exception>
+#include <stdexcept>
+#include <string>
 
 TestCameraCalibrationDialog::TestCameraCalibrationDialog(
 	std::vector<geometry::CameraCalibration>& cameraCalibrations, QWidget* parent)
@@ -125,8 +127,48 @@ void TestCameraCalibrationDialog::updateCoordinates()
 			m_cameraCalibrations[*m_baseCameraCalibrationIndex];
 		const geometry::CameraCalibration& estimateCalibration =
 			m_cameraCalibrations[*m_estimateCameraCalibrationIndex];
-		const auto basePoints = m_imageViews[0]->imagePoints();
-		const auto estimatePoints = m_imageViews[1]->imagePoints();
+		const auto pointsInRoiCoordinates = [](const CameraImageView* imageView,
+			const geometry::CameraCalibration& calibration, const char* cameraName)
+		{
+			const QSize imageSize = imageView->imageSize();
+			const geometry::CameraResolution& resolution = calibration.resolution();
+			std::vector<Eigen::Vector2d> points = imageView->imagePoints();
+			const Eigen::Vector2d roiOrigin(resolution.offsetX(), resolution.offsetY());
+			const bool isRoiImage = imageSize.width() == resolution.width() &&
+				imageSize.height() == resolution.height();
+			const bool isFullSensorImage = imageSize.width() == resolution.widthMax() &&
+				imageSize.height() == resolution.heightMax();
+			if (!isRoiImage && !isFullSensorImage)
+			{
+				throw std::invalid_argument(std::string(cameraName) +
+					" image dimensions must match the calibration ROI or full sensor size.");
+			}
+
+			for (Eigen::Vector2d& point : points)
+			{
+				if (isFullSensorImage)
+				{
+					if (point.x() < roiOrigin.x() || point.y() < roiOrigin.y() ||
+						point.x() >= roiOrigin.x() + resolution.width() ||
+						point.y() >= roiOrigin.y() + resolution.height())
+					{
+						throw std::invalid_argument(std::string(cameraName) +
+							" image point lies outside the selected calibration ROI.");
+					}
+					point -= roiOrigin;
+				}
+				else if (point.x() < 0.0 || point.y() < 0.0 ||
+					point.x() >= resolution.width() || point.y() >= resolution.height())
+				{
+					throw std::invalid_argument(std::string(cameraName) +
+						" image point lies outside the selected calibration ROI.");
+				}
+			}
+			return points;
+		};
+		const auto basePoints = pointsInRoiCoordinates(m_imageViews[0], baseCalibration, "Base camera");
+		const auto estimatePoints = pointsInRoiCoordinates(
+			m_imageViews[1], estimateCalibration, "Estimate camera");
 		if (basePoints.size() < 2 || estimatePoints.size() < 2)
 		{
 			throw std::runtime_error("Both cameras must provide purple and green image points.");

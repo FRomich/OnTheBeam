@@ -9,7 +9,7 @@
    <rect>
     <x>0</x>
     <y>0</y>
-    <width>1012</width>
+    <width>1140</width>
     <height>384</height>
    </rect>
   </property>
@@ -37,7 +37,7 @@
        <rect>
         <x>0</x>
         <y>0</y>
-        <width>489</width>
+        <width>553</width>
         <height>76</height>
        </rect>
       </property>
@@ -102,7 +102,7 @@
            <double>10000.000000000000000</double>
           </property>
           <property name="value">
-           <double>0.000000000000000</double>
+           <double>115.200000000000003</double>
           </property>
          </widget>
         </item>
@@ -118,7 +118,7 @@
            <double>10000.000000000000000</double>
           </property>
           <property name="value">
-           <double>0.000000000000000</double>
+           <double>96.900000000000006</double>
           </property>
          </widget>
         </item>
@@ -170,7 +170,7 @@
            <double>10000.000000000000000</double>
           </property>
           <property name="value">
-           <double>0.000000000000000</double>
+           <double>346.600000000000023</double>
           </property>
          </widget>
         </item>
@@ -212,7 +212,7 @@
            <double>10000.000000000000000</double>
           </property>
           <property name="value">
-           <double>0.000000000000000</double>
+           <double>1846.900000000000091</double>
           </property>
          </widget>
         </item>
@@ -438,7 +438,7 @@
            <double>10000.000000000000000</double>
           </property>
           <property name="value">
-           <double>0.000000000000000</double>
+           <double>138.000000000000000</double>
           </property>
          </widget>
         </item>
@@ -474,7 +474,7 @@
            <double>10000.000000000000000</double>
           </property>
           <property name="value">
-           <double>0.000000000000000</double>
+           <double>106.099999999999994</double>
           </property>
          </widget>
         </item>
@@ -490,7 +490,7 @@
            <double>10000.000000000000000</double>
           </property>
           <property name="value">
-           <double>0.000000000000000</double>
+           <double>1788.400000000000091</double>
           </property>
          </widget>
         </item>
@@ -522,7 +522,7 @@
            <double>10000.000000000000000</double>
           </property>
           <property name="value">
-           <double>0.000000000000000</double>
+           <double>199.699999999999989</double>
           </property>
          </widget>
         </item>
@@ -593,7 +593,7 @@
        <rect>
         <x>0</x>
         <y>0</y>
-        <width>495</width>
+        <width>559</width>
         <height>76</height>
        </rect>
       </property>
