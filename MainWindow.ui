@@ -18,10 +18,7 @@
     <normaloff>:/res/timber-law.png</normaloff>:/res/timber-law.png</iconset>
   </property>
   <widget class="QWidget" name="centralwidget">
-   <layout class="QVBoxLayout" name="cameraWidgetsLayout">
-    <property name="spacing">
-     <number>8</number>
-    </property>
+   <layout class="QGridLayout" name="gridLayout">
     <property name="leftMargin">
      <number>8</number>
     </property>
@@ -34,12 +31,31 @@
     <property name="bottomMargin">
      <number>8</number>
     </property>
-    <item>
-     <widget class="QGroupBox" name="camerasGroupBox">
-      <property name="title">
-       <string>Cameras:</string>
+    <item row="0" column="0">
+     <widget class="QTabWidget" name="tabWidget">
+      <property name="currentIndex">
+       <number>0</number>
       </property>
-      <layout class="QVBoxLayout" name="camerasLayout"/>
+      <widget class="QWidget" name="tab">
+       <attribute name="title">
+        <string>Monitoring</string>
+       </attribute>
+       <layout class="QGridLayout" name="gridLayout_2">
+        <item row="0" column="0">
+         <widget class="QGroupBox" name="camerasGroupBox">
+          <property name="title">
+           <string>Cameras:</string>
+          </property>
+          <layout class="QVBoxLayout" name="camerasLayout"/>
+         </widget>
+        </item>
+       </layout>
+      </widget>
+      <widget class="QWidget" name="tab_2">
+       <attribute name="title">
+        <string>Beams data</string>
+       </attribute>
+      </widget>
      </widget>
     </item>
    </layout>
@@ -71,6 +87,12 @@
   </widget>
   <widget class="QStatusBar" name="statusbar"/>
   <widget class="QDockWidget" name="consoleDockWidget">
+   <property name="minimumSize">
+    <size>
+     <width>88</width>
+     <height>200</height>
+    </size>
+   </property>
    <property name="features">
     <set>QDockWidget::DockWidgetFeature::DockWidgetFloatable|QDockWidget::DockWidgetFeature::DockWidgetMovable</set>
    </property>
