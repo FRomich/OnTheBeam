@@ -10,7 +10,7 @@
     <x>0</x>
     <y>0</y>
     <width>1140</width>
-    <height>384</height>
+    <height>509</height>
    </rect>
   </property>
   <property name="windowTitle">
@@ -27,6 +27,20 @@
    <bool>false</bool>
   </property>
   <layout class="QGridLayout" name="mainGridLayout">
+   <item row="2" column="2">
+    <layout class="QHBoxLayout" name="estimateImagePathLayout">
+     <item>
+      <widget class="QLineEdit" name="estimateImagePathLineEdit"/>
+     </item>
+     <item>
+      <widget class="QPushButton" name="browseEstimateImageButton">
+       <property name="text">
+        <string>Browse</string>
+       </property>
+      </widget>
+     </item>
+    </layout>
+   </item>
    <item row="3" column="1">
     <widget class="QScrollArea" name="imageBaseScrollArea">
      <property name="widgetResizable">
@@ -38,7 +52,7 @@
         <x>0</x>
         <y>0</y>
         <width>553</width>
-        <height>76</height>
+        <height>109</height>
        </rect>
       </property>
       <layout class="QVBoxLayout" name="baseCamImageLayout">
@@ -90,19 +104,13 @@
         <set>Qt::AlignmentFlag::AlignLeading|Qt::AlignmentFlag::AlignLeft|Qt::AlignmentFlag::AlignTop</set>
        </property>
        <layout class="QGridLayout" name="pointsEstimateGridLayout">
-        <item row="1" column="2">
-         <widget class="QDoubleSpinBox" name="redEstimateYSpinBox">
-          <property name="focusPolicy">
-           <enum>Qt::FocusPolicy::StrongFocus</enum>
+        <item row="0" column="1">
+         <widget class="QLabel" name="estimatePointLeftXLabel">
+          <property name="text">
+           <string>X</string>
           </property>
-          <property name="decimals">
-           <number>1</number>
-          </property>
-          <property name="maximum">
-           <double>10000.000000000000000</double>
-          </property>
-          <property name="value">
-           <double>115.200000000000003</double>
+          <property name="alignment">
+           <set>Qt::AlignmentFlag::AlignCenter</set>
           </property>
          </widget>
         </item>
@@ -132,50 +140,18 @@
           </property>
          </widget>
         </item>
+        <item row="0" column="5">
+         <widget class="QLabel" name="estimatePointRightYLabel">
+          <property name="text">
+           <string>Y</string>
+          </property>
+          <property name="alignment">
+           <set>Qt::AlignmentFlag::AlignCenter</set>
+          </property>
+         </widget>
+        </item>
         <item row="0" column="4">
          <widget class="QLabel" name="estimatePointRightXLabel">
-          <property name="text">
-           <string>X</string>
-          </property>
-          <property name="alignment">
-           <set>Qt::AlignmentFlag::AlignCenter</set>
-          </property>
-         </widget>
-        </item>
-        <item row="1" column="3">
-         <widget class="QLabel" name="greenEstimateLabel">
-          <property name="toolTip">
-           <string>Green</string>
-          </property>
-          <property name="text">
-           <string/>
-          </property>
-          <property name="pixmap">
-           <pixmap resource="res/markers.qrc">:/res/green.svg</pixmap>
-          </property>
-          <property name="alignment">
-           <set>Qt::AlignmentFlag::AlignCenter</set>
-          </property>
-         </widget>
-        </item>
-        <item row="1" column="4">
-         <widget class="QDoubleSpinBox" name="greenEstimateXSpinBox">
-          <property name="focusPolicy">
-           <enum>Qt::FocusPolicy::StrongFocus</enum>
-          </property>
-          <property name="decimals">
-           <number>1</number>
-          </property>
-          <property name="maximum">
-           <double>10000.000000000000000</double>
-          </property>
-          <property name="value">
-           <double>346.600000000000023</double>
-          </property>
-         </widget>
-        </item>
-        <item row="0" column="1">
-         <widget class="QLabel" name="estimatePointLeftXLabel">
           <property name="text">
            <string>X</string>
           </property>
@@ -200,6 +176,38 @@
           </property>
          </widget>
         </item>
+        <item row="1" column="2">
+         <widget class="QDoubleSpinBox" name="redEstimateYSpinBox">
+          <property name="focusPolicy">
+           <enum>Qt::FocusPolicy::StrongFocus</enum>
+          </property>
+          <property name="decimals">
+           <number>1</number>
+          </property>
+          <property name="maximum">
+           <double>10000.000000000000000</double>
+          </property>
+          <property name="value">
+           <double>115.200000000000003</double>
+          </property>
+         </widget>
+        </item>
+        <item row="1" column="4">
+         <widget class="QDoubleSpinBox" name="greenEstimateXSpinBox">
+          <property name="focusPolicy">
+           <enum>Qt::FocusPolicy::StrongFocus</enum>
+          </property>
+          <property name="decimals">
+           <number>1</number>
+          </property>
+          <property name="maximum">
+           <double>10000.000000000000000</double>
+          </property>
+          <property name="value">
+           <double>346.600000000000023</double>
+          </property>
+         </widget>
+        </item>
         <item row="1" column="1">
          <widget class="QDoubleSpinBox" name="redEstimateXSpinBox">
           <property name="focusPolicy">
@@ -216,134 +224,11 @@
           </property>
          </widget>
         </item>
-        <item row="0" column="5">
-         <widget class="QLabel" name="estimatePointRightYLabel">
-          <property name="text">
-           <string>Y</string>
-          </property>
-          <property name="alignment">
-           <set>Qt::AlignmentFlag::AlignCenter</set>
-          </property>
-         </widget>
-        </item>
-        <item row="2" column="2">
-         <spacer name="verticalSpacer_2">
-          <property name="orientation">
-           <enum>Qt::Orientation::Vertical</enum>
-          </property>
-          <property name="sizeType">
-           <enum>QSizePolicy::Policy::Fixed</enum>
-          </property>
-          <property name="sizeHint" stdset="0">
-           <size>
-            <width>20</width>
-            <height>80</height>
-           </size>
-          </property>
-         </spacer>
-        </item>
-       </layout>
-      </widget>
-     </item>
-     <item row="0" column="1">
-      <widget class="QGroupBox" name="distBaseGroupBox">
-       <property name="title">
-        <string>Coordinate point (mm)</string>
-       </property>
-       <layout class="QGridLayout" name="distancesGridLayout">
-        <item row="1" column="1">
-         <widget class="QDoubleSpinBox" name="basePurpleXDoubleSpinBox">
-          <property name="enabled">
-           <bool>false</bool>
-          </property>
-          <property name="focusPolicy">
-           <enum>Qt::FocusPolicy::StrongFocus</enum>
-          </property>
-         </widget>
-        </item>
-        <item row="3" column="2">
-         <widget class="QLineEdit" name="distanceYLineEdit">
-          <property name="enabled">
-           <bool>false</bool>
-          </property>
-         </widget>
-        </item>
-        <item row="4" column="0">
-         <widget class="QLabel" name="distanceLabel">
-          <property name="text">
-           <string>Distance:</string>
-          </property>
-         </widget>
-        </item>
-        <item row="3" column="0">
-         <widget class="QLabel" name="deltaLabel">
-          <property name="text">
-           <string>Delta:</string>
-          </property>
-         </widget>
-        </item>
-        <item row="3" column="1">
-         <widget class="QLineEdit" name="distanceXLineEdit">
-          <property name="enabled">
-           <bool>false</bool>
-          </property>
-         </widget>
-        </item>
-        <item row="0" column="1">
-         <widget class="QLabel" name="estimatePointLeftXLabel_2">
-          <property name="text">
-           <string>X</string>
-          </property>
-          <property name="alignment">
-           <set>Qt::AlignmentFlag::AlignCenter</set>
-          </property>
-         </widget>
-        </item>
-        <item row="3" column="3">
-         <widget class="QLineEdit" name="distanceZLineEdit">
-          <property name="enabled">
-           <bool>false</bool>
-          </property>
-         </widget>
-        </item>
-        <item row="0" column="3">
-         <widget class="QLabel" name="estimatePointLeftYLabel_3">
-          <property name="text">
-           <string>Z</string>
-          </property>
-          <property name="alignment">
-           <set>Qt::AlignmentFlag::AlignCenter</set>
-          </property>
-         </widget>
-        </item>
-        <item row="1" column="0">
-         <widget class="QLabel" name="basePurpleLabel">
+        <item row="1" column="3">
+         <widget class="QLabel" name="greenEstimateLabel">
           <property name="toolTip">
-           <string>Red - Green</string>
+           <string>Green</string>
           </property>
-          <property name="text">
-           <string/>
-          </property>
-          <property name="pixmap">
-           <pixmap resource="res/markers.qrc">:/res/purple.svg</pixmap>
-          </property>
-          <property name="alignment">
-           <set>Qt::AlignmentFlag::AlignCenter</set>
-          </property>
-         </widget>
-        </item>
-        <item row="2" column="3">
-         <widget class="QDoubleSpinBox" name="baseGreenZDoubleSpinBox">
-          <property name="enabled">
-           <bool>false</bool>
-          </property>
-          <property name="focusPolicy">
-           <enum>Qt::FocusPolicy::StrongFocus</enum>
-          </property>
-         </widget>
-        </item>
-        <item row="2" column="0">
-         <widget class="QLabel" name="baseGreenLabel">
           <property name="text">
            <string/>
           </property>
@@ -352,63 +237,6 @@
           </property>
           <property name="alignment">
            <set>Qt::AlignmentFlag::AlignCenter</set>
-          </property>
-         </widget>
-        </item>
-        <item row="1" column="3">
-         <widget class="QDoubleSpinBox" name="basePurpleZDoubleSpinBox">
-          <property name="enabled">
-           <bool>false</bool>
-          </property>
-          <property name="focusPolicy">
-           <enum>Qt::FocusPolicy::StrongFocus</enum>
-          </property>
-         </widget>
-        </item>
-        <item row="4" column="1" colspan="3">
-         <widget class="QLineEdit" name="distanceLineEdit">
-          <property name="enabled">
-           <bool>false</bool>
-          </property>
-         </widget>
-        </item>
-        <item row="2" column="1">
-         <widget class="QDoubleSpinBox" name="baseGreenXDoubleSpinBox">
-          <property name="enabled">
-           <bool>false</bool>
-          </property>
-          <property name="focusPolicy">
-           <enum>Qt::FocusPolicy::StrongFocus</enum>
-          </property>
-         </widget>
-        </item>
-        <item row="2" column="2">
-         <widget class="QDoubleSpinBox" name="baseGreenYDoubleSpinBox">
-          <property name="enabled">
-           <bool>false</bool>
-          </property>
-          <property name="focusPolicy">
-           <enum>Qt::FocusPolicy::StrongFocus</enum>
-          </property>
-         </widget>
-        </item>
-        <item row="0" column="2">
-         <widget class="QLabel" name="estimatePointLeftYLabel_2">
-          <property name="text">
-           <string>Y</string>
-          </property>
-          <property name="alignment">
-           <set>Qt::AlignmentFlag::AlignCenter</set>
-          </property>
-         </widget>
-        </item>
-        <item row="1" column="2">
-         <widget class="QDoubleSpinBox" name="basePurpleYDoubleSpinBox">
-          <property name="enabled">
-           <bool>false</bool>
-          </property>
-          <property name="focusPolicy">
-           <enum>Qt::FocusPolicy::StrongFocus</enum>
           </property>
          </widget>
         </item>
@@ -426,8 +254,8 @@
         <string>Points</string>
        </property>
        <layout class="QGridLayout" name="pointsBaseGridLayout">
-        <item row="1" column="2">
-         <widget class="QDoubleSpinBox" name="redBaseYSpinBox">
+        <item row="1" column="1">
+         <widget class="QDoubleSpinBox" name="redBaseXSpinBox">
           <property name="focusPolicy">
            <enum>Qt::FocusPolicy::StrongFocus</enum>
           </property>
@@ -438,7 +266,7 @@
            <double>10000.000000000000000</double>
           </property>
           <property name="value">
-           <double>138.000000000000000</double>
+           <double>1788.400000000000091</double>
           </property>
          </widget>
         </item>
@@ -452,8 +280,8 @@
           </property>
          </widget>
         </item>
-        <item row="0" column="2">
-         <widget class="QLabel" name="basePointLeftYLabel">
+        <item row="0" column="5">
+         <widget class="QLabel" name="basePointRightYLabel">
           <property name="text">
            <string>Y</string>
           </property>
@@ -478,32 +306,10 @@
           </property>
          </widget>
         </item>
-        <item row="1" column="1">
-         <widget class="QDoubleSpinBox" name="redBaseXSpinBox">
-          <property name="focusPolicy">
-           <enum>Qt::FocusPolicy::StrongFocus</enum>
-          </property>
-          <property name="decimals">
-           <number>1</number>
-          </property>
-          <property name="maximum">
-           <double>10000.000000000000000</double>
-          </property>
-          <property name="value">
-           <double>1788.400000000000091</double>
-          </property>
-         </widget>
-        </item>
-        <item row="1" column="0">
-         <widget class="QLabel" name="purpleBaseLabel">
-          <property name="toolTip">
-           <string>Purple</string>
-          </property>
+        <item row="0" column="1">
+         <widget class="QLabel" name="basePointLeftXLabel">
           <property name="text">
-           <string/>
-          </property>
-          <property name="pixmap">
-           <pixmap resource="res/markers.qrc">:/res/purple.svg</pixmap>
+           <string>X</string>
           </property>
           <property name="alignment">
            <set>Qt::AlignmentFlag::AlignCenter</set>
@@ -526,16 +332,6 @@
           </property>
          </widget>
         </item>
-        <item row="0" column="5">
-         <widget class="QLabel" name="basePointRightYLabel">
-          <property name="text">
-           <string>Y</string>
-          </property>
-          <property name="alignment">
-           <set>Qt::AlignmentFlag::AlignCenter</set>
-          </property>
-         </widget>
-        </item>
         <item row="1" column="3">
          <widget class="QLabel" name="greenBaseLabel">
           <property name="toolTip">
@@ -552,34 +348,63 @@
           </property>
          </widget>
         </item>
-        <item row="0" column="1">
-         <widget class="QLabel" name="basePointLeftXLabel">
+        <item row="1" column="2">
+         <widget class="QDoubleSpinBox" name="redBaseYSpinBox">
+          <property name="focusPolicy">
+           <enum>Qt::FocusPolicy::StrongFocus</enum>
+          </property>
+          <property name="decimals">
+           <number>1</number>
+          </property>
+          <property name="maximum">
+           <double>10000.000000000000000</double>
+          </property>
+          <property name="value">
+           <double>138.000000000000000</double>
+          </property>
+         </widget>
+        </item>
+        <item row="1" column="0">
+         <widget class="QLabel" name="purpleBaseLabel">
+          <property name="toolTip">
+           <string>Purple</string>
+          </property>
           <property name="text">
-           <string>X</string>
+           <string/>
+          </property>
+          <property name="pixmap">
+           <pixmap resource="res/markers.qrc">:/res/purple.svg</pixmap>
           </property>
           <property name="alignment">
            <set>Qt::AlignmentFlag::AlignCenter</set>
           </property>
          </widget>
         </item>
-        <item row="2" column="3">
-         <spacer name="verticalSpacer">
-          <property name="orientation">
-           <enum>Qt::Orientation::Vertical</enum>
+        <item row="0" column="2">
+         <widget class="QLabel" name="basePointLeftYLabel">
+          <property name="text">
+           <string>Y</string>
           </property>
-          <property name="sizeType">
-           <enum>QSizePolicy::Policy::Fixed</enum>
+          <property name="alignment">
+           <set>Qt::AlignmentFlag::AlignCenter</set>
           </property>
-          <property name="sizeHint" stdset="0">
-           <size>
-            <width>20</width>
-            <height>80</height>
-           </size>
-          </property>
-         </spacer>
+         </widget>
         </item>
        </layout>
       </widget>
+     </item>
+     <item row="0" column="1">
+      <spacer name="horizontalSpacer">
+       <property name="orientation">
+        <enum>Qt::Orientation::Horizontal</enum>
+       </property>
+       <property name="sizeHint" stdset="0">
+        <size>
+         <width>40</width>
+         <height>20</height>
+        </size>
+       </property>
+      </spacer>
      </item>
     </layout>
    </item>
@@ -594,7 +419,7 @@
         <x>0</x>
         <y>0</y>
         <width>559</width>
-        <height>76</height>
+        <height>109</height>
        </rect>
       </property>
       <layout class="QVBoxLayout" name="estimateCamImageLayout">
@@ -621,21 +446,91 @@
      </widget>
     </widget>
    </item>
-   <item row="2" column="2">
-    <layout class="QHBoxLayout" name="estimateImagePathLayout">
+   <item row="0" column="1" colspan="2">
+    <layout class="QHBoxLayout" name="cameraHeadersLayout">
      <item>
-      <widget class="QLineEdit" name="estimateImagePathLineEdit"/>
+      <widget class="QGroupBox" name="baseGroupBox">
+       <property name="title">
+        <string>Base camera</string>
+       </property>
+       <layout class="QHBoxLayout" name="baseCameraHeaderLayout">
+        <item>
+         <widget class="QLabel" name="baseUidLabel">
+          <property name="text">
+           <string>UID:</string>
+          </property>
+         </widget>
+        </item>
+        <item>
+         <widget class="QLineEdit" name="baseUidLineEdit">
+          <property name="enabled">
+           <bool>false</bool>
+          </property>
+         </widget>
+        </item>
+        <item>
+         <widget class="QLabel" name="nameBaseLabel">
+          <property name="text">
+           <string>Name:</string>
+          </property>
+         </widget>
+        </item>
+        <item>
+         <widget class="QLineEdit" name="baseNameLineEdit"/>
+        </item>
+        <item>
+         <widget class="QPushButton" name="baseLoadButton">
+          <property name="text">
+           <string>Load</string>
+          </property>
+         </widget>
+        </item>
+       </layout>
+      </widget>
      </item>
      <item>
-      <widget class="QPushButton" name="browseEstimateImageButton">
-       <property name="text">
-        <string>Browse</string>
+      <widget class="QGroupBox" name="cameraEstimateGroupBox">
+       <property name="title">
+        <string>Estimate camera</string>
        </property>
+       <layout class="QHBoxLayout" name="estimateCameraHeaderLayout">
+        <item>
+         <widget class="QLabel" name="estimateUidLabel">
+          <property name="text">
+           <string>UID:</string>
+          </property>
+         </widget>
+        </item>
+        <item>
+         <widget class="QLineEdit" name="estimateUidLineEdit">
+          <property name="enabled">
+           <bool>false</bool>
+          </property>
+         </widget>
+        </item>
+        <item>
+         <widget class="QLabel" name="estimateNameLabel">
+          <property name="text">
+           <string>Name:</string>
+          </property>
+         </widget>
+        </item>
+        <item>
+         <widget class="QLineEdit" name="estimateNameLineEdit"/>
+        </item>
+        <item>
+         <widget class="QPushButton" name="estimateLoadButton">
+          <property name="text">
+           <string>Load</string>
+          </property>
+         </widget>
+        </item>
+       </layout>
       </widget>
      </item>
     </layout>
    </item>
-   <item row="6" column="1" colspan="2">
+   <item row="7" column="2">
     <widget class="QGroupBox" name="boundingCylinderGroupBox">
      <property name="title">
       <string>Bounding cylinder</string>
@@ -730,89 +625,175 @@
      </layout>
     </widget>
    </item>
-   <item row="0" column="1" colspan="2">
-    <layout class="QHBoxLayout" name="cameraHeadersLayout">
-     <item>
-      <widget class="QGroupBox" name="baseGroupBox">
-       <property name="title">
-        <string>Base camera</string>
-       </property>
-       <layout class="QHBoxLayout" name="baseCameraHeaderLayout">
-        <item>
-         <widget class="QLabel" name="baseUidLabel">
-          <property name="text">
-           <string>UID:</string>
-          </property>
-         </widget>
-        </item>
-        <item>
-         <widget class="QLineEdit" name="baseUidLineEdit">
-          <property name="enabled">
-           <bool>false</bool>
-          </property>
-         </widget>
-        </item>
-        <item>
-         <widget class="QLabel" name="nameBaseLabel">
-          <property name="text">
-           <string>Name:</string>
-          </property>
-         </widget>
-        </item>
-        <item>
-         <widget class="QLineEdit" name="baseNameLineEdit"/>
-        </item>
-        <item>
-         <widget class="QPushButton" name="baseLoadButton">
-          <property name="text">
-           <string>Load</string>
-          </property>
-         </widget>
-        </item>
-       </layout>
-      </widget>
-     </item>
-     <item>
-      <widget class="QGroupBox" name="cameraEstimateGroupBox">
-       <property name="title">
-        <string>Estimate camera</string>
-       </property>
-       <layout class="QHBoxLayout" name="estimateCameraHeaderLayout">
-        <item>
-         <widget class="QLabel" name="estimateUidLabel">
-          <property name="text">
-           <string>UID:</string>
-          </property>
-         </widget>
-        </item>
-        <item>
-         <widget class="QLineEdit" name="estimateUidLineEdit">
-          <property name="enabled">
-           <bool>false</bool>
-          </property>
-         </widget>
-        </item>
-        <item>
-         <widget class="QLabel" name="estimateNameLabel">
-          <property name="text">
-           <string>Name:</string>
-          </property>
-         </widget>
-        </item>
-        <item>
-         <widget class="QLineEdit" name="estimateNameLineEdit"/>
-        </item>
-        <item>
-         <widget class="QPushButton" name="estimateLoadButton">
-          <property name="text">
-           <string>Load</string>
-          </property>
-         </widget>
-        </item>
-       </layout>
-      </widget>
-     </item>
-    </layout>
+   <item row="7" column="1">
+    <widget class="QGroupBox" name="distBaseGroupBox">
+     <property name="title">
+      <string>Coordinate point (mm)</string>
+     </property>
+     <layout class="QGridLayout" name="distancesGridLayout">
+      <item row="1" column="1">
+       <widget class="QDoubleSpinBox" name="basePurpleXDoubleSpinBox">
+        <property name="enabled">
+         <bool>false</bool>
+        </property>
+        <property name="focusPolicy">
+         <enum>Qt::FocusPolicy::StrongFocus</enum>
+        </property>
+       </widget>
+      </item>
+      <item row="3" column="2">
+       <widget class="QLineEdit" name="distanceYLineEdit">
+        <property name="enabled">
+         <bool>false</bool>
+        </property>
+       </widget>
+      </item>
+      <item row="4" column="0">
+       <widget class="QLabel" name="distanceLabel">
+        <property name="text">
+         <string>Distance:</string>
+        </property>
+       </widget>
+      </item>
+      <item row="3" column="0">
+       <widget class="QLabel" name="deltaLabel">
+        <property name="text">
+         <string>Delta:</string>
+        </property>
+       </widget>
+      </item>
+      <item row="3" column="1">
+       <widget class="QLineEdit" name="distanceXLineEdit">
+        <property name="enabled">
+         <bool>false</bool>
+        </property>
+       </widget>
+      </item>
+      <item row="0" column="1">
+       <widget class="QLabel" name="estimatePointLeftXLabel_2">
+        <property name="text">
+         <string>X</string>
+        </property>
+        <property name="alignment">
+         <set>Qt::AlignmentFlag::AlignCenter</set>
+        </property>
+       </widget>
+      </item>
+      <item row="3" column="3">
+       <widget class="QLineEdit" name="distanceZLineEdit">
+        <property name="enabled">
+         <bool>false</bool>
+        </property>
+       </widget>
+      </item>
+      <item row="0" column="3">
+       <widget class="QLabel" name="estimatePointLeftYLabel_3">
+        <property name="text">
+         <string>Z</string>
+        </property>
+        <property name="alignment">
+         <set>Qt::AlignmentFlag::AlignCenter</set>
+        </property>
+       </widget>
+      </item>
+      <item row="1" column="0">
+       <widget class="QLabel" name="basePurpleLabel">
+        <property name="toolTip">
+         <string>Red - Green</string>
+        </property>
+        <property name="text">
+         <string/>
+        </property>
+        <property name="pixmap">
+         <pixmap resource="res/markers.qrc">:/res/purple.svg</pixmap>
+        </property>
+        <property name="alignment">
+         <set>Qt::AlignmentFlag::AlignCenter</set>
+        </property>
+       </widget>
+      </item>
+      <item row="2" column="3">
+       <widget class="QDoubleSpinBox" name="baseGreenZDoubleSpinBox">
+        <property name="enabled">
+         <bool>false</bool>
+        </property>
+        <property name="focusPolicy">
+         <enum>Qt::FocusPolicy::StrongFocus</enum>
+        </property>
+       </widget>
+      </item>
+      <item row="2" column="0">
+       <widget class="QLabel" name="baseGreenLabel">
+        <property name="text">
+         <string/>
+        </property>
+        <property name="pixmap">
+         <pixmap resource="res/markers.qrc">:/res/green.svg</pixmap>
+        </property>
+        <property name="alignment">
+         <set>Qt::AlignmentFlag::AlignCenter</set>
+        </property>
+       </widget>
+      </item>
+      <item row="1" column="3">
+       <widget class="QDoubleSpinBox" name="basePurpleZDoubleSpinBox">
+        <property name="enabled">
+         <bool>false</bool>
+        </property>
+        <property name="focusPolicy">
+         <enum>Qt::FocusPolicy::StrongFocus</enum>
+        </property>
+       </widget>
+      </item>
+      <item row="4" column="1" colspan="3">
+       <widget class="QLineEdit" name="distanceLineEdit">
+        <property name="enabled">
+         <bool>false</bool>
+        </property>
+       </widget>
+      </item>
+      <item row="2" column="1">
+       <widget class="QDoubleSpinBox" name="baseGreenXDoubleSpinBox">
+        <property name="enabled">
+         <bool>false</bool>
+        </property>
+        <property name="focusPolicy">
+         <enum>Qt::FocusPolicy::StrongFocus</enum>
+        </property>
+       </widget>
+      </item>
+      <item row="2" column="2">
+       <widget class="QDoubleSpinBox" name="baseGreenYDoubleSpinBox">
+        <property name="enabled">
+         <bool>false</bool>
+        </property>
+        <property name="focusPolicy">
+         <enum>Qt::FocusPolicy::StrongFocus</enum>
+        </property>
+       </widget>
+      </item>
+      <item row="0" column="2">
+       <widget class="QLabel" name="estimatePointLeftYLabel_2">
+        <property name="text">
+         <string>Y</string>
+        </property>
+        <property name="alignment">
+         <set>Qt::AlignmentFlag::AlignCenter</set>
+        </property>
+       </widget>
+      </item>
+      <item row="1" column="2">
+       <widget class="QDoubleSpinBox" name="basePurpleYDoubleSpinBox">
+        <property name="enabled">
+         <bool>false</bool>
+        </property>
+        <property name="focusPolicy">
+         <enum>Qt::FocusPolicy::StrongFocus</enum>
+        </property>
+       </widget>
+      </item>
+     </layout>
+    </widget>
    </item>
   </layout>
  </widget>
