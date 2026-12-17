@@ -1,5 +1,6 @@
 #pragma once
 
+#include "BoundingCylinder.h"
 #include "CameraCalibration.h"
 
 #include <QDialog>
@@ -20,7 +21,7 @@ class View3DPoseDialog final : public QDialog
 
 public:
 	explicit View3DPoseDialog(const std::vector<geometry::CameraCalibration>& cameraCalibrations,
-		QWidget* parent = nullptr);
+		const geometry::BoundingCylinder& boundingCylinder, QWidget* parent = nullptr);
 	~View3DPoseDialog() override;
 
 private:

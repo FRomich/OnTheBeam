@@ -1,4 +1,5 @@
 #include "View3DPoseDialog.h"
+#include "BoundingCylinder.h"
 #include "ui_View3DPoseDialog.h"
 
 #include <QColor>
@@ -36,6 +37,12 @@ public:
 		m_calibrations = std::move(calibrations);
 		m_cameraVisible.assign(m_calibrations.size(), true);
 		m_firstVisibleCamera = 0;
+		update();
+	}
+
+	void setBoundingCylinder(const geometry::BoundingCylinder& boundingCylinder)
+	{
+		m_boundingCylinder = boundingCylinder;
 		update();
 	}
 
@@ -90,6 +97,38 @@ protected:
 			sceneRadius = std::max(sceneRadius,
 				(calibration->pose().cameraToWorld().translation() - center).norm());
 		}
+		Eigen::Vector3d cameraCenter = Eigen::Vector3d::Zero();
+		double cylinderLength = 0.0;
+		for (const geometry::CameraCalibration& calibration : m_calibrations)
+		{
+			cameraCenter += calibration.pose().cameraToWorld().translation();
+		}
+		if (!m_calibrations.empty())
+		{
+			cameraCenter /= static_cast<double>(m_calibrations.size());
+		}
+		for (std::size_t first = 0; first < m_calibrations.size(); ++first)
+		{
+			const Eigen::Vector3d firstPosition =
+				m_calibrations[first].pose().cameraToWorld().translation();
+			for (std::size_t second = first + 1; second < m_calibrations.size(); ++second)
+			{
+				cylinderLength = std::max(cylinderLength,
+					(firstPosition - m_calibrations[second].pose().cameraToWorld().translation()).norm());
+			}
+		}
+
+		const bool drawCylinder = m_boundingCylinder.isValid() && cylinderLength > 0.0;
+		if (drawCylinder)
+		{
+			const Eigen::Vector3d axis = m_boundingCylinder.axisDirection();
+			const double halfLength = cylinderLength * 0.5;
+			const Eigen::Vector3d start = cameraCenter - axis * halfLength;
+			const Eigen::Vector3d end = cameraCenter + axis * halfLength;
+			sceneRadius = std::max(sceneRadius, (start - center).norm() + m_boundingCylinder.radius());
+			sceneRadius = std::max(sceneRadius, (end - center).norm() + m_boundingCylinder.radius());
+		}
+
 		sceneRadius = std::max(sceneRadius, 0.5);
 		const double cameraDistance = sceneRadius * 3.5 / m_zoom;
 		const double focalLength = std::min(width(), height()) * 0.9;
@@ -161,6 +200,11 @@ protected:
 			painter.drawEllipse(point, 6, 6);
 			painter.setPen(Qt::white);
 			painter.drawText(point + QPointF(9, -8), QString::fromStdString(calibration.name()));
+		}
+
+		if (drawCylinder)
+		{
+			drawBoundingCylinder(painter, project, cameraCenter, cylinderLength);
 		}
 
 		drawCameraList(painter);
@@ -301,6 +345,54 @@ private:
 			m_firstVisibleCamera + static_cast<std::size_t>(row) < m_calibrations.size() ? row : -1;
 	}
 
+	template <typename Project>
+	void drawBoundingCylinder(QPainter& painter, const Project& project,
+		const Eigen::Vector3d& cameraCenter, double cylinderLength)
+	{
+		const Eigen::Vector3d axis = m_boundingCylinder.axisDirection();
+		const Eigen::Vector3d helper = std::abs(axis.x()) < 0.9 ?
+			Eigen::Vector3d::UnitX() : Eigen::Vector3d::UnitY();
+		const Eigen::Vector3d radialU = axis.cross(helper).normalized();
+		const Eigen::Vector3d radialV = axis.cross(radialU).normalized();
+		const double radius = m_boundingCylinder.radius();
+		const double halfLength = cylinderLength * 0.5;
+		constexpr int segmentCount = 32;
+		constexpr int ringCount = 5;
+
+		const auto ringPoint = [&](double axialOffset, int segment)
+		{
+			const double angle = 2.0 * std::acos(-1.0) * segment / segmentCount;
+			return cameraCenter + axis * axialOffset +
+				radius * (std::cos(angle) * radialU + std::sin(angle) * radialV);
+		};
+
+		painter.setBrush(Qt::NoBrush);
+		painter.setPen(QPen(QColor(255, 210, 70), 1.6));
+		for (int ring = 0; ring < ringCount; ++ring)
+		{
+			const double axialOffset = -halfLength + cylinderLength * ring / (ringCount - 1);
+			for (int segment = 0; segment < segmentCount; ++segment)
+			{
+				painter.drawLine(project(ringPoint(axialOffset, segment)),
+					project(ringPoint(axialOffset, segment + 1)));
+			}
+		}
+		for (int segment = 0; segment < segmentCount; segment += 2)
+		{
+			painter.drawLine(project(ringPoint(-halfLength, segment)),
+				project(ringPoint(halfLength, segment)));
+		}
+
+		painter.setPen(QPen(QColor(255, 235, 150), 2.0));
+		painter.drawLine(project(cameraCenter - axis * halfLength),
+			project(cameraCenter + axis * halfLength));
+		const QPointF centerPoint = project(cameraCenter);
+		painter.setBrush(QColor(255, 235, 150));
+		painter.drawEllipse(centerPoint, 4, 4);
+		painter.setPen(Qt::white);
+		painter.drawText(centerPoint + QPointF(8, -8), tr("Cylinder"));
+	}
+
 	void drawCameraList(QPainter& painter)
 	{
 		m_hotZone.updateInternalVariables();
@@ -376,6 +468,7 @@ private:
 	}
 
 	std::vector<geometry::CameraCalibration> m_calibrations;
+	geometry::BoundingCylinder m_boundingCylinder;
 	std::vector<bool> m_cameraVisible;
 	std::size_t m_firstVisibleCamera = 0;
 	CameraListHotZone m_hotZone{ this };
@@ -387,7 +480,8 @@ private:
 };
 
 View3DPoseDialog::View3DPoseDialog(
-	const std::vector<geometry::CameraCalibration>& cameraCalibrations, QWidget* parent)
+	const std::vector<geometry::CameraCalibration>& cameraCalibrations,
+	const geometry::BoundingCylinder& boundingCylinder, QWidget* parent)
 	: QDialog(parent)
 	, ui(std::make_unique<Ui::View3DPoseDialog>())
 {
@@ -402,6 +496,7 @@ View3DPoseDialog::View3DPoseDialog(
 	openGLContainer->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
 	ui->poseContainerLayout->addWidget(openGLContainer);
 	m_poseView->setCalibrations(cameraCalibrations);
+	m_poseView->setBoundingCylinder(boundingCylinder);
 }
 
 View3DPoseDialog::~View3DPoseDialog() = default;

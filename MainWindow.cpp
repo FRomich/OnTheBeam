@@ -140,6 +140,7 @@ void MainWindow::initialization()
 {
 	const settings::Settings settings;
 	m_cameraCalibrations = settings.loadCameraCalibrations();
+	m_boundingCylinder = settings.loadBoundingCylinder();
 	m_cameraManager->loadAndShowCameras();
 }
 
@@ -224,7 +225,7 @@ void MainWindow::openCameraView3DPoseDialog()
 		return;
 	}
 
-	View3DPoseDialog dialog(m_cameraCalibrations, this);
+	View3DPoseDialog dialog(m_cameraCalibrations, m_boundingCylinder, this);
 
 	dialog.setWindowFlags(
 		Qt::Dialog |
@@ -241,7 +242,7 @@ void MainWindow::openCameraView3DPoseDialog()
 void MainWindow::openTestCameraCalibrationDialog()
 {
 	LOG_MESSAGE(tr("Opened test camera calibration"), LOG_STANDARD);
-	TestCameraCalibrationDialog dialog(m_cameraCalibrations, this);
+	TestCameraCalibrationDialog dialog(m_cameraCalibrations, m_boundingCylinder, this);
 	dialog.setWindowFlags(
 		Qt::Dialog |
 		Qt::WindowSystemMenuHint |

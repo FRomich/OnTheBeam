@@ -635,6 +635,101 @@
      </item>
     </layout>
    </item>
+   <item row="6" column="1" colspan="2">
+    <widget class="QGroupBox" name="boundingCylinderGroupBox">
+     <property name="title">
+      <string>Bounding cylinder</string>
+     </property>
+     <layout class="QGridLayout" name="boundingCylinderGridLayout">
+      <item row="0" column="0">
+       <widget class="QLabel" name="boundingCylinderAxisPointLabel">
+        <property name="text">
+         <string>Axis point (mm)</string>
+        </property>
+       </widget>
+      </item>
+      <item row="0" column="1">
+       <widget class="QLineEdit" name="boundingCylinderAxisPointXLineEdit">
+        <property name="readOnly">
+         <bool>true</bool>
+        </property>
+       </widget>
+      </item>
+      <item row="0" column="2">
+       <widget class="QLineEdit" name="boundingCylinderAxisPointYLineEdit">
+        <property name="readOnly">
+         <bool>true</bool>
+        </property>
+       </widget>
+      </item>
+      <item row="0" column="3">
+       <widget class="QLineEdit" name="boundingCylinderAxisPointZLineEdit">
+        <property name="readOnly">
+         <bool>true</bool>
+        </property>
+       </widget>
+      </item>
+      <item row="1" column="0">
+       <widget class="QLabel" name="boundingCylinderAxisDirectionLabel">
+        <property name="text">
+         <string>Axis direction</string>
+        </property>
+       </widget>
+      </item>
+      <item row="1" column="1">
+       <widget class="QLineEdit" name="boundingCylinderAxisDirectionXLineEdit">
+        <property name="readOnly">
+         <bool>true</bool>
+        </property>
+       </widget>
+      </item>
+      <item row="1" column="2">
+       <widget class="QLineEdit" name="boundingCylinderAxisDirectionYLineEdit">
+        <property name="readOnly">
+         <bool>true</bool>
+        </property>
+       </widget>
+      </item>
+      <item row="1" column="3">
+       <widget class="QLineEdit" name="boundingCylinderAxisDirectionZLineEdit">
+        <property name="readOnly">
+         <bool>true</bool>
+        </property>
+       </widget>
+      </item>
+      <item row="2" column="0">
+       <widget class="QLabel" name="boundingCylinderRadiusLabel">
+        <property name="text">
+         <string>Radius (mm)</string>
+        </property>
+       </widget>
+      </item>
+      <item row="2" column="1">
+       <widget class="QDoubleSpinBox" name="boundingCylinderRadiusSpinBox">
+        <property name="decimals">
+         <number>3</number>
+        </property>
+        <property name="minimum">
+         <double>0.000000000000000</double>
+        </property>
+        <property name="maximum">
+         <double>100000.000000000000000</double>
+        </property>
+        <property name="singleStep">
+         <double>1.000000000000000</double>
+        </property>
+       </widget>
+      </item>
+      <item row="2" column="3">
+       <widget class="QPushButton" name="saveBoundingCylinderButton">
+        <property name="text">
+         <string>Save</string>
+        </property>
+       </widget>
+      </item>
+     </layout>
+    </widget>
+   </item>
    <item row="0" column="1" colspan="2">
     <layout class="QHBoxLayout" name="cameraHeadersLayout">
      <item>

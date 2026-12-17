@@ -1,5 +1,6 @@
 #pragma once
 
+#include "BoundingCylinder.h"
 #include "CameraCalibration.h"
 #include "CameraIntrinsics.h"
 #include "CameraPose.h"

@@ -253,3 +253,55 @@ void settings::Settings::saveCameraCalibrations(
 		throw settingsError("write", settings.status());
 	}
 }
+
+geometry::BoundingCylinder settings::Settings::loadBoundingCylinder() const
+{
+	QSettings settings;
+	if (!settings.contains("boundingCylinder/radius"))
+	{
+		return {};
+	}
+
+	try
+	{
+		return geometry::BoundingCylinder(
+			geometry::Point3D(
+				readDouble(settings, "boundingCylinder/axisPoint/x"),
+				readDouble(settings, "boundingCylinder/axisPoint/y"),
+				readDouble(settings, "boundingCylinder/axisPoint/z")),
+			geometry::BoundingCylinder::Vector(
+				readDouble(settings, "boundingCylinder/axisDirection/x"),
+				readDouble(settings, "boundingCylinder/axisDirection/y"),
+				readDouble(settings, "boundingCylinder/axisDirection/z")),
+			readDouble(settings, "boundingCylinder/radius"));
+	}
+	catch (const std::exception& exception)
+	{
+		throw std::runtime_error(std::string("Failed to read bounding cylinder from QSettings: ") +
+			exception.what());
+	}
+}
+
+void settings::Settings::saveBoundingCylinder(const geometry::BoundingCylinder& cylinder) const
+{
+	if (!cylinder.isValid())
+	{
+		throw std::invalid_argument("Bounding cylinder must be valid before it can be saved.");
+	}
+
+	QSettings settings;
+	settings.setValue("boundingCylinder/axisPoint/x", cylinder.axisPoint().x());
+	settings.setValue("boundingCylinder/axisPoint/y", cylinder.axisPoint().y());
+	settings.setValue("boundingCylinder/axisPoint/z", cylinder.axisPoint().z());
+	settings.setValue("boundingCylinder/axisDirection/x", cylinder.axisDirection().x());
+	settings.setValue("boundingCylinder/axisDirection/y", cylinder.axisDirection().y());
+	settings.setValue("boundingCylinder/axisDirection/z", cylinder.axisDirection().z());
+	settings.setValue("boundingCylinder/radius", cylinder.radius());
+	settings.sync();
+
+	if (settings.status() != QSettings::NoError)
+	{
+		throw std::runtime_error(std::string("Failed to write bounding cylinder to QSettings. Status: ") +
+			std::to_string(static_cast<int>(settings.status())));
+	}
+}

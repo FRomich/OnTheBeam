@@ -92,6 +92,7 @@ target_sources(${PROJECT_NAME}
         CameraPose.h
         CameraResolution.h
         Point2D.h
+        BoundingCylinder.h
         Point3D.h
         Plane3D.h
         Ray3D.h

@@ -4,6 +4,7 @@
 #include "CameraSelectionDialog.h"
 #include "MessageLog.h"
 #include "Point3D.h"
+#include "Settings.h"
 #include "StereoTriangulator.h"
 #include "ui_TestCameraCalibrationDialog.h"
 
@@ -17,10 +18,12 @@
 #include <string>
 
 TestCameraCalibrationDialog::TestCameraCalibrationDialog(
-	std::vector<geometry::CameraCalibration>& cameraCalibrations, QWidget* parent)
+	std::vector<geometry::CameraCalibration>& cameraCalibrations,
+	geometry::BoundingCylinder& boundingCylinder, QWidget* parent)
 	: QDialog(parent)
 	, ui(std::make_unique<Ui::TestCameraCalibrationDialog>())
 	, m_cameraCalibrations(cameraCalibrations)
+	, m_boundingCylinder(boundingCylinder)
 {
 	ui->setupUi(this);
 
@@ -41,6 +44,8 @@ TestCameraCalibrationDialog::TestCameraCalibrationDialog(
 		this, &TestCameraCalibrationDialog::loadImageBaseCamera);
 	connect(ui->browseEstimateImageButton, &QPushButton::clicked,
 		this, &TestCameraCalibrationDialog::loadImageEstimateCamera);
+	connect(ui->saveBoundingCylinderButton, &QPushButton::clicked,
+		this, &TestCameraCalibrationDialog::saveBoundingCylinder);
 
 	prepareCoordinateSpinBox(ui->basePurpleXDoubleSpinBox);
 	prepareCoordinateSpinBox(ui->basePurpleYDoubleSpinBox);
@@ -50,6 +55,17 @@ TestCameraCalibrationDialog::TestCameraCalibrationDialog(
 	prepareCoordinateSpinBox(ui->baseGreenZDoubleSpinBox);
 
 	clearCoordinates();
+	if (m_boundingCylinder.isValid())
+	{
+		m_axisPoint = m_boundingCylinder.axisPoint();
+		m_axisDirection = m_boundingCylinder.axisDirection();
+		ui->boundingCylinderRadiusSpinBox->setValue(m_boundingCylinder.radius());
+		updateBoundingCylinderAxis();
+	}
+	else
+	{
+		clearBoundingCylinderAxis();
+	}
 	adjustSize();
 }
 
@@ -191,6 +207,14 @@ void TestCameraCalibrationDialog::updateCoordinates()
 		ui->distanceYLineEdit->setText(QString::number(delta.y(), 'f', 3));
 		ui->distanceZLineEdit->setText(QString::number(delta.z(), 'f', 3));
 		ui->distanceLineEdit->setText(QString::number(purplePoint.distanceTo(greenPoint), 'f', 3));
+		const geometry::BoundingCylinder::Vector axisDirection = greenPoint.eigen() - purplePoint.eigen();
+		if (axisDirection.norm() <= 0.0)
+		{
+			throw std::runtime_error("Purple and green 3D points must define a non-zero cylinder axis.");
+		}
+		m_axisPoint = purplePoint;
+		m_axisDirection = axisDirection.normalized();
+		updateBoundingCylinderAxis();
 		m_lastCalculationError.clear();
 	}
 	catch (const std::exception& exception)
@@ -221,6 +245,73 @@ void TestCameraCalibrationDialog::clearCoordinates()
 	ui->distanceYLineEdit->clear();
 	ui->distanceZLineEdit->clear();
 	ui->distanceLineEdit->clear();
+	if (m_boundingCylinder.isValid())
+	{
+		m_axisPoint = m_boundingCylinder.axisPoint();
+		m_axisDirection = m_boundingCylinder.axisDirection();
+		updateBoundingCylinderAxis();
+		return;
+	}
+	clearBoundingCylinderAxis();
+}
+
+void TestCameraCalibrationDialog::updateBoundingCylinderAxis()
+{
+	if (!m_axisPoint || !m_axisDirection)
+	{
+		clearBoundingCylinderAxis();
+		return;
+	}
+
+	ui->boundingCylinderAxisPointXLineEdit->setText(QString::number(m_axisPoint->x(), 'f', 3));
+	ui->boundingCylinderAxisPointYLineEdit->setText(QString::number(m_axisPoint->y(), 'f', 3));
+	ui->boundingCylinderAxisPointZLineEdit->setText(QString::number(m_axisPoint->z(), 'f', 3));
+	ui->boundingCylinderAxisDirectionXLineEdit->setText(QString::number(m_axisDirection->x(), 'f', 6));
+	ui->boundingCylinderAxisDirectionYLineEdit->setText(QString::number(m_axisDirection->y(), 'f', 6));
+	ui->boundingCylinderAxisDirectionZLineEdit->setText(QString::number(m_axisDirection->z(), 'f', 6));
+}
+
+void TestCameraCalibrationDialog::clearBoundingCylinderAxis()
+{
+	m_axisPoint.reset();
+	m_axisDirection.reset();
+	ui->boundingCylinderAxisPointXLineEdit->clear();
+	ui->boundingCylinderAxisPointYLineEdit->clear();
+	ui->boundingCylinderAxisPointZLineEdit->clear();
+	ui->boundingCylinderAxisDirectionXLineEdit->clear();
+	ui->boundingCylinderAxisDirectionYLineEdit->clear();
+	ui->boundingCylinderAxisDirectionZLineEdit->clear();
+}
+
+void TestCameraCalibrationDialog::saveBoundingCylinder()
+{
+	if (!m_axisPoint || !m_axisDirection)
+	{
+		QMessageBox::warning(this, tr("Bounding cylinder"),
+			tr("Set the purple and green 3D points before saving the cylinder axis."));
+		return;
+	}
+
+	const double radius = ui->boundingCylinderRadiusSpinBox->value();
+	if (radius <= 0.0)
+	{
+		QMessageBox::warning(this, tr("Bounding cylinder"),
+			tr("Enter a positive cylinder radius in millimetres."));
+		return;
+	}
+
+	try
+	{
+		const geometry::BoundingCylinder cylinder(*m_axisPoint, *m_axisDirection, radius);
+		const settings::Settings settings;
+		settings.saveBoundingCylinder(cylinder);
+		m_boundingCylinder = cylinder;
+		LOG_MESSAGE(tr("Saved bounding cylinder, radius %1 mm").arg(radius, 0, 'f', 3), LOG_STANDARD);
+	}
+	catch (const std::exception& exception)
+	{
+		QMessageBox::critical(this, tr("Settings error"), QString::fromUtf8(exception.what()));
+	}
 }
 
 void TestCameraCalibrationDialog::setPointCoordinates(QDoubleSpinBox* xSpinBox, QDoubleSpinBox* ySpinBox,

@@ -1,5 +1,6 @@
 #pragma once
 
+#include "BoundingCylinder.h"
 #include "CameraCalibration.h"
 
 #include <QMainWindow>
@@ -44,6 +45,7 @@ private:
 
 	std::unique_ptr<Ui::MainWindow> ui;
 	std::vector<geometry::CameraCalibration> m_cameraCalibrations;
+	geometry::BoundingCylinder m_boundingCylinder;
 	std::unique_ptr<CameraManager> m_cameraManager;
 	MessageLog* m_messageLog = nullptr;
 };
