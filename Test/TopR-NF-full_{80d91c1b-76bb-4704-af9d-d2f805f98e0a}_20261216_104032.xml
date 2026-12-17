@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CameraCalibration version="1" id="{80d91c1b-76bb-4704-af9d-d2f805f98e0a}">
+    <Name>TopR-NF-full</Name>
+    <DateTime>2026-12-16T07:40:32Z</DateTime>
+    <Camera>
+        <InternalParameters AU="1057.91976542" AV="1057.76122601" U0="962.80460147" V0="588.56222837"/>
+        <Distortion K1="-0.10624128" K2="0.04997946" K3="0" P1="-0.00009113" P2="0.00037939"/>
+    </Camera>
+    <Resolution widthMax="1920" heightMax="1200" width="1920" height="1200" offsetX="0" offsetY="0"/>
+    <Pose convention="cameraToWorld">
+        <Row values="0.9593822522415475 -0.0040698397441346623 0.28208000724687826 -557.86016451640762"/>
+        <Row values="0.005160332770348719 0.99998180841956952 -0.0031231067271155211 -5.9922987920082562"/>
+        <Row values="-0.28206216522185362 0.0044518798711067897 0.9593858012895411 67.418255794766196"/>
+        <Row values="0 0 0 1"/>
+    </Pose>
+    <Points>
+        <Point name="red" x="870.70000000000005" y="1082.5999999999999"/>
+        <Point name="green" x="1140.9000000000001" y="521.39999999999998"/>
+        <Point name="blue" x="1809.0999999999999" y="314.60000000000002"/>
+        <Point name="white" x="668.79999999999995" y="38.799999999999997"/>
+    </Points>
+    <Distances unit="mm">
+        <Distance pair="redGreen" value="918"/>
+        <Distance pair="redBlue" value="919"/>
+        <Distance pair="redWhite" value="920"/>
+        <Distance pair="greenBlue" value="923"/>
+        <Distance pair="greenWhite" value="920"/>
+        <Distance pair="blueWhite" value="919"/>
+    </Distances>
+</CameraCalibration>

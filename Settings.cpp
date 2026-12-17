@@ -108,6 +108,28 @@ std::vector<geometry::CameraCalibration> settings::Settings::loadCameraCalibrati
 				readInt(settings, "resolution/width"),
 				readInt(settings, "resolution/height"));
 
+			const bool hasPoints = settings.contains("points/redX");
+			const bool hasDistances = settings.contains("distances/redGreen");
+			geometry::CameraCalibration::TargetPoints targetPoints{};
+			geometry::CameraCalibration::TargetDistances targetDistances;
+			if (hasPoints)
+			{
+				targetPoints = {{
+					{readDouble(settings, "points/redX"), readDouble(settings, "points/redY")},
+					{readDouble(settings, "points/greenX"), readDouble(settings, "points/greenY")},
+					{readDouble(settings, "points/blueX"), readDouble(settings, "points/blueY")},
+					{readDouble(settings, "points/whiteX"), readDouble(settings, "points/whiteY")}}};
+			}
+			if (hasDistances)
+			{
+				targetDistances.redGreen = readDouble(settings, "distances/redGreen");
+				targetDistances.redBlue = readDouble(settings, "distances/redBlue");
+				targetDistances.redWhite = readDouble(settings, "distances/redWhite");
+				targetDistances.greenBlue = readDouble(settings, "distances/greenBlue");
+				targetDistances.greenWhite = readDouble(settings, "distances/greenWhite");
+				targetDistances.blueWhite = readDouble(settings, "distances/blueWhite");
+			}
+
 			const QByteArray utf8Name = name.toUtf8();
 			const QByteArray utf8Id = id.toUtf8();
 			calibrations.emplace_back(
@@ -123,6 +145,14 @@ std::vector<geometry::CameraCalibration> settings::Settings::loadCameraCalibrati
 			const QByteArray utf8CameraIp = cameraIpAddress.toUtf8();
 			calibrations.back().setCameraIpAddress(
 				std::string(utf8CameraIp.constData(), static_cast<std::size_t>(utf8CameraIp.size())));
+			if (hasPoints)
+			{
+				calibrations.back().setTargetPoints(targetPoints);
+			}
+			if (hasDistances)
+			{
+				calibrations.back().setTargetDistances(targetDistances);
+			}
 		}
 		catch (const std::exception& exception)
 		{
@@ -191,6 +221,29 @@ void settings::Settings::saveCameraCalibrations(
 		settings.setValue("resolution/offsetY", resolution.offsetY());
 		settings.setValue("resolution/width", resolution.width());
 		settings.setValue("resolution/height", resolution.height());
+
+		if (calibration.targetPoints())
+		{
+			const geometry::CameraCalibration::TargetPoints& points = *calibration.targetPoints();
+			settings.setValue("points/redX", points[0].x());
+			settings.setValue("points/redY", points[0].y());
+			settings.setValue("points/greenX", points[1].x());
+			settings.setValue("points/greenY", points[1].y());
+			settings.setValue("points/blueX", points[2].x());
+			settings.setValue("points/blueY", points[2].y());
+			settings.setValue("points/whiteX", points[3].x());
+			settings.setValue("points/whiteY", points[3].y());
+		}
+		if (calibration.targetDistances())
+		{
+			const geometry::CameraCalibration::TargetDistances& distances = *calibration.targetDistances();
+			settings.setValue("distances/redGreen", distances.redGreen);
+			settings.setValue("distances/redBlue", distances.redBlue);
+			settings.setValue("distances/redWhite", distances.redWhite);
+			settings.setValue("distances/greenBlue", distances.greenBlue);
+			settings.setValue("distances/greenWhite", distances.greenWhite);
+			settings.setValue("distances/blueWhite", distances.blueWhite);
+		}
 	}
 	settings.endArray();
 	settings.sync();

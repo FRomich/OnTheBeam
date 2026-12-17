@@ -4,7 +4,11 @@
 #include "CameraPose.h"
 #include "CameraResolution.h"
 
+#include <Eigen/Core>
+
+#include <array>
 #include <chrono>
+#include <optional>
 #include <stdexcept>
 #include <string>
 #include <utility>
@@ -16,6 +20,17 @@ namespace geometry
 	{
 	public:
 		using DateTime = std::chrono::sys_seconds;
+		using TargetPoints = std::array<Eigen::Vector2d, 4>;
+
+		struct TargetDistances
+		{
+			double redGreen = 0.0;
+			double redBlue = 0.0;
+			double redWhite = 0.0;
+			double greenBlue = 0.0;
+			double greenWhite = 0.0;
+			double blueWhite = 0.0;
+		};
 
 		CameraCalibration(std::string name, CameraIntrinsics intrinsics, CameraPose pose,
 			CameraResolution resolution, DateTime calibrationDateTime = currentDateTime(),
@@ -51,6 +66,8 @@ namespace geometry
 		const CameraIntrinsics& intrinsics() const noexcept { return m_intrinsics; }
 		const CameraPose& pose() const noexcept { return m_pose; }
 		const CameraResolution& resolution() const noexcept { return m_resolution; }
+		const std::optional<TargetPoints>& targetPoints() const noexcept { return m_targetPoints; }
+		const std::optional<TargetDistances>& targetDistances() const noexcept { return m_targetDistances; }
 		void saveXml(const QString& fileName) const;
 		static CameraCalibration loadXml(const QString& fileName);
 		static QString formatUtcDateTime(DateTime dateTime);
@@ -72,6 +89,8 @@ namespace geometry
 		void setIntrinsics(CameraIntrinsics intrinsics) { m_intrinsics = std::move(intrinsics); }
 		void setPose(CameraPose pose) { m_pose = std::move(pose); }
 		void setResolution(CameraResolution resolution) { m_resolution = std::move(resolution); }
+		void setTargetPoints(TargetPoints points);
+		void setTargetDistances(TargetDistances distances);
 		void generateId() { m_id = QUuid::createUuid().toString().toStdString(); }
 
 		bool hasSameId(const CameraCalibration& other) const noexcept
@@ -96,5 +115,7 @@ namespace geometry
 		CameraIntrinsics m_intrinsics;
 		CameraPose m_pose;
 		CameraResolution m_resolution;
+		std::optional<TargetPoints> m_targetPoints;
+		std::optional<TargetDistances> m_targetDistances;
 	};
 }

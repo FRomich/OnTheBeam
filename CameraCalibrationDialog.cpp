@@ -12,6 +12,7 @@
 #include <QLabel>
 #include <QMessageBox>
 #include <QPushButton>
+#include <QSpinBox>
 
 #include <array>
 #include <chrono>
@@ -118,6 +119,56 @@ std::array<QDoubleSpinBox*, 8> CameraCalibrationDialog::pointSpinBoxes(std::size
 		ui->whiteEstimateXSpinBox, ui->whiteEstimateYSpinBox}};
 }
 
+geometry::CameraCalibration::TargetPoints CameraCalibrationDialog::readTargetPoints(std::size_t cameraIndex) const
+{
+	const auto spinBoxes = pointSpinBoxes(cameraIndex);
+	geometry::CameraCalibration::TargetPoints points{};
+	for (std::size_t pointIndex = 0; pointIndex < points.size(); ++pointIndex)
+	{
+		points[pointIndex] = Eigen::Vector2d(
+			spinBoxes[pointIndex * 2]->value(),
+			spinBoxes[pointIndex * 2 + 1]->value());
+	}
+	return points;
+}
+
+geometry::CameraCalibration::TargetDistances CameraCalibrationDialog::readTargetDistances() const
+{
+	return {
+		static_cast<double>(ui->baseRedGreenDistanceSpinBox->value()),
+		static_cast<double>(ui->baseRedBlueDistanceSpinBox->value()),
+		static_cast<double>(ui->baseRedWhiteDistanceSpinBox->value()),
+		static_cast<double>(ui->baseGreenBlueDistanceSpinBox->value()),
+		static_cast<double>(ui->baseWhiteGreenDistanceSpinBox->value()),
+		static_cast<double>(ui->baseWhiteBlueDistanceSpinBox->value())};
+}
+
+void CameraCalibrationDialog::applyTargetPoints(std::size_t cameraIndex,
+	const geometry::CameraCalibration::TargetPoints& points)
+{
+	const auto spinBoxes = pointSpinBoxes(cameraIndex);
+	for (std::size_t pointIndex = 0; pointIndex < points.size(); ++pointIndex)
+	{
+		spinBoxes[pointIndex * 2]->setValue(points[pointIndex].x());
+		spinBoxes[pointIndex * 2 + 1]->setValue(points[pointIndex].y());
+	}
+	m_imageViews[cameraIndex]->updateMarkers();
+}
+
+void CameraCalibrationDialog::applyTargetDistances(const geometry::CameraCalibration::TargetDistances& distances)
+{
+	const auto setDistance = [](QSpinBox* spinBox, double distance)
+	{
+		spinBox->setValue(static_cast<int>(std::lround(distance)));
+	};
+	setDistance(ui->baseRedGreenDistanceSpinBox, distances.redGreen);
+	setDistance(ui->baseRedBlueDistanceSpinBox, distances.redBlue);
+	setDistance(ui->baseRedWhiteDistanceSpinBox, distances.redWhite);
+	setDistance(ui->baseGreenBlueDistanceSpinBox, distances.greenBlue);
+	setDistance(ui->baseWhiteGreenDistanceSpinBox, distances.greenWhite);
+	setDistance(ui->baseWhiteBlueDistanceSpinBox, distances.blueWhite);
+}
+
 std::array<QLabel*, 12> CameraCalibrationDialog::poseLabels(bool estimateCamera) const
 {
 	if (estimateCamera)
@@ -184,6 +235,15 @@ void CameraCalibrationDialog::loadBaseCameraCalibration()
 				QString::number(pose(row, column), 'f', 4));
 		}
 	}
+
+	if (calibration.targetPoints())
+	{
+		applyTargetPoints(0, *calibration.targetPoints());
+	}
+	if (calibration.targetDistances())
+	{
+		applyTargetDistances(*calibration.targetDistances());
+	}
 }
 
 void CameraCalibrationDialog::loadEstimateCameraCalibration()
@@ -237,6 +297,15 @@ void CameraCalibrationDialog::loadEstimateCameraCalibration()
 			labels[static_cast<std::size_t>(row * 4 + column)]->setText(
 				QString::number(pose(row, column), 'f', 4));
 		}
+	}
+
+	if (calibration.targetPoints())
+	{
+		applyTargetPoints(1, *calibration.targetPoints());
+	}
+	if (calibration.targetDistances())
+	{
+		applyTargetDistances(*calibration.targetDistances());
 	}
 }
 
@@ -316,6 +385,8 @@ void CameraCalibrationDialog::saveBaseCameraCalibration()
 
 		geometry::CameraCalibration calibration(
 			name.toStdString(), intrinsics, cameraPose, resolution, calibrationDateTime);
+		calibration.setTargetPoints(readTargetPoints(0));
+		calibration.setTargetDistances(readTargetDistances());
 		ui->baseUidLineEdit->setText(QString::fromStdString(calibration.id()));
 		m_baseCameraPose = calibration.pose();
 		m_cameraCalibrations.push_back(std::move(calibration));
@@ -397,6 +468,8 @@ void CameraCalibrationDialog::saveEstimateCameraCalibration()
 
 		geometry::CameraCalibration calibration(
 			name.toStdString(), intrinsics, cameraPose, resolution, calibrationDateTime);
+		calibration.setTargetPoints(readTargetPoints(1));
+		calibration.setTargetDistances(readTargetDistances());
 		ui->estimateUidLineEdit->setText(QString::fromStdString(calibration.id()));
 		m_estimateCameraPose = calibration.pose();
 		m_cameraCalibrations.push_back(std::move(calibration));

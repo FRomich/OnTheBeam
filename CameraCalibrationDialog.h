@@ -43,6 +43,10 @@ private slots:
 private:
 	std::array<QDoubleSpinBox*, 8> pointSpinBoxes(std::size_t cameraIndex) const;
 	std::array<QLabel*, 12> poseLabels(bool estimateCamera) const;
+	geometry::CameraCalibration::TargetPoints readTargetPoints(std::size_t cameraIndex) const;
+	geometry::CameraCalibration::TargetDistances readTargetDistances() const;
+	void applyTargetPoints(std::size_t cameraIndex, const geometry::CameraCalibration::TargetPoints& points);
+	void applyTargetDistances(const geometry::CameraCalibration::TargetDistances& distances);
 
 	std::unique_ptr<Ui::CameraCalibrationDialog> ui;
 	std::vector<geometry::CameraCalibration>& m_cameraCalibrations;

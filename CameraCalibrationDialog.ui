@@ -793,6 +793,9 @@
           <property name="maximum">
            <double>10000.000000000000000</double>
           </property>
+          <property name="singleStep">
+           <double>0.100000000000000</double>
+          </property>
           <property name="value">
            <double>475.199999999999989</double>
           </property>
@@ -808,6 +811,9 @@
           </property>
           <property name="maximum">
            <double>10000.000000000000000</double>
+          </property>
+          <property name="singleStep">
+           <double>0.100000000000000</double>
           </property>
           <property name="value">
            <double>1104.000000000000000</double>
@@ -825,6 +831,9 @@
           <property name="maximum">
            <double>10000.000000000000000</double>
           </property>
+          <property name="singleStep">
+           <double>0.100000000000000</double>
+          </property>
           <property name="value">
            <double>581.799999999999955</double>
           </property>
@@ -840,6 +849,9 @@
           </property>
           <property name="maximum">
            <double>10000.000000000000000</double>
+          </property>
+          <property name="singleStep">
+           <double>0.100000000000000</double>
           </property>
           <property name="value">
            <double>501.399999999999977</double>
@@ -857,6 +869,9 @@
           <property name="maximum">
            <double>10000.000000000000000</double>
           </property>
+          <property name="singleStep">
+           <double>0.100000000000000</double>
+          </property>
           <property name="value">
            <double>145.000000000000000</double>
           </property>
@@ -872,6 +887,9 @@
           </property>
           <property name="maximum">
            <double>10000.000000000000000</double>
+          </property>
+          <property name="singleStep">
+           <double>0.100000000000000</double>
           </property>
           <property name="value">
            <double>1053.400000000000091</double>
@@ -935,6 +953,9 @@
           <property name="maximum">
            <double>10000.000000000000000</double>
           </property>
+          <property name="singleStep">
+           <double>0.100000000000000</double>
+          </property>
           <property name="value">
            <double>1255.599999999999909</double>
           </property>
@@ -992,6 +1013,9 @@
           </property>
           <property name="maximum">
            <double>10000.000000000000000</double>
+          </property>
+          <property name="singleStep">
+           <double>0.100000000000000</double>
           </property>
           <property name="value">
            <double>356.800000000000011</double>
@@ -1186,6 +1210,9 @@
           <property name="maximum">
            <double>10000.000000000000000</double>
           </property>
+          <property name="singleStep">
+           <double>0.100000000000000</double>
+          </property>
           <property name="value">
            <double>395.899999999999977</double>
           </property>
@@ -1201,6 +1228,9 @@
           </property>
           <property name="maximum">
            <double>10000.000000000000000</double>
+          </property>
+          <property name="singleStep">
+           <double>0.100000000000000</double>
           </property>
           <property name="value">
            <double>1808.200000000000045</double>
@@ -1233,6 +1263,9 @@
           </property>
           <property name="maximum">
            <double>10000.000000000000000</double>
+          </property>
+          <property name="singleStep">
+           <double>0.100000000000000</double>
           </property>
           <property name="value">
            <double>81.700000000000003</double>
@@ -1275,6 +1308,9 @@
           </property>
           <property name="maximum">
            <double>10000.000000000000000</double>
+          </property>
+          <property name="singleStep">
+           <double>0.100000000000000</double>
           </property>
           <property name="value">
            <double>705.700000000000045</double>
@@ -1338,6 +1374,9 @@
           <property name="maximum">
            <double>10000.000000000000000</double>
           </property>
+          <property name="singleStep">
+           <double>0.100000000000000</double>
+          </property>
           <property name="value">
            <double>1186.599999999999909</double>
           </property>
@@ -1354,6 +1393,9 @@
           <property name="maximum">
            <double>10000.000000000000000</double>
           </property>
+          <property name="singleStep">
+           <double>0.100000000000000</double>
+          </property>
           <property name="value">
            <double>567.500000000000000</double>
           </property>
@@ -1369,6 +1411,9 @@
           </property>
           <property name="maximum">
            <double>10000.000000000000000</double>
+          </property>
+          <property name="singleStep">
+           <double>0.100000000000000</double>
           </property>
           <property name="value">
            <double>1087.900000000000091</double>
@@ -1401,6 +1446,9 @@
           </property>
           <property name="maximum">
            <double>10000.000000000000000</double>
+          </property>
+          <property name="singleStep">
+           <double>0.100000000000000</double>
           </property>
           <property name="value">
            <double>799.299999999999955</double>

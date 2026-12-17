@@ -10,6 +10,7 @@
 #include <QXmlStreamReader>
 #include <QXmlStreamWriter>
 
+#include <array>
 #include <chrono>
 #include <cmath>
 #include <cstdint>
@@ -63,6 +64,218 @@ namespace
 				.arg(reader.name()).toStdString());
 		}
 	}
+
+	double readFiniteAttribute(const QXmlStreamReader& reader, const QString& name)
+	{
+		const auto attribute = reader.attributes().value(name);
+		bool ok = false;
+		const double value = attribute.toDouble(&ok);
+		if (attribute.isNull() || !ok || !std::isfinite(value))
+		{
+			throw std::runtime_error(QStringLiteral("Element <%1> requires a finite '%2' attribute.")
+				.arg(reader.name(), name).toStdString());
+		}
+		return value;
+	}
+
+	void validateTargetPoints(const geometry::CameraCalibration::TargetPoints& points)
+	{
+		for (const Eigen::Vector2d& point : points)
+		{
+			if (!point.allFinite())
+			{
+				throw std::invalid_argument("Target points must have finite coordinates.");
+			}
+		}
+	}
+
+	void validateTargetDistances(const geometry::CameraCalibration::TargetDistances& distances)
+	{
+		const std::array<double, 6> values{
+			distances.redGreen, distances.redBlue, distances.redWhite,
+			distances.greenBlue, distances.greenWhite, distances.blueWhite};
+		for (double distance : values)
+		{
+			if (!std::isfinite(distance) || distance <= 0.0)
+			{
+				throw std::invalid_argument("Target distances must be finite and greater than zero.");
+			}
+		}
+	}
+
+	std::optional<std::size_t> targetPointIndex(const QString& name)
+	{
+		if (name == QStringLiteral("red"))
+		{
+			return 0;
+		}
+		if (name == QStringLiteral("green"))
+		{
+			return 1;
+		}
+		if (name == QStringLiteral("blue"))
+		{
+			return 2;
+		}
+		if (name == QStringLiteral("white"))
+		{
+			return 3;
+		}
+		return std::nullopt;
+	}
+
+	void writeTargetPoints(QXmlStreamWriter& writer, const geometry::CameraCalibration::TargetPoints& points)
+	{
+		static const std::array<QString, 4> names{
+			QStringLiteral("red"), QStringLiteral("green"), QStringLiteral("blue"), QStringLiteral("white")};
+		writer.writeStartElement(QStringLiteral("Points"));
+		for (std::size_t index = 0; index < points.size(); ++index)
+		{
+			writer.writeEmptyElement(QStringLiteral("Point"));
+			writer.writeAttribute(QStringLiteral("name"), names[index]);
+			writer.writeAttribute(QStringLiteral("x"),
+				QString::number(points[index].x(), 'g', std::numeric_limits<double>::max_digits10));
+			writer.writeAttribute(QStringLiteral("y"),
+				QString::number(points[index].y(), 'g', std::numeric_limits<double>::max_digits10));
+		}
+		writer.writeEndElement();
+	}
+
+	void writeTargetDistances(QXmlStreamWriter& writer, const geometry::CameraCalibration::TargetDistances& distances)
+	{
+		const std::array<std::pair<QString, double>, 6> values{{
+			{QStringLiteral("redGreen"), distances.redGreen},
+			{QStringLiteral("redBlue"), distances.redBlue},
+			{QStringLiteral("redWhite"), distances.redWhite},
+			{QStringLiteral("greenBlue"), distances.greenBlue},
+			{QStringLiteral("greenWhite"), distances.greenWhite},
+			{QStringLiteral("blueWhite"), distances.blueWhite}}};
+		writer.writeStartElement(QStringLiteral("Distances"));
+		writer.writeAttribute(QStringLiteral("unit"), QStringLiteral("mm"));
+		for (const auto& distance : values)
+		{
+			writer.writeEmptyElement(QStringLiteral("Distance"));
+			writer.writeAttribute(QStringLiteral("pair"), distance.first);
+			writer.writeAttribute(QStringLiteral("value"),
+				QString::number(distance.second, 'g', std::numeric_limits<double>::max_digits10));
+		}
+		writer.writeEndElement();
+	}
+
+	geometry::CameraCalibration::TargetPoints readTargetPoints(QXmlStreamReader& reader)
+	{
+		geometry::CameraCalibration::TargetPoints points{};
+		std::array<bool, 4> seen{};
+		while (reader.readNextStartElement())
+		{
+			if (reader.name() != QStringLiteral("Point"))
+			{
+				throw std::runtime_error("<Points> must contain only <Point> elements.");
+			}
+			const QString name = reader.attributes().value(QStringLiteral("name")).toString();
+			const std::optional<std::size_t> index = targetPointIndex(name);
+			if (!index)
+			{
+				throw std::runtime_error("<Point> name must be red, green, blue or white.");
+			}
+			if (seen[*index])
+			{
+				throw std::runtime_error("Duplicate <Point> name.");
+			}
+			points[*index] = Eigen::Vector2d(
+				readFiniteAttribute(reader, QStringLiteral("x")),
+				readFiniteAttribute(reader, QStringLiteral("y")));
+			seen[*index] = true;
+			requireEmptyElement(reader);
+		}
+		if (reader.hasError())
+		{
+			throw std::runtime_error(reader.errorString().toStdString());
+		}
+		for (bool pointSeen : seen)
+		{
+			if (!pointSeen)
+			{
+				throw std::runtime_error("<Points> must contain red, green, blue and white.");
+			}
+		}
+		validateTargetPoints(points);
+		return points;
+	}
+
+	geometry::CameraCalibration::TargetDistances readTargetDistances(QXmlStreamReader& reader)
+	{
+		if (reader.attributes().value(QStringLiteral("unit")) != QStringLiteral("mm"))
+		{
+			throw std::runtime_error("<Distances> must use millimetres.");
+		}
+
+		geometry::CameraCalibration::TargetDistances distances;
+		std::array<bool, 6> seen{};
+		while (reader.readNextStartElement())
+		{
+			if (reader.name() != QStringLiteral("Distance"))
+			{
+				throw std::runtime_error("<Distances> must contain only <Distance> elements.");
+			}
+			const QString pair = reader.attributes().value(QStringLiteral("pair")).toString();
+			const double value = readFiniteAttribute(reader, QStringLiteral("value"));
+			std::size_t index = 6;
+			if (pair == QStringLiteral("redGreen"))
+			{
+				index = 0;
+				distances.redGreen = value;
+			}
+			else if (pair == QStringLiteral("redBlue"))
+			{
+				index = 1;
+				distances.redBlue = value;
+			}
+			else if (pair == QStringLiteral("redWhite"))
+			{
+				index = 2;
+				distances.redWhite = value;
+			}
+			else if (pair == QStringLiteral("greenBlue"))
+			{
+				index = 3;
+				distances.greenBlue = value;
+			}
+			else if (pair == QStringLiteral("greenWhite"))
+			{
+				index = 4;
+				distances.greenWhite = value;
+			}
+			else if (pair == QStringLiteral("blueWhite"))
+			{
+				index = 5;
+				distances.blueWhite = value;
+			}
+			else
+			{
+				throw std::runtime_error("<Distance> pair is unknown.");
+			}
+			if (seen[index])
+			{
+				throw std::runtime_error("Duplicate <Distance> pair.");
+			}
+			seen[index] = true;
+			requireEmptyElement(reader);
+		}
+		if (reader.hasError())
+		{
+			throw std::runtime_error(reader.errorString().toStdString());
+		}
+		for (bool distanceSeen : seen)
+		{
+			if (!distanceSeen)
+			{
+				throw std::runtime_error("<Distances> must contain all six target distances.");
+			}
+		}
+		validateTargetDistances(distances);
+		return distances;
+	}
 }
 
 namespace geometry
@@ -111,6 +324,18 @@ namespace geometry
 		}
 
 		throw std::runtime_error("Missing or invalid calibration date/time.");
+	}
+
+	void CameraCalibration::setTargetPoints(TargetPoints points)
+	{
+		validateTargetPoints(points);
+		m_targetPoints = std::move(points);
+	}
+
+	void CameraCalibration::setTargetDistances(TargetDistances distances)
+	{
+		validateTargetDistances(distances);
+		m_targetDistances = distances;
 	}
 
 	void CameraCalibration::saveXml(const QString& fileName) const
@@ -174,6 +399,14 @@ namespace geometry
 			writer.writeAttribute(QStringLiteral("values"), values.join(QLatin1Char(' ')));
 		}
 		writer.writeEndElement();
+		if (targetPoints())
+		{
+			writeTargetPoints(writer, *targetPoints());
+		}
+		if (targetDistances())
+		{
+			writeTargetDistances(writer, *targetDistances());
+		}
 		writer.writeEndElement();
 		writer.writeEndDocument();
 
@@ -233,6 +466,8 @@ namespace geometry
 			std::optional<CameraIntrinsics> cameraIntrinsics;
 			std::optional<CameraResolution> cameraResolution;
 			std::optional<CameraPose> cameraPose;
+			std::optional<TargetPoints> targetPoints;
+			std::optional<TargetDistances> targetDistances;
 
 			while (reader.readNextStartElement())
 			{
@@ -352,6 +587,22 @@ namespace geometry
 					}
 					cameraPose.emplace(transform);
 				}
+				else if (elementName == u"Points")
+				{
+					if (targetPoints)
+					{
+						throw std::runtime_error("Duplicate <Points> element.");
+					}
+					targetPoints = readTargetPoints(reader);
+				}
+				else if (elementName == u"Distances")
+				{
+					if (targetDistances)
+					{
+						throw std::runtime_error("Duplicate <Distances> element.");
+					}
+					targetDistances = readTargetDistances(reader);
+				}
 				else
 				{
 					throw std::runtime_error(QStringLiteral("Unexpected element <%1>.")
@@ -387,6 +638,14 @@ namespace geometry
 			calibration.setCameraId(cameraId);
 			calibration.setCameraUserDefinedName(cameraUserDefinedName);
 			calibration.setCameraIpAddress(cameraIpAddress);
+			if (targetPoints)
+			{
+				calibration.setTargetPoints(*targetPoints);
+			}
+			if (targetDistances)
+			{
+				calibration.setTargetDistances(*targetDistances);
+			}
 			return calibration;
 		}
 		catch (const std::exception& exception)
