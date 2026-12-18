@@ -1,0 +1,32 @@
+
+<svg xmlns="http://www.w3.org/2000/svg"
+     width="24" height="24"
+     viewBox="0 0 24 24"
+     fill="none"
+     stroke="currentColor"
+     stroke-width="1.5"
+     stroke-linecap="round"
+     stroke-linejoin="round">
+
+    <!-- Cylinder sides -->
+    <path d="M5 6 V18"/>
+    <path d="M19 6 V18"/>
+
+    <!-- Top ellipse -->
+    <path d="M5 6 C5 3.8 19 3.8 19 6
+             C19 8.2 5 8.2 5 6 Z"/>
+
+    <!-- Bottom ellipse -->
+    <path d="M5 18 C5 20.2 19 20.2 19 18"/>
+
+    <!-- Hidden bottom edge -->
+    <path d="M5 18 C5 15.8 19 15.8 19 18"
+          stroke-dasharray="2 2"/>
+
+    <!-- Calibration crosshair -->
+    <path d="M12 9 V15"/>
+    <path d="M9 12 H15"/>
+
+    <!-- Calibration center -->
+    <circle cx="12" cy="12" r="1.5"/>
+</svg>

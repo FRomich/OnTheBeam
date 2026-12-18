@@ -97,34 +97,14 @@ protected:
 			sceneRadius = std::max(sceneRadius,
 				(calibration->pose().cameraToWorld().translation() - center).norm());
 		}
-		Eigen::Vector3d cameraCenter = Eigen::Vector3d::Zero();
-		double cylinderLength = 0.0;
-		for (const geometry::CameraCalibration& calibration : m_calibrations)
-		{
-			cameraCenter += calibration.pose().cameraToWorld().translation();
-		}
-		if (!m_calibrations.empty())
-		{
-			cameraCenter /= static_cast<double>(m_calibrations.size());
-		}
-		for (std::size_t first = 0; first < m_calibrations.size(); ++first)
-		{
-			const Eigen::Vector3d firstPosition =
-				m_calibrations[first].pose().cameraToWorld().translation();
-			for (std::size_t second = first + 1; second < m_calibrations.size(); ++second)
-			{
-				cylinderLength = std::max(cylinderLength,
-					(firstPosition - m_calibrations[second].pose().cameraToWorld().translation()).norm());
-			}
-		}
-
-		const bool drawCylinder = m_boundingCylinder.isValid() && cylinderLength > 0.0;
+		const bool drawCylinder = m_boundingCylinder.isValid();
 		if (drawCylinder)
 		{
 			const Eigen::Vector3d axis = m_boundingCylinder.axisDirection();
-			const double halfLength = cylinderLength * 0.5;
-			const Eigen::Vector3d start = cameraCenter - axis * halfLength;
-			const Eigen::Vector3d end = cameraCenter + axis * halfLength;
+			const Eigen::Vector3d axisOrigin = m_boundingCylinder.axisPoint().eigen();
+			const double halfLength = m_boundingCylinder.length() * 0.5;
+			const Eigen::Vector3d start = axisOrigin - axis * halfLength;
+			const Eigen::Vector3d end = axisOrigin + axis * halfLength;
 			sceneRadius = std::max(sceneRadius, (start - center).norm() + m_boundingCylinder.radius());
 			sceneRadius = std::max(sceneRadius, (end - center).norm() + m_boundingCylinder.radius());
 		}
@@ -204,7 +184,7 @@ protected:
 
 		if (drawCylinder)
 		{
-			drawBoundingCylinder(painter, project, cameraCenter, cylinderLength);
+			drawBoundingCylinder(painter, project);
 		}
 
 		drawCameraList(painter);
@@ -346,15 +326,16 @@ private:
 	}
 
 	template <typename Project>
-	void drawBoundingCylinder(QPainter& painter, const Project& project,
-		const Eigen::Vector3d& cameraCenter, double cylinderLength)
+	void drawBoundingCylinder(QPainter& painter, const Project& project)
 	{
 		const Eigen::Vector3d axis = m_boundingCylinder.axisDirection();
+		const Eigen::Vector3d axisOrigin = m_boundingCylinder.axisPoint().eigen();
 		const Eigen::Vector3d helper = std::abs(axis.x()) < 0.9 ?
 			Eigen::Vector3d::UnitX() : Eigen::Vector3d::UnitY();
 		const Eigen::Vector3d radialU = axis.cross(helper).normalized();
 		const Eigen::Vector3d radialV = axis.cross(radialU).normalized();
 		const double radius = m_boundingCylinder.radius();
+		const double cylinderLength = m_boundingCylinder.length();
 		const double halfLength = cylinderLength * 0.5;
 		constexpr int segmentCount = 32;
 		constexpr int ringCount = 5;
@@ -362,7 +343,7 @@ private:
 		const auto ringPoint = [&](double axialOffset, int segment)
 		{
 			const double angle = 2.0 * std::acos(-1.0) * segment / segmentCount;
-			return cameraCenter + axis * axialOffset +
+			return axisOrigin + axis * axialOffset +
 				radius * (std::cos(angle) * radialU + std::sin(angle) * radialV);
 		};
 
@@ -384,9 +365,9 @@ private:
 		}
 
 		painter.setPen(QPen(QColor(255, 235, 150), 2.0));
-		painter.drawLine(project(cameraCenter - axis * halfLength),
-			project(cameraCenter + axis * halfLength));
-		const QPointF centerPoint = project(cameraCenter);
+		painter.drawLine(project(axisOrigin - axis * halfLength),
+			project(axisOrigin + axis * halfLength));
+		const QPointF centerPoint = project(axisOrigin);
 		painter.setBrush(QColor(255, 235, 150));
 		painter.drawEllipse(centerPoint, 4, 4);
 		painter.setPen(Qt::white);

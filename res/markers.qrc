@@ -1,5 +1,6 @@
 <RCC>
   <qresource prefix="/res">
+    <file>cylinder.png</file>
     <file>blue-white.svg</file>
     <file>green-blue.svg</file>
     <file>purple-blue.svg</file>

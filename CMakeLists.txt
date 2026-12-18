@@ -49,7 +49,7 @@ target_sources(${PROJECT_NAME}
         StereoTriangulator.cpp
         CameraCalibrationDialog.cpp
         View3DPoseDialog.cpp
-        TestCameraCalibrationDialog.cpp
+        BoundingCylinderCalibrationDialog.cpp
         CameraCalibration.cpp
         CameraSelectionDialog.cpp
         CameraIntrinsics.cpp
@@ -62,7 +62,7 @@ target_sources(${PROJECT_NAME}
         CameraSelectionDialog.ui
         View3DPoseDialog.ui
         res/markers.qrc
-        TestCameraCalibrationDialog.ui
+        BoundingCylinderCalibrationDialog.ui
 
     PUBLIC
         MainWindow.h
@@ -82,7 +82,7 @@ target_sources(${PROJECT_NAME}
         StereoTriangulator.h
         CameraCalibrationDialog.h
         View3DPoseDialog.h
-        TestCameraCalibrationDialog.h
+        BoundingCylinderCalibrationDialog.h
         CameraSelectionDialog.h
         PlanarPoseEstimator.h
         StereoCameraPoseEstimator.h

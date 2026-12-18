@@ -5,7 +5,7 @@
 #include "FileLogSink.h"
 #include "MessageLog.h"
 #include "Settings.h"
-#include "TestCameraCalibrationDialog.h"
+#include "BoundingCylinderCalibrationDialog.h"
 #include "View3DPoseDialog.h"
 
 #include <QAction>
@@ -71,8 +71,8 @@ MainWindow::MainWindow(QWidget* parent)
 	connect(ui->actionView3DPose, &QAction::triggered,
 		this, &MainWindow::openCameraView3DPoseDialog);
 
-	connect(ui->actionTestCameraCalibration, &QAction::triggered,
-		this, &MainWindow::openTestCameraCalibrationDialog);
+	connect(ui->actionBoundingCylinderCalibration, &QAction::triggered,
+		this, &MainWindow::openBoundingCylinderCalibrationDialog);
 
 	connect(ui->actionAddCamera, &QAction::triggered,
 		this, &MainWindow::openAddCameraDialog);
@@ -239,10 +239,10 @@ void MainWindow::openCameraView3DPoseDialog()
 	dialog.exec();
 }
 
-void MainWindow::openTestCameraCalibrationDialog()
+void MainWindow::openBoundingCylinderCalibrationDialog()
 {
-	LOG_MESSAGE(tr("Opened test camera calibration"), LOG_STANDARD);
-	TestCameraCalibrationDialog dialog(m_cameraCalibrations, m_boundingCylinder, this);
+	LOG_MESSAGE(tr("Opened bounding cylinder calibration"), LOG_STANDARD);
+	BoundingCylinderCalibrationDialog dialog(m_cameraCalibrations, m_boundingCylinder, this);
 	dialog.setWindowFlags(
 		Qt::Dialog |
 		Qt::WindowSystemMenuHint |
