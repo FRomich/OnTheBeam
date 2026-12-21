@@ -13,6 +13,7 @@
 #include <QRegularExpression>
 #include <QTextStream>
 
+#include <chrono>
 #include <cstdint>
 #include <exception>
 #include <unordered_map>
@@ -80,6 +81,8 @@ void FrameProcessor::stop()
 	}
 	m_started = false;
 	m_pendingFrames.clear();
+	m_pendingClouds.clear();
+	m_sequenceStartedAt.clear();
 }
 
 QString FrameProcessor::outputDirectory() const
@@ -105,7 +108,7 @@ void FrameProcessor::dropOldFrames(const std::string& cameraId, std::uint64_t se
 
 void FrameProcessor::matchReadyPairs(const std::string& cameraId, std::uint64_t sequence)
 {
-	if (m_model == nullptr || !m_model->isLoaded())
+	if (m_model == nullptr || !m_model->isLoaded() || m_pairs.empty())
 	{
 		return;
 	}
@@ -132,6 +135,7 @@ void FrameProcessor::matchReadyPairs(const std::string& cameraId, std::uint64_t 
 			continue;
 		}
 
+		std::vector<roma::ColoredPoint> points;
 		try
 		{
 			RoMaProcessor::ImageTensor tensorA;
@@ -152,13 +156,8 @@ void FrameProcessor::matchReadyPairs(const std::string& cameraId, std::uint64_t 
 				outputs[0], outputs[1],
 				tensorA.width, tensorA.height,
 				tensorB.width, tensorB.height);
-			const std::vector<roma::ColoredPoint> points = roma::buildCloud(
+			points = roma::buildCloud(
 				pair.leftCalibration, pair.rightCalibration, matches, leftImage->second, m_cylinder);
-			const QString xyzPath = QDir(m_outputDirectory).filePath(
-				QStringLiteral("xyz/pair%1_%2.xyz").arg(pairIndex).arg(sequence));
-			roma::saveXyz(xyzPath, points);
-			LOG_MESSAGE(QStringLiteral("Saved %1 XYZ points for pair %2 frame %3")
-				.arg(points.size()).arg(pairIndex).arg(sequence), LOG_STANDARD);
 		}
 		catch (const std::exception& exception)
 		{
@@ -168,6 +167,68 @@ void FrameProcessor::matchReadyPairs(const std::string& cameraId, std::uint64_t 
 
 		leftFrames->second.erase(sequence);
 		rightFrames->second.erase(sequence);
+		collectPairCloud(sequence, pairIndex, std::move(points));
+	}
+}
+
+void FrameProcessor::collectPairCloud(std::uint64_t sequence, std::size_t pairIndex,
+	std::vector<roma::ColoredPoint> points)
+{
+	auto& sequenceClouds = m_pendingClouds[sequence];
+	sequenceClouds[pairIndex] = std::move(points);
+	dropOldClouds(sequence);
+	if (sequenceClouds.size() != m_pairs.size())
+	{
+		return;
+	}
+
+	std::vector<roma::ColoredPoint> merged;
+	for (std::size_t index = 0; index < m_pairs.size(); ++index)
+	{
+		const std::vector<roma::ColoredPoint>& pairPoints = sequenceClouds[index];
+		merged.insert(merged.end(), pairPoints.begin(), pairPoints.end());
+	}
+	m_pendingClouds.erase(sequence);
+	if (merged.empty())
+	{
+		m_sequenceStartedAt.erase(sequence);
+		return;
+	}
+
+	const auto startedAt = m_sequenceStartedAt.find(sequence);
+	const qint64 elapsedMs = startedAt == m_sequenceStartedAt.end()
+		? 0
+		: std::chrono::duration_cast<std::chrono::milliseconds>(
+			std::chrono::steady_clock::now() - startedAt->second).count();
+	m_sequenceStartedAt.erase(sequence);
+	LOG_MESSAGE(QStringLiteral("Frame %1 cloud ready in %2 ms")
+		.arg(sequence).arg(elapsedMs), LOG_STANDARD);
+
+	try
+	{
+		const QString xyzPath = QDir(m_outputDirectory).filePath(
+			QStringLiteral("xyz/%1.xyz").arg(sequence));
+		roma::saveXyz(xyzPath, merged);
+		LOG_MESSAGE(QStringLiteral("Saved %1 XYZ points for frame %2")
+			.arg(merged.size()).arg(sequence), LOG_STANDARD);
+	}
+	catch (const std::exception& exception)
+	{
+		qWarning().noquote() << "Cannot save merged XYZ for frame" << sequence
+			<< ":" << exception.what();
+	}
+}
+
+void FrameProcessor::dropOldClouds(std::uint64_t sequence)
+{
+	constexpr std::uint64_t keepCount = 16;
+	while (!m_pendingClouds.empty() && m_pendingClouds.begin()->first + keepCount < sequence)
+	{
+		m_pendingClouds.erase(m_pendingClouds.begin());
+	}
+	while (!m_sequenceStartedAt.empty() && m_sequenceStartedAt.begin()->first + keepCount < sequence)
+	{
+		m_sequenceStartedAt.erase(m_sequenceStartedAt.begin());
 	}
 }
 
@@ -289,8 +350,28 @@ void FrameProcessor::processFrames()
 		QImage image;
 		if (image.loadFromData(bmpData.data(), static_cast<int>(bmpData.size()), "BMP"))
 		{
+			bool usedByPair = false;
+			for (const StereoPair& pair : m_pairs)
+			{
+				if (pair.leftCameraId == bufferedFrame.cameraId ||
+					pair.rightCameraId == bufferedFrame.cameraId)
+				{
+					usedByPair = true;
+					break;
+				}
+			}
+			if (usedByPair)
+			{
+				const auto startedAt = m_sequenceStartedAt.find(sequence);
+				if (startedAt == m_sequenceStartedAt.end() ||
+					bufferedFrame.receivedAt < startedAt->second)
+				{
+					m_sequenceStartedAt[sequence] = bufferedFrame.receivedAt;
+				}
+			}
 			m_pendingFrames[bufferedFrame.cameraId][sequence] = std::move(image);
 			dropOldFrames(bufferedFrame.cameraId, sequence);
+			dropOldClouds(sequence);
 			matchReadyPairs(bufferedFrame.cameraId, sequence);
 		}
 

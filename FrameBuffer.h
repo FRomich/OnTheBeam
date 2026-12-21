@@ -2,6 +2,7 @@
 
 #include <CameraSdk/Camera.h>
 
+#include <chrono>
 #include <condition_variable>
 #include <cstddef>
 #include <deque>
@@ -14,6 +15,7 @@ struct BufferedFrame
 	std::string cameraId;
 	camera_sdk::ImageFrame frame;
 	camera_sdk::ICamera* camera = nullptr;
+	std::chrono::steady_clock::time_point receivedAt{};
 };
 
 class FrameBuffer final
@@ -29,6 +31,7 @@ public:
 			{
 				return false;
 			}
+			frame.receivedAt = std::chrono::steady_clock::now();
 			m_frames.push_back(std::move(frame));
 		}
 		m_condition.notify_one();
