@@ -75,6 +75,7 @@
     </property>
     <addaction name="actionCameraCalibration"/>
     <addaction name="actionView3DPose"/>
+    <addaction name="actionBoundingCylinderCalibration"/>
    </widget>
    <widget class="QMenu" name="menuDevice">
     <property name="title">
@@ -205,8 +206,9 @@
     <bool>false</bool>
    </attribute>
    <addaction name="actionCameraCalibration"/>
+   <addaction name="actionBoundingCylinderCalibration"/>
    <addaction name="actionView3DPose"/>
-   <addaction name="actionTestCameraCalibration"/>
+   <addaction name="actionRoMa"/>
    <addaction name="separator"/>
    <addaction name="actionAddCamera"/>
   </widget>
@@ -249,13 +251,21 @@
     <enum>QAction::MenuRole::NoRole</enum>
    </property>
   </action>
-  <action name="actionTestCameraCalibration">
+  <action name="actionBoundingCylinderCalibration">
    <property name="icon">
     <iconset resource="res/markers.qrc">
-     <normaloff>:/res/purple-green.svg</normaloff>:/res/purple-green.svg</iconset>
+     <normaloff>:/res/cylinder.png</normaloff>:/res/cylinder.png</iconset>
    </property>
    <property name="text">
-    <string>Test camera calibration</string>
+    <string>Bounding cylinder calibration</string>
+   </property>
+   <property name="menuRole">
+    <enum>QAction::MenuRole::NoRole</enum>
+   </property>
+  </action>
+  <action name="actionRoMa">
+   <property name="text">
+    <string>RoMa</string>
    </property>
    <property name="menuRole">
     <enum>QAction::MenuRole::NoRole</enum>

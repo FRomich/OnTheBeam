@@ -264,6 +264,9 @@ geometry::BoundingCylinder settings::Settings::loadBoundingCylinder() const
 
 	try
 	{
+		const double length = settings.contains("boundingCylinder/length")
+			? readDouble(settings, "boundingCylinder/length")
+			: 2000.0;
 		return geometry::BoundingCylinder(
 			geometry::Point3D(
 				readDouble(settings, "boundingCylinder/axisPoint/x"),
@@ -273,7 +276,8 @@ geometry::BoundingCylinder settings::Settings::loadBoundingCylinder() const
 				readDouble(settings, "boundingCylinder/axisDirection/x"),
 				readDouble(settings, "boundingCylinder/axisDirection/y"),
 				readDouble(settings, "boundingCylinder/axisDirection/z")),
-			readDouble(settings, "boundingCylinder/radius"));
+			readDouble(settings, "boundingCylinder/radius"),
+			length);
 	}
 	catch (const std::exception& exception)
 	{
@@ -297,6 +301,7 @@ void settings::Settings::saveBoundingCylinder(const geometry::BoundingCylinder& 
 	settings.setValue("boundingCylinder/axisDirection/y", cylinder.axisDirection().y());
 	settings.setValue("boundingCylinder/axisDirection/z", cylinder.axisDirection().z());
 	settings.setValue("boundingCylinder/radius", cylinder.radius());
+	settings.setValue("boundingCylinder/length", cylinder.length());
 	settings.sync();
 
 	if (settings.status() != QSettings::NoError)

@@ -17,17 +17,17 @@ class QDoubleSpinBox;
 
 namespace Ui
 {
-	class TestCameraCalibrationDialog;
+	class BoundingCylinderCalibrationDialog;
 }
 
-class TestCameraCalibrationDialog : public QDialog
+class BoundingCylinderCalibrationDialog : public QDialog
 {
 	Q_OBJECT
 
 public:
-	explicit TestCameraCalibrationDialog(std::vector<geometry::CameraCalibration>& cameraCalibrations,
+	explicit BoundingCylinderCalibrationDialog(std::vector<geometry::CameraCalibration>& cameraCalibrations,
 		geometry::BoundingCylinder& boundingCylinder, QWidget* parent = nullptr);
-	~TestCameraCalibrationDialog() override;
+	~BoundingCylinderCalibrationDialog() override;
 
 private slots:
 	void loadBaseCameraCalibration();
@@ -45,7 +45,7 @@ private:
 		const geometry::Point3D& point);
 	void prepareCoordinateSpinBox(QDoubleSpinBox* spinBox);
 
-	std::unique_ptr<Ui::TestCameraCalibrationDialog> ui;
+	std::unique_ptr<Ui::BoundingCylinderCalibrationDialog> ui;
 	std::vector<geometry::CameraCalibration>& m_cameraCalibrations;
 	geometry::BoundingCylinder& m_boundingCylinder;
 	std::optional<geometry::Point3D> m_axisPoint;
