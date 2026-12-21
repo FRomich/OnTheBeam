@@ -57,6 +57,8 @@ target_sources(${PROJECT_NAME}
         PlanarPoseEstimator.cpp
         StereoCameraPoseEstimator.cpp
         Settings.cpp
+        RoMaProcessor.cpp
+        RoMaMatcher.cpp
         MainWindow.ui
         CameraWidget.ui
         CameraCalibrationDialog.ui
@@ -100,6 +102,8 @@ target_sources(${PROJECT_NAME}
         Ray3D.h
         Geometry.h
         TensorRTModel.h
+        RoMaProcessor.h
+        RoMaMatcher.h
 )
 
 
