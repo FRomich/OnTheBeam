@@ -62,7 +62,7 @@ MainWindow::MainWindow(QWidget* parent)
 	//tensorrt
 	TensorRTModel model;
 
-	if (!model.load("d:\\C++project\\OnTheBeam\\engine\\romav2_fast_ref.engine"))
+	if (!model.load("..\\..\\..\\engine\\romav2_fast_ref.engine"))
 	{
 		LOG_MESSAGE(tr("Model loading failed"), LOG_ERROR);
 	}
