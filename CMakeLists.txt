@@ -62,6 +62,7 @@ target_sources(${PROJECT_NAME}
         RoMaDialog.cpp
         MainWindow.ui
         CameraWidget.ui
+        AddCameraDialog.ui
         CameraCalibrationDialog.ui
         CameraSelectionDialog.ui
         View3DPoseDialog.ui

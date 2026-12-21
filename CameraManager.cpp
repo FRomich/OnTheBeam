@@ -7,11 +7,11 @@
 #include "FrameProcessor.h"
 #include "Settings.h"
 
-#include <QBoxLayout>
 #include <QCoreApplication>
 #include <QDebug>
 #include <QDir>
 #include <QDialog>
+#include <QGridLayout>
 #include <QLayout>
 #include <QMessageBox>
 #include <QMetaObject>
@@ -22,7 +22,7 @@
 #include <utility>
 
 CameraManager::CameraManager(std::vector<geometry::CameraCalibration>& calibrations,
-	QBoxLayout* camerasLayout, QWidget* dialogParent)
+	QGridLayout* camerasLayout, QWidget* dialogParent)
 	: QObject(nullptr)
 	, m_calibrations(calibrations)
 	, m_camerasLayout(camerasLayout)
@@ -472,6 +472,12 @@ void CameraManager::showAssignmentDialog(std::string selectedCameraId,
 			tr("No supported cameras were found. Check the camera connection and try again."));
 		return;
 	}
+	if (!editingExistingCamera && dialogCameras.size() < 2)
+	{
+		QMessageBox::information(m_dialogParent, tr("Not enough cameras"),
+			tr("Two cameras are required to add a left and right pair."));
+		return;
+	}
 
 	AddCameraDialog dialog(dialogCameras, m_calibrations, selectedCameraId, m_dialogParent);
 	const int dialogResult = dialog.exec();
@@ -510,16 +516,55 @@ void CameraManager::showAssignmentDialog(std::string selectedCameraId,
 		return;
 	}
 
-	const std::string cameraId = dialog.selectedCameraId();
-	const std::string calibrationId = dialog.selectedCalibrationId();
-	const auto selectedCamera = std::find_if(dialogCameras.begin(), dialogCameras.end(),
-		[&cameraId](const camera_sdk::CameraDescriptor& camera) { return camera.id == cameraId; });
-	const auto selectedCalibration = std::find_if(m_calibrations.begin(), m_calibrations.end(),
-		[&calibrationId](const geometry::CameraCalibration& calibration)
+	const auto findCamera = [&dialogCameras](const std::string& cameraId)
+	{
+		return std::find_if(dialogCameras.begin(), dialogCameras.end(),
+			[&cameraId](const camera_sdk::CameraDescriptor& camera) { return camera.id == cameraId; });
+	};
+	const auto findCalibration = [this](const std::string& calibrationId)
+	{
+		return std::find_if(m_calibrations.begin(), m_calibrations.end(),
+			[&calibrationId](const geometry::CameraCalibration& calibration)
+			{
+				return calibration.id() == calibrationId;
+			});
+	};
+	const auto assignCamera = [this, &dialogCameras, &findCamera, &findCalibration](
+		const std::string& cameraId, const std::string& calibrationId)
+	{
+		const auto selectedCamera = findCamera(cameraId);
+		const auto selectedCalibration = findCalibration(calibrationId);
+		if (selectedCamera == dialogCameras.end() || selectedCalibration == m_calibrations.end())
 		{
-			return calibration.id() == calibrationId;
-		});
-	if (selectedCamera == dialogCameras.end() || selectedCalibration == m_calibrations.end())
+			return false;
+		}
+
+		for (geometry::CameraCalibration& calibration : m_calibrations)
+		{
+			if (calibration.cameraId() == cameraId || &calibration == &*selectedCalibration)
+			{
+				calibration.setCameraId({});
+				calibration.setCameraUserDefinedName({});
+				calibration.setCameraIpAddress({});
+			}
+		}
+		selectedCalibration->setCameraId(cameraId);
+		selectedCalibration->setCameraUserDefinedName(selectedCamera->userDefinedName);
+		selectedCalibration->setCameraIpAddress(selectedCamera->ipAddress);
+		return true;
+	};
+
+	const std::string leftCameraId = dialog.selectedCameraId();
+	const std::string leftCalibrationId = dialog.selectedCalibrationId();
+	const std::string rightCameraId = dialog.selectedRightCameraId();
+	const std::string rightCalibrationId = dialog.selectedRightCalibrationId();
+	if (findCamera(leftCameraId) == dialogCameras.end() ||
+		findCalibration(leftCalibrationId) == m_calibrations.end() ||
+		(!editingExistingCamera &&
+			(findCamera(rightCameraId) == dialogCameras.end() ||
+				findCalibration(rightCalibrationId) == m_calibrations.end() ||
+				leftCameraId == rightCameraId ||
+				leftCalibrationId == rightCalibrationId)))
 	{
 		QMessageBox::critical(m_dialogParent, tr("Camera assignment failed"),
 			tr("The selected camera or calibration is no longer available."));
@@ -527,18 +572,23 @@ void CameraManager::showAssignmentDialog(std::string selectedCameraId,
 	}
 
 	const std::vector<geometry::CameraCalibration> previousCalibrations = m_calibrations;
-	for (geometry::CameraCalibration& calibration : m_calibrations)
+	if (!assignCamera(leftCameraId, leftCalibrationId) ||
+		(!editingExistingCamera && !assignCamera(rightCameraId, rightCalibrationId)))
 	{
-		if (calibration.cameraId() == cameraId || &calibration == &*selectedCalibration)
+		m_calibrations = previousCalibrations;
+		QMessageBox::critical(m_dialogParent, tr("Camera assignment failed"),
+			tr("The selected camera or calibration is no longer available."));
+		return;
+	}
+	if (!editingExistingCamera)
+	{
+		const auto leftCalibration = findCalibration(leftCalibrationId);
+		const auto rightCalibration = findCalibration(rightCalibrationId);
+		if (leftCalibration > rightCalibration)
 		{
-			calibration.setCameraId({});
-			calibration.setCameraUserDefinedName({});
-			calibration.setCameraIpAddress({});
+			std::iter_swap(leftCalibration, rightCalibration);
 		}
 	}
-	selectedCalibration->setCameraId(cameraId);
-	selectedCalibration->setCameraUserDefinedName(selectedCamera->userDefinedName);
-	selectedCalibration->setCameraIpAddress(selectedCamera->ipAddress);
 
 	try
 	{
@@ -553,18 +603,26 @@ void CameraManager::showAssignmentDialog(std::string selectedCameraId,
 		return;
 	}
 
-	const QString cameraName = QString::fromStdString(selectedCamera->userDefinedName.empty()
-		? selectedCamera->id : selectedCamera->userDefinedName);
-	const QString calibrationName = QString::fromStdString(selectedCalibration->name());
+	const auto leftCamera = findCamera(leftCameraId);
+	const auto leftCalibration = findCalibration(leftCalibrationId);
+	const QString leftCameraName = QString::fromStdString(leftCamera->userDefinedName.empty()
+		? leftCamera->id : leftCamera->userDefinedName);
+	const QString leftCalibrationName = QString::fromStdString(leftCalibration->name());
 	if (editingExistingCamera)
 	{
 		LOG_MESSAGE(tr("Updated assignment: camera '%1' -> calibration '%2'")
-			.arg(cameraName, calibrationName), LOG_STANDARD);
+			.arg(leftCameraName, leftCalibrationName), LOG_STANDARD);
 	}
 	else
 	{
-		LOG_MESSAGE(tr("Added camera '%1' to calibration '%2'")
-			.arg(cameraName, calibrationName), LOG_STANDARD);
+		const auto rightCamera = findCamera(rightCameraId);
+		const auto rightCalibration = findCalibration(rightCalibrationId);
+		const QString rightCameraName = QString::fromStdString(rightCamera->userDefinedName.empty()
+			? rightCamera->id : rightCamera->userDefinedName);
+		const QString rightCalibrationName = QString::fromStdString(rightCalibration->name());
+		LOG_MESSAGE(tr("Added cameras '%1' -> '%2', '%3' -> '%4'")
+			.arg(leftCameraName, leftCalibrationName, rightCameraName, rightCalibrationName),
+			LOG_STANDARD);
 	}
 	refreshCameraWidgets(cameras);
 }
@@ -587,6 +645,7 @@ void CameraManager::refreshCameraWidgets(
 		delete item;
 	}
 
+	int index = 0;
 	for (const geometry::CameraCalibration& calibration : m_calibrations)
 	{
 		if (calibration.cameraId().empty())
@@ -610,9 +669,9 @@ void CameraManager::refreshCameraWidgets(
 			m_camerasLayout->parentWidget());
 		QObject::connect(cameraWidget, &CameraWidget::editRequested, this,
 			[this](const QString& id) { editCameraAssignment(id); }, Qt::QueuedConnection);
-		m_camerasLayout->addWidget(cameraWidget);
+		m_camerasLayout->addWidget(cameraWidget, index / 2, index % 2, Qt::AlignLeft | Qt::AlignTop);
+		++index;
 	}
-	m_camerasLayout->addStretch();
 }
 
 void CameraManager::updateCameraCaptureStatus(const std::string& cameraId, bool capturing)

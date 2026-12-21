@@ -18,7 +18,7 @@
 
 class FrameBuffer;
 class FrameProcessor;
-class QBoxLayout;
+class QGridLayout;
 class QWidget;
 
 class CameraManager final : public QObject
@@ -27,7 +27,7 @@ class CameraManager final : public QObject
 
 public:
 	CameraManager(std::vector<geometry::CameraCalibration>& calibrations,
-		QBoxLayout* camerasLayout, QWidget* dialogParent);
+		QGridLayout* camerasLayout, QWidget* dialogParent);
 	~CameraManager() override;
 
 	void loadAndShowCameras();
@@ -75,7 +75,7 @@ private:
 	void finishJob();
 
 	std::vector<geometry::CameraCalibration>& m_calibrations;
-	QBoxLayout* m_camerasLayout;
+	QGridLayout* m_camerasLayout;
 	QWidget* m_dialogParent;
 	std::vector<std::unique_ptr<camera_sdk::ICamera>> m_captureCameras;
 	std::unordered_set<std::string> m_capturingCameraIds;

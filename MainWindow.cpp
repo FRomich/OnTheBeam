@@ -12,7 +12,6 @@
 #include "RoMaDialog.h"
 
 #include <QAction>
-#include <QBoxLayout>
 #include <QComboBox>
 #include <QCoreApplication>
 #include <QDebug>
@@ -30,6 +29,7 @@ MainWindow::MainWindow(QWidget* parent)
 	, ui(std::make_unique<Ui::MainWindow>())
 {
 	ui->setupUi(this);
+	ui->camerasLayout->setAlignment(Qt::AlignLeft | Qt::AlignTop);
 	ui->messageLevelComboBox->setItemData(0, LOG_VERBOSE);
 	ui->messageLevelComboBox->setItemData(1, LOG_STANDARD);
 	ui->messageLevelComboBox->setItemData(2, LOG_WARNING);
@@ -71,8 +71,7 @@ MainWindow::MainWindow(QWidget* parent)
 	}
 
 	m_cameraManager = std::make_unique<CameraManager>(
-		m_cameraCalibrations,
-		static_cast<QBoxLayout*>(ui->camerasGroupBox->layout()), this);
+		m_cameraCalibrations, ui->camerasLayout, this);
 	connect(m_cameraManager.get(), &CameraManager::captureStartFinished,
 		this, &MainWindow::onCaptureStartFinished);
 	connect(m_cameraManager.get(), &CameraManager::discoveryFinished,

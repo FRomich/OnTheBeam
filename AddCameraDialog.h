@@ -5,12 +5,16 @@
 
 #include <QDialog>
 
+#include <memory>
 #include <string>
 #include <vector>
 
 class QComboBox;
-class QDialogButtonBox;
-class QLabel;
+
+namespace Ui
+{
+	class AddCameraDialog;
+}
 
 class AddCameraDialog final : public QDialog
 {
@@ -22,19 +26,23 @@ public:
 	AddCameraDialog(const std::vector<camera_sdk::CameraDescriptor>& cameras,
 		const std::vector<geometry::CameraCalibration>& calibrations,
 		std::string selectedCameraId = {}, QWidget* parent = nullptr);
+	~AddCameraDialog() override;
 
 	std::string selectedCameraId() const;
 	std::string selectedCalibrationId() const;
+	std::string selectedRightCameraId() const;
+	std::string selectedRightCalibrationId() const;
 
 private:
+	void fillCameraComboBoxes();
 	void updateAvailableCalibrations();
 	void updateAcceptButton();
+	QString cameraDisplayName(const camera_sdk::CameraDescriptor& camera) const;
+	void fillCalibrationComboBox(QComboBox* comboBox, const QString& cameraId,
+		const QString& excludedCalibrationId);
 
+	std::unique_ptr<Ui::AddCameraDialog> ui;
 	const std::vector<camera_sdk::CameraDescriptor>& m_cameras;
 	const std::vector<geometry::CameraCalibration>& m_calibrations;
-	QComboBox* m_cameraComboBox = nullptr;
-	QComboBox* m_calibrationComboBox = nullptr;
-	QLabel* m_statusLabel = nullptr;
-	QDialogButtonBox* m_buttonBox = nullptr;
 	bool m_editMode = false;
 };

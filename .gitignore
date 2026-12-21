@@ -7,16 +7,5 @@
 /TensorRT/include
 /TensorRT/lib
 
-/onnx/
 *.obj
-/Test/1.xyz
-/Test/2.xyz
-/Test/3.xyz
-/Test/4.xyz
-/Test/5.xyz
-/Test/5_2.xyz
-/Test/6.xyz
-/Test/7.xyz
-/Test/7_2.xyz
-/Test/8.xyz
-/Test/8_2.xyz
+*.xyz
