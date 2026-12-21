@@ -16,8 +16,8 @@ public:
     bool load(const std::string& enginePath);
 
     bool infer(
-        const std::vector<float>& input,
-        std::vector<float>& output
+        const std::vector<std::vector<float>>& inputs,
+        std::vector<std::vector<float>>& outputs
     );
 
     bool isLoaded() const noexcept;

@@ -68,6 +68,9 @@ public:
         nvinfer1::TensorIOMode mode;
         nvinfer1::DataType dataType;
         nvinfer1::Dims dimensions;
+        size_t volume = 0;
+        size_t bytes = 0;
+        CudaBuffer device;
     };
 
     std::vector<TensorInfo> tensors;
@@ -171,8 +174,6 @@ public:
             info.dataType = engine->getTensorDataType(name);
             info.dimensions = engine->getTensorShape(name);
 
-            tensors.push_back(info);
-
             qDebug()
                 << (info.mode == nvinfer1::TensorIOMode::kINPUT
                     ? "[INPUT]  "
@@ -181,9 +182,75 @@ public:
                 << " | Type: " << dataTypeName(info.dataType)
                 << " | Shape: " << dimensionsToString(info.dimensions)
                 << '\n';
+
+            tensors.push_back(std::move(info));
+        }
+
+        for (auto& info : tensors)
+        {
+            info.volume = tensorVolume(info.dimensions);
+            info.bytes = info.volume * dataTypeSize(info.dataType);
+
+            if (info.volume == 0 || info.bytes == 0)
+            {
+                qDebug() << "Invalid tensor size: " << info.name << '\n';
+                return false;
+            }
+
+            void* ptr = nullptr;
+
+            if (!checkCuda(cudaMalloc(&ptr, info.bytes), "cudaMalloc"))
+                return false;
+
+            info.device.reset(ptr);
+
+            if (info.mode == nvinfer1::TensorIOMode::kINPUT &&
+                !context->setInputShape(info.name.c_str(), info.dimensions))
+            {
+                qDebug() << "Cannot set input shape: " << info.name << '\n';
+                return false;
+            }
+
+            if (!context->setTensorAddress(info.name.c_str(), info.device.get()))
+            {
+                qDebug() << "Cannot set tensor address: " << info.name << '\n';
+                return false;
+            }
         }
 
         return true;
+    }
+
+    static size_t tensorVolume(const nvinfer1::Dims& dims)
+    {
+        if (dims.nbDims <= 0)
+            return 0;
+
+        size_t volume = 1;
+
+        for (int i = 0; i < dims.nbDims; ++i)
+        {
+            if (dims.d[i] < 0)
+                return 0;
+
+            volume *= static_cast<size_t>(dims.d[i]);
+        }
+
+        return volume;
+    }
+
+    static size_t dataTypeSize(nvinfer1::DataType type)
+    {
+        switch (type)
+        {
+        case nvinfer1::DataType::kFLOAT: return 4;
+        case nvinfer1::DataType::kHALF:  return 2;
+        case nvinfer1::DataType::kINT8:  return 1;
+        case nvinfer1::DataType::kINT32: return 4;
+        case nvinfer1::DataType::kBOOL:  return 1;
+        case nvinfer1::DataType::kUINT8: return 1;
+        default: return 0;
+        }
     }
 
     static std::string dataTypeName(nvinfer1::DataType type)
@@ -230,18 +297,105 @@ bool TensorRTModel::load(const std::string& enginePath)
 }
 
 bool TensorRTModel::infer(
-    const std::vector<float>& input,
-    std::vector<float>& output)
+    const std::vector<std::vector<float>>& inputs,
+    std::vector<std::vector<float>>& outputs)
 {
-    // To be implemented after inspecting RoMa engine I/O.
-    (void)input;
-    (void)output;
+    if (!isLoaded())
+    {
+        qDebug() << "TensorRT model is not loaded\n";
+        return false;
+    }
 
-    qDebug()
-        << "Inference is not implemented yet. "
-        << "Inspect engine input/output tensors first.\n";
+    size_t inputIndex = 0;
+    size_t outputCount = 0;
 
-    return false;
+    for (const auto& tensor : m_impl->tensors)
+    {
+        if (tensor.mode == nvinfer1::TensorIOMode::kINPUT)
+            ++inputIndex;
+        else if (tensor.mode == nvinfer1::TensorIOMode::kOUTPUT)
+            ++outputCount;
+    }
+
+    if (inputs.size() != inputIndex)
+    {
+        qDebug() << "Unexpected input count\n";
+        return false;
+    }
+
+    outputs.resize(outputCount);
+
+    inputIndex = 0;
+    size_t outputIndex = 0;
+
+    for (auto& tensor : m_impl->tensors)
+    {
+        if (tensor.dataType != nvinfer1::DataType::kFLOAT)
+        {
+            qDebug() << "Unsupported tensor type: " << tensor.name << '\n';
+            return false;
+        }
+
+        if (tensor.mode == nvinfer1::TensorIOMode::kINPUT)
+        {
+            if (inputs[inputIndex].size() != tensor.volume)
+            {
+                qDebug() << "Invalid input size: " << tensor.name << '\n';
+                return false;
+            }
+
+            if (!checkCuda(
+                cudaMemcpyAsync(
+                    tensor.device.get(),
+                    inputs[inputIndex].data(),
+                    tensor.bytes,
+                    cudaMemcpyHostToDevice,
+                    m_impl->stream),
+                "cudaMemcpyAsync H2D"))
+            {
+                return false;
+            }
+
+            ++inputIndex;
+        }
+        else if (tensor.mode == nvinfer1::TensorIOMode::kOUTPUT)
+        {
+            outputs[outputIndex].resize(tensor.volume);
+            ++outputIndex;
+        }
+    }
+
+    if (!m_impl->context->enqueueV3(m_impl->stream))
+    {
+        qDebug() << "TensorRT enqueueV3 failed\n";
+        return false;
+    }
+
+    outputIndex = 0;
+
+    for (auto& tensor : m_impl->tensors)
+    {
+        if (tensor.mode != nvinfer1::TensorIOMode::kOUTPUT)
+            continue;
+
+        if (!checkCuda(
+            cudaMemcpyAsync(
+                outputs[outputIndex].data(),
+                tensor.device.get(),
+                tensor.bytes,
+                cudaMemcpyDeviceToHost,
+                m_impl->stream),
+            "cudaMemcpyAsync D2H"))
+        {
+            return false;
+        }
+
+        ++outputIndex;
+    }
+
+    return checkCuda(
+        cudaStreamSynchronize(m_impl->stream),
+        "cudaStreamSynchronize");
 }
 
 bool TensorRTModel::isLoaded() const noexcept
