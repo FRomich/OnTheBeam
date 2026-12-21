@@ -1,7 +1,11 @@
 /.vs/
 /out/
 /CMakeUserPresets.json
-/TensorRT/
 /engine/
+/TensorRT/bin
+/TensorRT/cmake
+/TensorRT/include
+/TensorRT/lib
+
 /onnx/
 *.obj
