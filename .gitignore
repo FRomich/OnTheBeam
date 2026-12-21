@@ -9,3 +9,9 @@
 
 /onnx/
 *.obj
+/Test/1.xyz
+/Test/2.xyz
+/Test/3.xyz
+/Test/4.xyz
+/Test/5.xyz
+/Test/5_2.xyz
