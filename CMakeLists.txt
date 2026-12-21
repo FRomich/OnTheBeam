@@ -59,6 +59,7 @@ target_sources(${PROJECT_NAME}
         Settings.cpp
         RoMaProcessor.cpp
         RoMaMatcher.cpp
+        RoMaCloud.cpp
         RoMaDialog.cpp
         MainWindow.ui
         CameraWidget.ui
@@ -106,6 +107,7 @@ target_sources(${PROJECT_NAME}
         TensorRTModel.h
         RoMaProcessor.h
         RoMaMatcher.h
+        RoMaCloud.h
         RoMaDialog.h
 )
 

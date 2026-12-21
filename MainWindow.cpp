@@ -71,7 +71,7 @@ MainWindow::MainWindow(QWidget* parent)
 	}
 
 	m_cameraManager = std::make_unique<CameraManager>(
-		m_cameraCalibrations, ui->camerasLayout, this);
+		m_cameraCalibrations, ui->camerasLayout, this, *m_romaModel, m_boundingCylinder);
 	connect(m_cameraManager.get(), &CameraManager::captureStartFinished,
 		this, &MainWindow::onCaptureStartFinished);
 	connect(m_cameraManager.get(), &CameraManager::discoveryFinished,

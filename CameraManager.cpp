@@ -22,11 +22,14 @@
 #include <utility>
 
 CameraManager::CameraManager(std::vector<geometry::CameraCalibration>& calibrations,
-	QGridLayout* camerasLayout, QWidget* dialogParent)
+	QGridLayout* camerasLayout, QWidget* dialogParent,
+	TensorRTModel& romaModel, const geometry::BoundingCylinder& cylinder)
 	: QObject(nullptr)
 	, m_calibrations(calibrations)
 	, m_camerasLayout(camerasLayout)
 	, m_dialogParent(dialogParent)
+	, m_romaModel(romaModel)
+	, m_cylinder(cylinder)
 {
 	m_worker = std::thread(&CameraManager::workerLoop, this);
 }
@@ -291,10 +294,29 @@ bool CameraManager::startCaptureBlocking()
 		return false;
 	}
 
+	std::vector<FrameProcessor::StereoPair> pairs;
+	std::vector<const geometry::CameraCalibration*> assignedCalibrations;
+	for (const geometry::CameraCalibration& calibration : m_calibrations)
+	{
+		if (!calibration.cameraId().empty())
+		{
+			assignedCalibrations.push_back(&calibration);
+		}
+	}
+	for (std::size_t index = 0; index + 1 < assignedCalibrations.size(); index += 2)
+	{
+		pairs.push_back(FrameProcessor::StereoPair{
+			assignedCalibrations[index]->cameraId(),
+			assignedCalibrations[index + 1]->cameraId(),
+			*assignedCalibrations[index],
+			*assignedCalibrations[index + 1]});
+	}
+
 	m_frameBuffer = std::make_shared<FrameBuffer>();
 	const QString outputDirectory = QDir(QCoreApplication::applicationDirPath())
 		.filePath(QStringLiteral("output"));
-	m_frameProcessor = std::make_unique<FrameProcessor>(m_frameBuffer, outputDirectory);
+	m_frameProcessor = std::make_unique<FrameProcessor>(
+		m_frameBuffer, outputDirectory, &m_romaModel, std::move(pairs), m_cylinder);
 	if (!m_frameProcessor->start())
 	{
 		m_frameProcessor.reset();

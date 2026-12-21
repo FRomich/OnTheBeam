@@ -2,14 +2,12 @@
 
 #include "CameraImageLoader.h"
 #include "MessageLog.h"
-#include "Point3D.h"
+#include "RoMaCloud.h"
 #include "RoMaMatcher.h"
 #include "RoMaProcessor.h"
-#include "StereoTriangulator.h"
 #include "TensorRTModel.h"
 
 #include <QApplication>
-#include <QColor>
 #include <QComboBox>
 #include <QElapsedTimer>
 #include <QFileDialog>
@@ -19,75 +17,10 @@
 #include <QLineEdit>
 #include <QMessageBox>
 #include <QPushButton>
-#include <QSaveFile>
 #include <QVBoxLayout>
 
-#include <algorithm>
-#include <cmath>
 #include <exception>
 #include <vector>
-
-namespace
-{
-	struct ColoredPoint
-	{
-		geometry::Point3D point;
-		int red = 0;
-		int green = 0;
-		int blue = 0;
-	};
-
-	QColor sampleColor(const QImage& image, const Eigen::Vector2d& pixel)
-	{
-		const int x = std::clamp(
-			static_cast<int>(std::lround(pixel.x())), 0, image.width() - 1);
-		const int y = std::clamp(
-			static_cast<int>(std::lround(pixel.y())), 0, image.height() - 1);
-		return image.pixelColor(x, y);
-	}
-
-	bool isBlack(const ColoredPoint& point)
-	{
-		return (point.red + point.green + point.blue) <= 6;
-	}
-
-	void exportXyzFile(const QString& path, const std::vector<ColoredPoint>& points)
-	{
-		if (points.empty())
-		{
-			throw std::runtime_error("No triangulated points to export.");
-		}
-
-		QSaveFile file(path);
-		if (!file.open(QIODevice::WriteOnly | QIODevice::Truncate | QIODevice::Text))
-		{
-			throw std::runtime_error(("Cannot create XYZ file: " + path).toStdString());
-		}
-
-		QByteArray content;
-		content.reserve(static_cast<int>(points.size() * 64));
-		for (const ColoredPoint& point : points)
-		{
-			content += QByteArray::number(point.point.x(), 'f', 6);
-			content += ' ';
-			content += QByteArray::number(point.point.y(), 'f', 6);
-			content += ' ';
-			content += QByteArray::number(point.point.z(), 'f', 6);
-			content += ' ';
-			content += QByteArray::number(point.red);
-			content += ' ';
-			content += QByteArray::number(point.green);
-			content += ' ';
-			content += QByteArray::number(point.blue);
-			content += '\n';
-		}
-
-		if (file.write(content) != content.size() || !file.commit())
-		{
-			throw std::runtime_error(("Failed to write XYZ file: " + path).toStdString());
-		}
-	}
-}
 
 RoMaDialog::RoMaDialog(TensorRTModel& model,
 	const std::vector<geometry::CameraCalibration>& calibrations,
@@ -272,53 +205,16 @@ void RoMaDialog::exportXyz()
 	const geometry::CameraCalibration& calibrationA = m_calibrations[static_cast<size_t>(calibrationAIndex)];
 	const geometry::CameraCalibration& calibrationB = m_calibrations[static_cast<size_t>(calibrationBIndex)];
 
-	const QImage colorImageA = m_imageA.convertToFormat(QImage::Format_RGB888);
-	std::vector<ColoredPoint> points;
-	points.reserve(matches.size());
 	std::size_t failedCount = 0;
-	for (const roma::Match2D& match : matches)
-	{
-		try
-		{
-			ColoredPoint colored;
-			colored.point = geometry::StereoTriangulator::triangulate(
-				calibrationA, match.pointA, calibrationB, match.pointB);
-			const QColor color = sampleColor(colorImageA, match.pointA);
-			colored.red = color.red();
-			colored.green = color.green();
-			colored.blue = color.blue();
-			if (isBlack(colored))
-			{
-				continue;
-			}
-			points.push_back(colored);
-		}
-		catch (const std::exception&)
-		{
-			++failedCount;
-		}
-	}
+	std::size_t outsideCylinderCount = 0;
+	const std::vector<roma::ColoredPoint> points = roma::buildCloud(
+		calibrationA, calibrationB, matches, m_imageA, m_cylinder,
+		&failedCount, &outsideCylinderCount);
 
 	LOG_MESSAGE(tr("Triangulated %1 points, skipped %2 matches")
 		.arg(points.size()).arg(failedCount), LOG_STANDARD);
-
-	std::size_t outsideCylinderCount = 0;
 	if (m_cylinder.isValid())
 	{
-		std::vector<ColoredPoint> filtered;
-		filtered.reserve(points.size());
-		for (const ColoredPoint& point : points)
-		{
-			if (m_cylinder.contains(point.point))
-			{
-				filtered.push_back(point);
-			}
-			else
-			{
-				++outsideCylinderCount;
-			}
-		}
-		points.swap(filtered);
 		LOG_MESSAGE(tr("Kept %1 points inside bounding cylinder, rejected %2")
 			.arg(points.size()).arg(outsideCylinderCount), LOG_STANDARD);
 	}
@@ -344,7 +240,7 @@ void RoMaDialog::exportXyz()
 
 	try
 	{
-		exportXyzFile(xyzPath, points);
+		roma::saveXyz(xyzPath, points);
 	}
 	catch (const std::exception& exception)
 	{

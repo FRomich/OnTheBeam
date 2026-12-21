@@ -61,6 +61,7 @@ public:
     std::unique_ptr<nvinfer1::IExecutionContext> context;
 
     cudaStream_t stream = nullptr;
+    std::mutex inferMutex;
 
     struct TensorInfo
     {
@@ -305,6 +306,8 @@ bool TensorRTModel::infer(
         qDebug() << "TensorRT model is not loaded\n";
         return false;
     }
+
+    std::lock_guard<std::mutex> lock(m_impl->inferMutex);
 
     size_t inputIndex = 0;
     size_t outputCount = 0;
