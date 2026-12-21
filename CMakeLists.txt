@@ -30,6 +30,7 @@ qt_add_executable(${PROJECT_NAME} WIN32
 )
 
 add_subdirectory(CameraSdk)
+add_subdirectory(TensorRT)
 
 target_sources(${PROJECT_NAME}
     PRIVATE
@@ -111,6 +112,7 @@ target_link_libraries(${PROJECT_NAME}
 		Qt6::OpenGL
 		Eigen3::Eigen
 		CameraSdk
+		TensorRT
 )
 
 target_include_directories(${PROJECT_NAME}
@@ -132,3 +134,13 @@ DeployQt(
 	DEPLOY_PATH
 		${PROJECT_NAME}
 )
+
+set(TENSORRT_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/TensorRT")
+if(WIN32)
+    add_custom_command(TARGET OnTheBeam POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E copy_directory
+            "${TENSORRT_ROOT}/bin"
+            "$<TARGET_FILE_DIR:OnTheBeam>"
+        COMMENT "Copying TensorRT DLLs"
+    )
+endif()
