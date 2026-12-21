@@ -1,0 +1,28 @@
+#pragma once
+
+#include <string>
+#include <vector>
+#include <memory>
+
+class TensorRTModel
+{
+public:
+    TensorRTModel();
+    ~TensorRTModel();
+
+    TensorRTModel(const TensorRTModel&) = delete;
+    TensorRTModel& operator=(const TensorRTModel&) = delete;
+
+    bool load(const std::string& enginePath);
+
+    bool infer(
+        const std::vector<float>& input,
+        std::vector<float>& output
+    );
+
+    bool isLoaded() const noexcept;
+
+private:
+    class Impl;
+    std::unique_ptr<Impl> m_impl;
+};

@@ -64,6 +64,7 @@ target_sources(${PROJECT_NAME}
         View3DPoseDialog.ui
         res/markers.qrc
         TestCameraCalibrationDialog.ui
+        TensorRTModel.cpp
 
     PUBLIC
         MainWindow.h
@@ -98,6 +99,7 @@ target_sources(${PROJECT_NAME}
         Plane3D.h
         Ray3D.h
         Geometry.h
+        TensorRTModel.h
 )
 
 

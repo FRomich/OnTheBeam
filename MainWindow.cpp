@@ -7,6 +7,7 @@
 #include "Settings.h"
 #include "TestCameraCalibrationDialog.h"
 #include "View3DPoseDialog.h"
+#include "TensorRTModel.h"
 
 #include <QAction>
 #include <QBoxLayout>
@@ -54,6 +55,17 @@ MainWindow::MainWindow(QWidget* parent)
 		});
 	m_messageLog->setAutoRefresh(true);
 	LOG_MESSAGE(tr("Console initialized"), LOG_STANDARD);
+
+	//tensorrt
+	TensorRTModel model;
+
+	if (!model.load("engine/romav2_fast_ref.engine"))
+	{
+		LOG_MESSAGE(tr("Model loading failed"), LOG_ERROR);
+	}
+	LOG_MESSAGE(tr("Model loaded successfully"), LOG_STANDARD);
+
+	//
 
 	m_cameraManager = std::make_unique<CameraManager>(
 		m_cameraCalibrations,
