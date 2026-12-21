@@ -13,6 +13,8 @@
 #include <stdexcept>
 #include <algorithm>
 
+#include <QDebug>
+
 namespace
 {
     class TensorRTLogger final : public nvinfer1::ILogger
@@ -21,7 +23,7 @@ namespace
         void log(Severity severity, const char* message) noexcept override
         {
             if (severity <= Severity::kWARNING)
-                std::cerr << "[TensorRT] " << message << '\n';
+                qDebug() << "[TensorRT] " << message << '\n';
         }
     };
 
@@ -31,7 +33,7 @@ namespace
     {
         if (status != cudaSuccess)
         {
-            std::cerr << "[CUDA] " << operation << ": "
+            qDebug() << "[CUDA] " << operation << ": "
                 << cudaGetErrorString(status) << '\n';
             return false;
         }
@@ -87,7 +89,7 @@ public:
 
         if (!file)
         {
-            std::cerr << "Cannot open engine: " << enginePath << '\n';
+            qDebug() << "Cannot open engine: " << enginePath << '\n';
             return false;
         }
 
@@ -95,7 +97,7 @@ public:
 
         if (fileSize <= 0)
         {
-            std::cerr << "Engine file is empty\n";
+            qDebug() << "Engine file is empty\n";
             return false;
         }
 
@@ -107,7 +109,7 @@ public:
 
         if (!file.read(engineData.data(), fileSize))
         {
-            std::cerr << "Cannot read engine file\n";
+            qDebug() << "Cannot read engine file\n";
             return false;
         }
 
@@ -126,7 +128,7 @@ public:
 
         if (!runtime)
         {
-            std::cerr << "Cannot create TensorRT runtime\n";
+            qDebug() << "Cannot create TensorRT runtime\n";
             return false;
         }
 
@@ -140,7 +142,7 @@ public:
 
         if (!engine)
         {
-            std::cerr << "Cannot deserialize TensorRT engine\n";
+            qDebug() << "Cannot deserialize TensorRT engine\n";
             return false;
         }
 
@@ -149,15 +151,15 @@ public:
 
         if (!context)
         {
-            std::cerr << "Cannot create execution context\n";
+            qDebug() << "Cannot create execution context\n";
             return false;
         }
 
         // Read tensor information
         const int32_t tensorCount = engine->getNbIOTensors();
 
-        std::cout << "\nTensorRT engine loaded successfully\n";
-        std::cout << "I/O tensors: " << tensorCount << "\n\n";
+        qDebug() << "\nTensorRT engine loaded successfully\n";
+        qDebug() << "I/O tensors: " << tensorCount << "\n\n";
 
         for (int32_t i = 0; i < tensorCount; ++i)
         {
@@ -171,7 +173,7 @@ public:
 
             tensors.push_back(info);
 
-            std::cout
+            qDebug()
                 << (info.mode == nvinfer1::TensorIOMode::kINPUT
                     ? "[INPUT]  "
                     : "[OUTPUT] ")
@@ -235,7 +237,7 @@ bool TensorRTModel::infer(
     (void)input;
     (void)output;
 
-    std::cerr
+    qDebug()
         << "Inference is not implemented yet. "
         << "Inspect engine input/output tensors first.\n";
 
