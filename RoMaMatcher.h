@@ -18,7 +18,7 @@ class RoMaMatcher
 public:
 	struct Options
 	{
-		int maxMatches = 2000;
+		int maxMatches = 100000;
 		float minOverlap = 0.05f;
 		int modelSize = 512;
 	};

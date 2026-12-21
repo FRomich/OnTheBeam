@@ -9,6 +9,7 @@
 #include "CameraSelectionDialog.h"
 #include "View3DPoseDialog.h"
 #include "TensorRTModel.h"
+#include "RoMaDialog.h"
 
 #include <QAction>
 #include <QBoxLayout>
@@ -59,17 +60,15 @@ MainWindow::MainWindow(QWidget* parent)
 	m_messageLog->setAutoRefresh(true);
 	LOG_MESSAGE(tr("Console initialized"), LOG_STANDARD);
 
-	//tensorrt
-	TensorRTModel model;
-
-	if (!model.load("..\\..\\..\\engine\\romav2_fast_ref.engine"))
+	m_romaModel = std::make_unique<TensorRTModel>();
+	if (!m_romaModel->load("..\\..\\..\\engine\\romav2_fast_ref.engine"))
 	{
 		LOG_MESSAGE(tr("Model loading failed"), LOG_ERROR);
 	}
 	else
-	LOG_MESSAGE(tr("Model loaded successfully"), LOG_STANDARD);
-
-	//
+	{
+		LOG_MESSAGE(tr("Model loaded successfully"), LOG_STANDARD);
+	}
 
 	m_cameraManager = std::make_unique<CameraManager>(
 		m_cameraCalibrations,
@@ -275,7 +274,15 @@ void MainWindow::openBoundingCylinderCalibrationDialog()
 
 void MainWindow::openRoMa()
 {
-	LOG_MESSAGE(tr("Opened RoMa"), LOG_STANDARD);	
+	LOG_MESSAGE(tr("Opened RoMa"), LOG_STANDARD);
+	if (!m_romaModel)
+	{
+		QMessageBox::critical(this, tr("RoMa"), tr("RoMa model is not available."));
+		return;
+	}
+
+	RoMaDialog dialog(*m_romaModel, m_cameraCalibrations, m_boundingCylinder, this);
+	dialog.exec();
 }
 
 void MainWindow::openAddCameraDialog()

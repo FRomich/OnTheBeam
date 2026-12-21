@@ -15,6 +15,7 @@ namespace Ui
 
 class CameraManager;
 class MessageLog;
+class TensorRTModel;
 
 class MainWindow : public QMainWindow
 {
@@ -48,5 +49,6 @@ private:
 	std::vector<geometry::CameraCalibration> m_cameraCalibrations;
 	geometry::BoundingCylinder m_boundingCylinder;
 	std::unique_ptr<CameraManager> m_cameraManager;
+	std::unique_ptr<TensorRTModel> m_romaModel;
 	MessageLog* m_messageLog = nullptr;
 };
