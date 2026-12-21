@@ -83,7 +83,18 @@ std::optional<std::size_t> CameraSelectionDialog::choose(
 	std::vector<geometry::CameraCalibration>& cameraCalibrations, QWidget* parent,
 	const QString& emptySelectionMessage)
 {
+	return choose(cameraCalibrations, parent, emptySelectionMessage, QString());
+}
+
+std::optional<std::size_t> CameraSelectionDialog::choose(
+	std::vector<geometry::CameraCalibration>& cameraCalibrations, QWidget* parent,
+	const QString& emptySelectionMessage, const QString& windowTitle)
+{
 	CameraSelectionDialog selectionDialog(cameraCalibrations, parent);
+	if (!windowTitle.isEmpty())
+	{
+		selectionDialog.setWindowTitle(windowTitle);
+	}
 	if (selectionDialog.exec() != QDialog::Accepted)
 	{
 		return std::nullopt;

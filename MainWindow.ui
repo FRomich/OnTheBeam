@@ -208,6 +208,7 @@
    <addaction name="actionCameraCalibration"/>
    <addaction name="actionBoundingCylinderCalibration"/>
    <addaction name="actionView3DPose"/>
+   <addaction name="actionRoMa"/>
    <addaction name="separator"/>
    <addaction name="actionAddCamera"/>
   </widget>
@@ -257,6 +258,14 @@
    </property>
    <property name="text">
     <string>Bounding cylinder calibration</string>
+   </property>
+   <property name="menuRole">
+    <enum>QAction::MenuRole::NoRole</enum>
+   </property>
+  </action>
+  <action name="actionRoMa">
+   <property name="text">
+    <string>RoMa</string>
    </property>
    <property name="menuRole">
     <enum>QAction::MenuRole::NoRole</enum>

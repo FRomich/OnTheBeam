@@ -26,6 +26,8 @@ public:
 	std::optional<std::size_t> selectedCameraIndex() const;
 	static std::optional<std::size_t> choose(std::vector<geometry::CameraCalibration>& cameraCalibrations,
 		QWidget* parent, const QString& emptySelectionMessage);
+	static std::optional<std::size_t> choose(std::vector<geometry::CameraCalibration>& cameraCalibrations,
+		QWidget* parent, const QString& emptySelectionMessage, const QString& windowTitle);
 
 private:
 	void deleteSelectedCalibration();

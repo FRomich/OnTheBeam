@@ -30,6 +30,9 @@ qt_add_executable(${PROJECT_NAME} WIN32
 )
 
 add_subdirectory(CameraSdk)
+if(WIN32)
+	add_subdirectory(tensorRT)
+endif()
 
 target_sources(${PROJECT_NAME}
     PRIVATE
@@ -50,6 +53,7 @@ target_sources(${PROJECT_NAME}
         CameraCalibrationDialog.cpp
         View3DPoseDialog.cpp
         BoundingCylinderCalibrationDialog.cpp
+        RoMaBin.cpp
         CameraCalibration.cpp
         CameraSelectionDialog.cpp
         CameraIntrinsics.cpp
@@ -83,6 +87,7 @@ target_sources(${PROJECT_NAME}
         CameraCalibrationDialog.h
         View3DPoseDialog.h
         BoundingCylinderCalibrationDialog.h
+        RoMaBin.h
         CameraSelectionDialog.h
         PlanarPoseEstimator.h
         StereoCameraPoseEstimator.h
@@ -112,6 +117,9 @@ target_link_libraries(${PROJECT_NAME}
 		Eigen3::Eigen
 		CameraSdk
 )
+if(WIN32)
+	target_link_libraries(${PROJECT_NAME} PRIVATE TensorRT::TensorRT)
+endif()
 
 target_include_directories(${PROJECT_NAME}
     PUBLIC
@@ -132,3 +140,10 @@ DeployQt(
 	DEPLOY_PATH
 		${PROJECT_NAME}
 )
+
+if(WIN32)
+	tensorrt_deploy_runtime(
+		TARGET
+			${PROJECT_NAME}
+	)
+endif()

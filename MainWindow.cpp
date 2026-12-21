@@ -6,6 +6,8 @@
 #include "MessageLog.h"
 #include "Settings.h"
 #include "BoundingCylinderCalibrationDialog.h"
+#include "CameraSelectionDialog.h"
+#include "RoMaBin.h"
 #include "View3DPoseDialog.h"
 
 #include <QAction>
@@ -14,11 +16,13 @@
 #include <QCoreApplication>
 #include <QDebug>
 #include <QDialog>
+#include <QFileDialog>
 #include <QMessageBox>
 #include <QDir>
 #include <QSignalBlocker>
 
 #include <exception>
+#include <optional>
 
 MainWindow::MainWindow(QWidget* parent)
 	: QMainWindow(parent)
@@ -73,6 +77,9 @@ MainWindow::MainWindow(QWidget* parent)
 
 	connect(ui->actionBoundingCylinderCalibration, &QAction::triggered,
 		this, &MainWindow::openBoundingCylinderCalibrationDialog);
+
+	connect(ui->actionRoMa, &QAction::triggered,
+		this, &MainWindow::openRoMa);
 
 	connect(ui->actionAddCamera, &QAction::triggered,
 		this, &MainWindow::openAddCameraDialog);
@@ -252,6 +259,130 @@ void MainWindow::openBoundingCylinderCalibrationDialog()
 	);
 	dialog.setWindowState(dialog.windowState() | Qt::WindowMaximized);
 	dialog.exec();
+}
+
+void MainWindow::openRoMa()
+{
+	LOG_MESSAGE(tr("Opened RoMa triangulation"), LOG_STANDARD);
+	if (m_cameraCalibrations.size() < 2)
+	{
+		QMessageBox::warning(this, tr("RoMa"),
+			tr("At least two camera calibrations are required."));
+		return;
+	}
+	if (!m_boundingCylinder.isValid())
+	{
+		QMessageBox::warning(this, tr("RoMa"),
+			tr("Calibrate and save a bounding cylinder before running RoMa."));
+		return;
+	}
+
+	const QString binPath = QFileDialog::getOpenFileName(this, tr("Load RoMa matches"),
+		QString(), tr("RoMa matches (*.bin);;All files (*.*)"));
+	if (binPath.isEmpty())
+	{
+		return;
+	}
+
+	std::vector<roma::Match2D> matches;
+	try
+	{
+		matches = roma::loadMatchesBin(binPath);
+	}
+	catch (const std::exception& exception)
+	{
+		QMessageBox::critical(this, tr("RoMa"), QString::fromUtf8(exception.what()));
+		return;
+	}
+	LOG_MESSAGE(tr("Loaded %1 RoMa matches from '%2'")
+		.arg(matches.size()).arg(binPath), LOG_STANDARD);
+
+	const std::optional<std::size_t> cameraAIndex = CameraSelectionDialog::choose(
+		m_cameraCalibrations, this, tr("Select camera A calibration."),
+		tr("RoMa: camera A"));
+	if (!cameraAIndex)
+	{
+		return;
+	}
+	const std::optional<std::size_t> cameraBIndex = CameraSelectionDialog::choose(
+		m_cameraCalibrations, this, tr("Select camera B calibration."),
+		tr("RoMa: camera B"));
+	if (!cameraBIndex)
+	{
+		return;
+	}
+	if (*cameraAIndex == *cameraBIndex)
+	{
+		QMessageBox::warning(this, tr("RoMa"),
+			tr("Camera A and camera B calibrations must be different."));
+		return;
+	}
+
+	std::size_t failedCount = 0;
+	std::vector<geometry::Point3D> points;
+	try
+	{
+		points = roma::triangulateMatches(
+			m_cameraCalibrations[*cameraAIndex],
+			m_cameraCalibrations[*cameraBIndex],
+			matches,
+			&failedCount);
+	}
+	catch (const std::exception& exception)
+	{
+		QMessageBox::critical(this, tr("RoMa"), QString::fromUtf8(exception.what()));
+		return;
+	}
+
+	LOG_MESSAGE(tr("Triangulated %1 points, skipped %2 matches")
+		.arg(points.size()).arg(failedCount), LOG_STANDARD);
+	if (points.empty())
+	{
+		QMessageBox::warning(this, tr("RoMa"),
+			tr("No points were triangulated from the loaded matches."));
+		return;
+	}
+
+	std::size_t outsideCylinderCount = 0;
+	try
+	{
+		points = roma::filterInsideCylinder(points, m_boundingCylinder, &outsideCylinderCount);
+	}
+	catch (const std::exception& exception)
+	{
+		QMessageBox::critical(this, tr("RoMa"), QString::fromUtf8(exception.what()));
+		return;
+	}
+	LOG_MESSAGE(tr("Kept %1 points inside bounding cylinder, rejected %2")
+		.arg(points.size()).arg(outsideCylinderCount), LOG_STANDARD);
+	if (points.empty())
+	{
+		QMessageBox::warning(this, tr("RoMa"),
+			tr("No triangulated points lie inside the bounding cylinder."));
+		return;
+	}
+
+	const QString xyzPath = QFileDialog::getSaveFileName(this, tr("Export XYZ"),
+		QString(), tr("XYZ point cloud (*.xyz);;All files (*.*)"));
+	if (xyzPath.isEmpty())
+	{
+		return;
+	}
+
+	try
+	{
+		roma::exportXyz(xyzPath, points);
+	}
+	catch (const std::exception& exception)
+	{
+		QMessageBox::critical(this, tr("RoMa"), QString::fromUtf8(exception.what()));
+		return;
+	}
+
+	LOG_MESSAGE(tr("Exported %1 XYZ points to '%2'").arg(points.size()).arg(xyzPath), LOG_STANDARD);
+	QMessageBox::information(this, tr("RoMa"),
+		tr("Exported %1 points to:\n%2\nSkipped matches: %3\nOutside cylinder: %4")
+			.arg(points.size()).arg(xyzPath).arg(failedCount).arg(outsideCylinderCount));
 }
 
 void MainWindow::openAddCameraDialog()

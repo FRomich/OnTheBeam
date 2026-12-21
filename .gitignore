@@ -1,4 +1,7 @@
-\.vs
-\out
-/tochars_test.obj
+/.vs/
+/out/
 /CMakeUserPresets.json
+/TensorRT/
+/engine/
+/onnx/
+*.obj
