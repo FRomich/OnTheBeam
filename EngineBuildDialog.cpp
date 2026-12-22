@@ -11,6 +11,7 @@
 #include <QLabel>
 #include <QProcess>
 #include <QProcessEnvironment>
+#include <QProgressBar>
 #include <QPushButton>
 
 EngineBuildDialog::EngineBuildDialog(QWidget* parent)
@@ -61,6 +62,7 @@ void EngineBuildDialog::setBuilding(bool building)
 {
 	ui->modeComboBox->setEnabled(!building);
 	ui->buildButton->setEnabled(!building);
+	ui->buildProgressBar->setVisible(building);
 }
 
 void EngineBuildDialog::setStatus(const QString& text)
