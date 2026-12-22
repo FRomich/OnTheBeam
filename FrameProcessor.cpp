@@ -259,10 +259,16 @@ void FrameProcessor::matchPair(std::size_t pairIndex)
 				throw std::runtime_error("RoMa model is not loaded.");
 			}
 
+			const int inputSize = m_model->inputSize();
+			if (inputSize <= 0)
+			{
+				throw std::runtime_error("RoMa model input size is unknown.");
+			}
+
 			RoMaProcessor::ImageTensor tensorA;
 			RoMaProcessor::ImageTensor tensorB;
-			if (!RoMaProcessor::prepare(leftImage, tensorA) ||
-				!RoMaProcessor::prepare(rightImage, tensorB))
+			if (!RoMaProcessor::prepare(leftImage, tensorA, inputSize) ||
+				!RoMaProcessor::prepare(rightImage, tensorB, inputSize))
 			{
 				throw std::runtime_error("Cannot prepare captured frames for RoMa.");
 			}
@@ -274,10 +280,13 @@ void FrameProcessor::matchPair(std::size_t pairIndex)
 				throw std::runtime_error("RoMa inference failed.");
 			}
 
+			RoMaMatcher::Options matchOptions;
+			matchOptions.modelSize = inputSize;
 			const std::vector<roma::Match2D> matches = RoMaMatcher::extract(
 				outputs[0], outputs[1],
 				tensorA.width, tensorA.height,
-				tensorB.width, tensorB.height);
+				tensorB.width, tensorB.height,
+				matchOptions);
 			points = roma::buildCloud(
 				m_pairs[pairIndex].leftCalibration, m_pairs[pairIndex].rightCalibration,
 				matches, leftImage, m_cylinder);

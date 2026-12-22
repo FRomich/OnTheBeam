@@ -61,6 +61,8 @@ target_sources(${PROJECT_NAME}
         RoMaMatcher.cpp
         RoMaCloud.cpp
         RoMaDialog.cpp
+        EngineLayout.cpp
+        EngineBuildDialog.cpp
         MainWindow.ui
         CameraWidget.ui
         AddCameraDialog.ui
@@ -69,6 +71,8 @@ target_sources(${PROJECT_NAME}
         View3DPoseDialog.ui
         res/markers.qrc
         BoundingCylinderCalibrationDialog.ui
+        RoMaDialog.ui
+        EngineBuildDialog.ui
         TensorRTModel.cpp
 
     PUBLIC
@@ -109,6 +113,8 @@ target_sources(${PROJECT_NAME}
         RoMaMatcher.h
         RoMaCloud.h
         RoMaDialog.h
+        EngineLayout.h
+        EngineBuildDialog.h
 )
 
 

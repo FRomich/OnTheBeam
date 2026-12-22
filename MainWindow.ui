@@ -64,14 +64,14 @@
              <property name="frameShape">
               <enum>QFrame::Shape::NoFrame</enum>
              </property>
-             <property name="widgetResizable">
-              <bool>true</bool>
+             <property name="verticalScrollBarPolicy">
+              <enum>Qt::ScrollBarPolicy::ScrollBarAsNeeded</enum>
              </property>
              <property name="horizontalScrollBarPolicy">
               <enum>Qt::ScrollBarPolicy::ScrollBarAsNeeded</enum>
              </property>
-             <property name="verticalScrollBarPolicy">
-              <enum>Qt::ScrollBarPolicy::ScrollBarAsNeeded</enum>
+             <property name="widgetResizable">
+              <bool>true</bool>
              </property>
              <widget class="QWidget" name="camerasScrollContents">
               <property name="geometry">
@@ -79,10 +79,13 @@
                 <x>0</x>
                 <y>0</y>
                 <width>540</width>
-                <height>420</height>
+                <height>167</height>
                </rect>
               </property>
               <layout class="QGridLayout" name="camerasLayout">
+               <property name="sizeConstraint">
+                <enum>QLayout::SizeConstraint::SetMinimumSize</enum>
+               </property>
                <property name="leftMargin">
                 <number>0</number>
                </property>
@@ -95,14 +98,8 @@
                <property name="bottomMargin">
                 <number>0</number>
                </property>
-               <property name="horizontalSpacing">
+               <property name="spacing">
                 <number>8</number>
-               </property>
-               <property name="verticalSpacing">
-                <number>8</number>
-               </property>
-               <property name="sizeConstraint">
-                <enum>QLayout::SizeConstraint::SetMinimumSize</enum>
                </property>
               </layout>
              </widget>
@@ -138,6 +135,8 @@
     <addaction name="actionCameraCalibration"/>
     <addaction name="actionView3DPose"/>
     <addaction name="actionBoundingCylinderCalibration"/>
+    <addaction name="actionRoMa"/>
+    <addaction name="actionBuildRoMaEngine"/>
    </widget>
    <widget class="QMenu" name="menuDevice">
     <property name="title">
@@ -271,6 +270,7 @@
    <addaction name="actionBoundingCylinderCalibration"/>
    <addaction name="actionView3DPose"/>
    <addaction name="actionRoMa"/>
+   <addaction name="actionBuildRoMaEngine"/>
    <addaction name="separator"/>
    <addaction name="actionAddCamera"/>
   </widget>
@@ -328,6 +328,14 @@
   <action name="actionRoMa">
    <property name="text">
     <string>RoMa</string>
+   </property>
+   <property name="menuRole">
+    <enum>QAction::MenuRole::NoRole</enum>
+   </property>
+  </action>
+  <action name="actionBuildRoMaEngine">
+   <property name="text">
+    <string>Build RoMa engine</string>
    </property>
    <property name="menuRole">
     <enum>QAction::MenuRole::NoRole</enum>

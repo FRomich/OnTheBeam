@@ -1,6 +1,8 @@
 #include "RoMaDialog.h"
+#include "ui_RoMaDialog.h"
 
 #include "CameraImageLoader.h"
+#include "EngineLayout.h"
 #include "MessageLog.h"
 #include "RoMaCloud.h"
 #include "RoMaMatcher.h"
@@ -11,13 +13,12 @@
 #include <QComboBox>
 #include <QElapsedTimer>
 #include <QFileDialog>
-#include <QFormLayout>
-#include <QHBoxLayout>
+#include <QFileInfo>
 #include <QLabel>
 #include <QLineEdit>
 #include <QMessageBox>
 #include <QPushButton>
-#include <QVBoxLayout>
+#include <QSignalBlocker>
 
 #include <exception>
 #include <vector>
@@ -25,85 +26,116 @@
 RoMaDialog::RoMaDialog(TensorRTModel& model,
 	const std::vector<geometry::CameraCalibration>& calibrations,
 	const geometry::BoundingCylinder& cylinder,
+	bool allowModelReload,
 	QWidget* parent)
 	: QDialog(parent)
+	, ui(std::make_unique<Ui::RoMaDialog>())
 	, m_model(model)
 	, m_calibrations(calibrations)
 	, m_cylinder(cylinder)
+	, m_allowModelReload(allowModelReload)
 {
-	setWindowTitle(tr("RoMa"));
-	resize(640, 240);
+	ui->setupUi(this);
 
-	auto* layout = new QVBoxLayout(this);
-	auto* formLayout = new QFormLayout;
-
-	m_photoAPath = new QLineEdit(this);
-	m_photoAPath->setReadOnly(true);
-	auto* browseAButton = new QPushButton(tr("Browse..."), this);
-	auto* photoALayout = new QHBoxLayout;
-	photoALayout->addWidget(m_photoAPath);
-	photoALayout->addWidget(browseAButton);
-
-	m_photoBPath = new QLineEdit(this);
-	m_photoBPath->setReadOnly(true);
-	auto* browseBButton = new QPushButton(tr("Browse..."), this);
-	auto* photoBLayout = new QHBoxLayout;
-	photoBLayout->addWidget(m_photoBPath);
-	photoBLayout->addWidget(browseBButton);
-
-	m_calibrationAComboBox = new QComboBox(this);
-	m_calibrationBComboBox = new QComboBox(this);
 	for (const geometry::CameraCalibration& calibration : m_calibrations)
 	{
 		const QString name = QString::fromStdString(calibration.name());
-		m_calibrationAComboBox->addItem(name);
-		m_calibrationBComboBox->addItem(name);
+		ui->calibrationAComboBox->addItem(name);
+		ui->calibrationBComboBox->addItem(name);
 	}
-	if (m_calibrationBComboBox->count() > 1)
+	if (ui->calibrationBComboBox->count() > 1)
 	{
-		m_calibrationBComboBox->setCurrentIndex(1);
+		ui->calibrationBComboBox->setCurrentIndex(1);
 	}
 
-	m_timeLabel = new QLabel(tr("Processing time: -"), this);
-	m_statusLabel = new QLabel(this);
-	m_statusLabel->setWordWrap(true);
+	selectModeForLoadedModel();
+	ui->comboBox->setEnabled(m_allowModelReload);
 
-	formLayout->addRow(tr("Photo A:"), photoALayout);
-	formLayout->addRow(tr("Photo B:"), photoBLayout);
-	formLayout->addRow(tr("Calibration A:"), m_calibrationAComboBox);
-	formLayout->addRow(tr("Calibration B:"), m_calibrationBComboBox);
-	formLayout->addRow(tr("Time:"), m_timeLabel);
-	layout->addLayout(formLayout);
-	layout->addWidget(m_statusLabel);
-
-	auto* buttonsLayout = new QHBoxLayout;
-	m_exportButton = new QPushButton(tr("Export XYZ"), this);
-	auto* closeButton = new QPushButton(tr("Close"), this);
-	buttonsLayout->addStretch();
-	buttonsLayout->addWidget(m_exportButton);
-	buttonsLayout->addWidget(closeButton);
-	layout->addLayout(buttonsLayout);
-
-	connect(browseAButton, &QPushButton::clicked, this, &RoMaDialog::choosePhotoA);
-	connect(browseBButton, &QPushButton::clicked, this, &RoMaDialog::choosePhotoB);
-	connect(m_calibrationAComboBox, qOverload<int>(&QComboBox::currentIndexChanged),
+	connect(ui->browseAButton, &QPushButton::clicked, this, &RoMaDialog::choosePhotoA);
+	connect(ui->browseBButton, &QPushButton::clicked, this, &RoMaDialog::choosePhotoB);
+	connect(ui->calibrationAComboBox, qOverload<int>(&QComboBox::currentIndexChanged),
 		this, [this](int) { updateExportButton(); });
-	connect(m_calibrationBComboBox, qOverload<int>(&QComboBox::currentIndexChanged),
+	connect(ui->calibrationBComboBox, qOverload<int>(&QComboBox::currentIndexChanged),
 		this, [this](int) { updateExportButton(); });
-	connect(m_exportButton, &QPushButton::clicked, this, &RoMaDialog::exportXyz);
-	connect(closeButton, &QPushButton::clicked, this, &QDialog::reject);
+	connect(ui->comboBox, qOverload<int>(&QComboBox::currentIndexChanged),
+		this, &RoMaDialog::applyMode);
+	connect(ui->exportButton, &QPushButton::clicked, this, &RoMaDialog::exportXyz);
+	connect(ui->closeButton, &QPushButton::clicked, this, &QDialog::reject);
 
 	updateExportButton();
 }
 
+RoMaDialog::~RoMaDialog() = default;
+
+void RoMaDialog::selectModeForLoadedModel()
+{
+	const QString loadedMode = EngineLayout::modeForSize(m_model.inputSize());
+	const int index = loadedMode.isEmpty() ? 0 : ui->comboBox->findText(loadedMode);
+	m_modeIndex = index >= 0 ? index : 0;
+	const QSignalBlocker blocker(ui->comboBox);
+	ui->comboBox->setCurrentIndex(m_modeIndex);
+}
+
+int RoMaDialog::currentInputSize() const
+{
+	if (m_model.isLoaded() && m_model.inputSize() > 0)
+	{
+		return m_model.inputSize();
+	}
+	return EngineLayout::inputSize(ui->comboBox->currentText());
+}
+
+void RoMaDialog::applyMode(int index)
+{
+	if (!m_allowModelReload)
+	{
+		const QSignalBlocker blocker(ui->comboBox);
+		ui->comboBox->setCurrentIndex(m_modeIndex);
+		return;
+	}
+
+	const QString mode = ui->comboBox->itemText(index);
+	const QString enginePath = EngineLayout::enginePath(mode);
+	if (!QFileInfo::exists(enginePath))
+	{
+		QMessageBox::warning(this, tr("RoMa"),
+			tr("Engine for mode %1 is not built yet.").arg(mode));
+		const QSignalBlocker blocker(ui->comboBox);
+		ui->comboBox->setCurrentIndex(m_modeIndex);
+		return;
+	}
+
+	if (m_model.isLoaded() && m_model.inputSize() == EngineLayout::inputSize(mode))
+	{
+		m_modeIndex = index;
+		return;
+	}
+
+	QApplication::setOverrideCursor(Qt::WaitCursor);
+	const bool loaded = m_model.load(enginePath.toStdString());
+	QApplication::restoreOverrideCursor();
+	if (!loaded)
+	{
+		QMessageBox::critical(this, tr("RoMa"),
+			tr("Cannot load engine for mode %1.").arg(mode));
+		const QSignalBlocker blocker(ui->comboBox);
+		ui->comboBox->setCurrentIndex(m_modeIndex);
+		selectModeForLoadedModel();
+		return;
+	}
+
+	m_modeIndex = index;
+	LOG_MESSAGE(tr("RoMa mode set to %1").arg(mode), LOG_STANDARD);
+}
+
 void RoMaDialog::choosePhotoA()
 {
-	choosePhoto(m_photoAPath, m_imageA, tr("Select photo A"));
+	choosePhoto(ui->photoAPathLineEdit, m_imageA, tr("Select photo A"));
 }
 
 void RoMaDialog::choosePhotoB()
 {
-	choosePhoto(m_photoBPath, m_imageB, tr("Select photo B"));
+	choosePhoto(ui->photoBPathLineEdit, m_imageB, tr("Select photo B"));
 }
 
 bool RoMaDialog::choosePhoto(QLineEdit* pathEdit, QImage& image, const QString& title)
@@ -123,9 +155,9 @@ bool RoMaDialog::choosePhoto(QLineEdit* pathEdit, QImage& image, const QString& 
 void RoMaDialog::updateExportButton()
 {
 	const bool ready = !m_imageA.isNull() && !m_imageB.isNull() &&
-		m_calibrationAComboBox->currentIndex() >= 0 &&
-		m_calibrationBComboBox->currentIndex() >= 0;
-	m_exportButton->setEnabled(ready);
+		ui->calibrationAComboBox->currentIndex() >= 0 &&
+		ui->calibrationBComboBox->currentIndex() >= 0;
+	ui->exportButton->setEnabled(ready);
 }
 
 void RoMaDialog::exportXyz()
@@ -136,8 +168,15 @@ void RoMaDialog::exportXyz()
 		return;
 	}
 
-	const int calibrationAIndex = m_calibrationAComboBox->currentIndex();
-	const int calibrationBIndex = m_calibrationBComboBox->currentIndex();
+	const int inputSize = currentInputSize();
+	if (inputSize <= 0)
+	{
+		QMessageBox::critical(this, tr("RoMa"), tr("RoMa model input size is unknown."));
+		return;
+	}
+
+	const int calibrationAIndex = ui->calibrationAComboBox->currentIndex();
+	const int calibrationBIndex = ui->calibrationBComboBox->currentIndex();
 	if (calibrationAIndex < 0 || calibrationBIndex < 0 ||
 		calibrationAIndex >= static_cast<int>(m_calibrations.size()) ||
 		calibrationBIndex >= static_cast<int>(m_calibrations.size()))
@@ -153,7 +192,7 @@ void RoMaDialog::exportXyz()
 	}
 
 	QApplication::setOverrideCursor(Qt::WaitCursor);
-	m_exportButton->setEnabled(false);
+	ui->exportButton->setEnabled(false);
 
 	QElapsedTimer timer;
 	timer.start();
@@ -165,8 +204,8 @@ void RoMaDialog::exportXyz()
 
 	try
 	{
-		if (!RoMaProcessor::prepare(m_imageA, tensorA) ||
-			!RoMaProcessor::prepare(m_imageB, tensorB))
+		if (!RoMaProcessor::prepare(m_imageA, tensorA, inputSize) ||
+			!RoMaProcessor::prepare(m_imageB, tensorB, inputSize))
 		{
 			throw std::runtime_error("Cannot prepare photos for RoMa.");
 		}
@@ -176,10 +215,13 @@ void RoMaDialog::exportXyz()
 			throw std::runtime_error("RoMa inference failed.");
 		}
 
+		RoMaMatcher::Options matchOptions;
+		matchOptions.modelSize = inputSize;
 		matches = RoMaMatcher::extract(
 			outputs[0], outputs[1],
 			tensorA.width, tensorA.height,
-			tensorB.width, tensorB.height);
+			tensorB.width, tensorB.height,
+			matchOptions);
 	}
 	catch (const std::exception& exception)
 	{
@@ -190,7 +232,7 @@ void RoMaDialog::exportXyz()
 	}
 
 	const qint64 processingMs = timer.elapsed();
-	m_timeLabel->setText(tr("Processing time: %1 ms").arg(processingMs));
+	ui->label->setText(tr("Processing time: %1 ms").arg(processingMs));
 	LOG_MESSAGE(tr("RoMa photo processing finished in %1 ms, matches: %2")
 		.arg(processingMs).arg(matches.size()), LOG_STANDARD);
 
@@ -233,7 +275,7 @@ void RoMaDialog::exportXyz()
 		this, tr("Export XYZ"), QString(), tr("XYZ point cloud (*.xyz);;All files (*.*)"));
 	if (xyzPath.isEmpty())
 	{
-		m_statusLabel->setText(tr("Processed %1 matches in %2 ms. XYZ export cancelled.")
+		ui->label->setText(tr("Processed %1 matches in %2 ms. XYZ export cancelled.")
 			.arg(matches.size()).arg(processingMs));
 		return;
 	}
@@ -248,7 +290,7 @@ void RoMaDialog::exportXyz()
 		return;
 	}
 
-	m_statusLabel->setText(tr("Exported %1 points to %2. Processing time: %3 ms.")
+	ui->label->setText(tr("Exported %1 points to %2. Processing time: %3 ms.")
 		.arg(points.size()).arg(xyzPath).arg(processingMs));
 	LOG_MESSAGE(tr("Exported %1 XYZ points to '%2'").arg(points.size()).arg(xyzPath), LOG_STANDARD);
 	QMessageBox::information(this, tr("RoMa"),

@@ -58,6 +58,7 @@ class TensorRTModel::Impl
 public:
     std::unique_ptr<nvinfer1::IRuntime> runtime;
     std::unique_ptr<nvinfer1::ICudaEngine> engine;
+    int inputSize = 0;
 
     struct TensorInfo
     {
@@ -90,9 +91,15 @@ public:
 
     ~Impl()
     {
+        reset();
+    }
+
+    void reset()
+    {
         executionSlots.clear();
         engine.reset();
         runtime.reset();
+        inputSize = 0;
     }
 
     bool createSlot()
@@ -150,6 +157,8 @@ public:
 
     bool initialize(const std::string& enginePath)
     {
+        reset();
+
         // Read serialized engine
         std::ifstream file(enginePath, std::ios::binary | std::ios::ate);
 
@@ -187,6 +196,7 @@ public:
         if (!runtime)
         {
             qDebug() << "Cannot create TensorRT runtime\n";
+            reset();
             return false;
         }
 
@@ -201,6 +211,7 @@ public:
         if (!engine)
         {
             qDebug() << "Cannot deserialize TensorRT engine\n";
+            reset();
             return false;
         }
 
@@ -212,17 +223,29 @@ public:
         for (int32_t i = 0; i < tensorCount; ++i)
         {
             const char* name = engine->getIOTensorName(i);
+            const nvinfer1::Dims dimensions = engine->getTensorShape(name);
             qDebug()
                 << (engine->getTensorIOMode(name) == nvinfer1::TensorIOMode::kINPUT
                     ? "[INPUT]  "
                     : "[OUTPUT] ")
                 << name
                 << " | Type: " << dataTypeName(engine->getTensorDataType(name))
-                << " | Shape: " << dimensionsToString(engine->getTensorShape(name))
+                << " | Shape: " << dimensionsToString(dimensions)
                 << '\n';
+
+            if (engine->getTensorIOMode(name) == nvinfer1::TensorIOMode::kINPUT &&
+                dimensions.nbDims >= 4 && dimensions.d[2] > 0)
+            {
+                inputSize = dimensions.d[2];
+            }
         }
 
-        return createSlot();
+        if (!createSlot())
+        {
+            reset();
+            return false;
+        }
+        return true;
     }
 
     static size_t tensorVolume(const nvinfer1::Dims& dims)
@@ -298,6 +321,11 @@ TensorRTModel::~TensorRTModel() = default;
 bool TensorRTModel::load(const std::string& enginePath)
 {
     return m_impl->initialize(enginePath);
+}
+
+int TensorRTModel::inputSize() const noexcept
+{
+    return m_impl ? m_impl->inputSize : 0;
 }
 
 bool TensorRTModel::infer(

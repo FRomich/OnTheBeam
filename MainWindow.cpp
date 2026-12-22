@@ -10,6 +10,8 @@
 #include "View3DPoseDialog.h"
 #include "TensorRTModel.h"
 #include "RoMaDialog.h"
+#include "EngineBuildDialog.h"
+#include "EngineLayout.h"
 
 #include <QAction>
 #include <QComboBox>
@@ -61,7 +63,8 @@ MainWindow::MainWindow(QWidget* parent)
 	LOG_MESSAGE(tr("Console initialized"), LOG_STANDARD);
 
 	m_romaModel = std::make_unique<TensorRTModel>();
-	if (!m_romaModel->load("..\\..\\..\\engine\\romav2_turbo_ref.engine"))
+	const QString turboEnginePath = EngineLayout::enginePath(QStringLiteral("turbo"));
+	if (!m_romaModel->load(turboEnginePath.toStdString()))
 	{
 		LOG_MESSAGE(tr("Model loading failed"), LOG_ERROR);
 	}
@@ -90,6 +93,9 @@ MainWindow::MainWindow(QWidget* parent)
 
 	connect(ui->actionRoMa, &QAction::triggered,
 		this, &MainWindow::openRoMa);
+
+	connect(ui->actionBuildRoMaEngine, &QAction::triggered,
+		this, &MainWindow::openEngineBuildDialog);
 
 	connect(ui->actionAddCamera, &QAction::triggered,
 		this, &MainWindow::openAddCameraDialog);
@@ -280,7 +286,25 @@ void MainWindow::openRoMa()
 		return;
 	}
 
-	RoMaDialog dialog(*m_romaModel, m_cameraCalibrations, m_boundingCylinder, this);
+	const bool allowModelReload = !m_cameraManager ||
+		(!m_cameraManager->isCapturing() && !m_cameraManager->isCaptureStarting());
+	RoMaDialog dialog(*m_romaModel, m_cameraCalibrations, m_boundingCylinder,
+		allowModelReload, this);
+	dialog.exec();
+}
+
+void MainWindow::openEngineBuildDialog()
+{
+	if (m_cameraManager &&
+		(m_cameraManager->isCapturing() || m_cameraManager->isCaptureStarting()))
+	{
+		QMessageBox::information(this, tr("Build RoMa engine"),
+			tr("Stop camera capture before building a RoMa engine."));
+		return;
+	}
+
+	LOG_MESSAGE(tr("Opened RoMa engine builder"), LOG_STANDARD);
+	EngineBuildDialog dialog(this);
 	dialog.exec();
 }
 

@@ -7,8 +7,6 @@
 class RoMaProcessor
 {
 public:
-	static constexpr int InputSize = 320;
-
 	struct ImageTensor
 	{
 		std::vector<float> data;
@@ -16,5 +14,5 @@ public:
 		int height = 0;
 	};
 
-	static bool prepare(const QImage& image, ImageTensor& output);
+	static bool prepare(const QImage& image, ImageTensor& output, int inputSize);
 };

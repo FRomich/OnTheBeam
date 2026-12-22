@@ -7,13 +7,16 @@
 #include <QImage>
 #include <QString>
 
+#include <memory>
 #include <vector>
 
-class QComboBox;
-class QLabel;
 class QLineEdit;
-class QPushButton;
 class TensorRTModel;
+
+namespace Ui
+{
+	class RoMaDialog;
+}
 
 class RoMaDialog final : public QDialog
 {
@@ -23,26 +26,28 @@ public:
 	RoMaDialog(TensorRTModel& model,
 		const std::vector<geometry::CameraCalibration>& calibrations,
 		const geometry::BoundingCylinder& cylinder,
+		bool allowModelReload,
 		QWidget* parent = nullptr);
+	~RoMaDialog() override;
 
-private:
+private slots:
 	void choosePhotoA();
 	void choosePhotoB();
+	void applyMode(int index);
 	void exportXyz();
 	void updateExportButton();
-	bool choosePhoto(QLineEdit* pathEdit, QImage& image, const QString& title);
 
+private:
+	bool choosePhoto(QLineEdit* pathEdit, QImage& image, const QString& title);
+	void selectModeForLoadedModel();
+	int currentInputSize() const;
+
+	std::unique_ptr<Ui::RoMaDialog> ui;
 	TensorRTModel& m_model;
 	const std::vector<geometry::CameraCalibration>& m_calibrations;
 	geometry::BoundingCylinder m_cylinder;
-
-	QLineEdit* m_photoAPath = nullptr;
-	QLineEdit* m_photoBPath = nullptr;
-	QComboBox* m_calibrationAComboBox = nullptr;
-	QComboBox* m_calibrationBComboBox = nullptr;
-	QLabel* m_timeLabel = nullptr;
-	QLabel* m_statusLabel = nullptr;
-	QPushButton* m_exportButton = nullptr;
+	bool m_allowModelReload = true;
+	int m_modeIndex = 0;
 
 	QImage m_imageA;
 	QImage m_imageB;

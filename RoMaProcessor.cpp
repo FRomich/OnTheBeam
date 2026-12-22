@@ -1,10 +1,10 @@
 #include "RoMaProcessor.h"
 
-bool RoMaProcessor::prepare(const QImage& image, ImageTensor& output)
+bool RoMaProcessor::prepare(const QImage& image, ImageTensor& output, int inputSize)
 {
 	output = {};
 
-	if (image.isNull() || image.width() <= 0 || image.height() <= 0)
+	if (image.isNull() || image.width() <= 0 || image.height() <= 0 || inputSize <= 0)
 	{
 		return false;
 	}
@@ -16,8 +16,8 @@ bool RoMaProcessor::prepare(const QImage& image, ImageTensor& output)
 	}
 
 	const QImage resized = rgb.scaled(
-		InputSize,
-		InputSize,
+		inputSize,
+		inputSize,
 		Qt::IgnoreAspectRatio,
 		Qt::SmoothTransformation).convertToFormat(QImage::Format_RGB888);
 	if (resized.isNull())
@@ -25,17 +25,17 @@ bool RoMaProcessor::prepare(const QImage& image, ImageTensor& output)
 		return false;
 	}
 
-	const int plane = InputSize * InputSize;
+	const int plane = inputSize * inputSize;
 	output.data.resize(static_cast<size_t>(3 * plane));
 	output.width = image.width();
 	output.height = image.height();
 
-	for (int y = 0; y < InputSize; ++y)
+	for (int y = 0; y < inputSize; ++y)
 	{
 		const uchar* row = resized.constScanLine(y);
-		for (int x = 0; x < InputSize; ++x)
+		for (int x = 0; x < inputSize; ++x)
 		{
-			const int pixel = y * InputSize + x;
+			const int pixel = y * inputSize + x;
 			output.data[static_cast<size_t>(pixel)] =
 				static_cast<float>(row[3 * x + 0]) / 255.0f;
 			output.data[static_cast<size_t>(plane + pixel)] =

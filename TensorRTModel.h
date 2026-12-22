@@ -14,6 +14,7 @@ public:
     TensorRTModel& operator=(const TensorRTModel&) = delete;
 
     bool load(const std::string& enginePath);
+    int inputSize() const noexcept;
 
     bool infer(
         const std::vector<std::vector<float>>& inputs,
