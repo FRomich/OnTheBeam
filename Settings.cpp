@@ -1,5 +1,7 @@
 #include "Settings.h"
 
+#include "EngineLayout.h"
+
 #include <QDebug>
 #include <QSettings>
 #include <QVariantList>
@@ -307,6 +309,70 @@ void settings::Settings::saveBoundingCylinder(const geometry::BoundingCylinder& 
 	if (settings.status() != QSettings::NoError)
 	{
 		throw std::runtime_error(std::string("Failed to write bounding cylinder to QSettings. Status: ") +
+			std::to_string(static_cast<int>(settings.status())));
+	}
+}
+
+RoMaSettings settings::Settings::loadRoMaSettings() const
+{
+	RoMaSettings romaSettings;
+	QSettings settings;
+	if (!settings.contains("roma/mode") &&
+		!settings.contains("roma/maxMatches") &&
+		!settings.contains("roma/minOverlap"))
+	{
+		return romaSettings;
+	}
+
+	const QString mode = settings.value("roma/mode", romaSettings.mode).toString();
+	if (EngineLayout::modes().contains(mode))
+	{
+		romaSettings.mode = mode;
+	}
+
+	bool maxMatchesOk = false;
+	const int maxMatches = settings.value("roma/maxMatches", romaSettings.maxMatches).toInt(&maxMatchesOk);
+	if (maxMatchesOk && maxMatches > 0)
+	{
+		romaSettings.maxMatches = maxMatches;
+	}
+
+	bool minOverlapOk = false;
+	const float minOverlap = settings.value("roma/minOverlap", romaSettings.minOverlap).toFloat(&minOverlapOk);
+	if (minOverlapOk && std::isfinite(minOverlap) && minOverlap >= 0.0f && minOverlap <= 1.0f)
+	{
+		romaSettings.minOverlap = minOverlap;
+	}
+
+	return romaSettings;
+}
+
+void settings::Settings::saveRoMaSettings(const RoMaSettings& romaSettings) const
+{
+	if (!EngineLayout::modes().contains(romaSettings.mode))
+	{
+		throw std::invalid_argument("RoMa mode is invalid.");
+	}
+	if (romaSettings.maxMatches <= 0)
+	{
+		throw std::invalid_argument("RoMa maxMatches must be positive.");
+	}
+	if (!std::isfinite(romaSettings.minOverlap) ||
+		romaSettings.minOverlap < 0.0f ||
+		romaSettings.minOverlap > 1.0f)
+	{
+		throw std::invalid_argument("RoMa minOverlap must be in range [0, 1].");
+	}
+
+	QSettings settings;
+	settings.setValue("roma/mode", romaSettings.mode);
+	settings.setValue("roma/maxMatches", romaSettings.maxMatches);
+	settings.setValue("roma/minOverlap", romaSettings.minOverlap);
+	settings.sync();
+
+	if (settings.status() != QSettings::NoError)
+	{
+		throw std::runtime_error(std::string("Failed to write RoMa settings to QSettings. Status: ") +
 			std::to_string(static_cast<int>(settings.status())));
 	}
 }

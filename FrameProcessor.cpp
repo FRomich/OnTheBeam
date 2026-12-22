@@ -21,12 +21,14 @@
 #include <utility>
 
 FrameProcessor::FrameProcessor(std::shared_ptr<FrameBuffer> frameBuffer, QString outputDirectory,
-	TensorRTModel* model, std::vector<StereoPair> pairs, geometry::BoundingCylinder cylinder)
+	TensorRTModel* model, std::vector<StereoPair> pairs, geometry::BoundingCylinder cylinder,
+	RoMaSettings romaSettings)
 	: m_frameBuffer(std::move(frameBuffer))
 	, m_outputDirectory(std::move(outputDirectory))
 	, m_model(model)
 	, m_pairs(std::move(pairs))
 	, m_cylinder(std::move(cylinder))
+	, m_romaSettings(std::move(romaSettings))
 {
 }
 
@@ -282,6 +284,8 @@ void FrameProcessor::matchPair(std::size_t pairIndex)
 
 			RoMaMatcher::Options matchOptions;
 			matchOptions.modelSize = inputSize;
+			matchOptions.maxMatches = m_romaSettings.maxMatches;
+			matchOptions.minOverlap = m_romaSettings.minOverlap;
 			const std::vector<roma::Match2D> matches = RoMaMatcher::extract(
 				outputs[0], outputs[1],
 				tensorA.width, tensorA.height,

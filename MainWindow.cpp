@@ -19,6 +19,7 @@
 #include <QDebug>
 #include <QDialog>
 #include <QFileDialog>
+#include <QFileInfo>
 #include <QMessageBox>
 #include <QDir>
 #include <QSignalBlocker>
@@ -62,19 +63,31 @@ MainWindow::MainWindow(QWidget* parent)
 	m_messageLog->setAutoRefresh(true);
 	LOG_MESSAGE(tr("Console initialized"), LOG_STANDARD);
 
+	const settings::Settings startupSettings;
+	m_romaSettings = startupSettings.loadRoMaSettings();
+
 	m_romaModel = std::make_unique<TensorRTModel>();
+	const QString preferredEnginePath = EngineLayout::enginePath(m_romaSettings.mode);
 	const QString turboEnginePath = EngineLayout::enginePath(QStringLiteral("turbo"));
-	if (!m_romaModel->load(turboEnginePath.toStdString()))
+	QString enginePath = preferredEnginePath;
+	if (!QFileInfo::exists(enginePath) && m_romaSettings.mode != QLatin1String("turbo"))
+	{
+		LOG_MESSAGE(tr("RoMa engine for mode %1 is missing, falling back to turbo")
+			.arg(m_romaSettings.mode), LOG_WARNING);
+		m_romaSettings.mode = QStringLiteral("turbo");
+		enginePath = turboEnginePath;
+	}
+	if (!m_romaModel->load(enginePath.toStdString()))
 	{
 		LOG_MESSAGE(tr("Model loading failed"), LOG_ERROR);
 	}
 	else
 	{
-		LOG_MESSAGE(tr("Model loaded successfully"), LOG_STANDARD);
+		LOG_MESSAGE(tr("Model loaded successfully: %1").arg(m_romaSettings.mode), LOG_STANDARD);
 	}
 
 	m_cameraManager = std::make_unique<CameraManager>(
-		m_cameraCalibrations, ui->camerasLayout, this, *m_romaModel, m_boundingCylinder);
+		m_cameraCalibrations, ui->camerasLayout, this, *m_romaModel, m_boundingCylinder, m_romaSettings);
 	connect(m_cameraManager.get(), &CameraManager::captureStartFinished,
 		this, &MainWindow::onCaptureStartFinished);
 	connect(m_cameraManager.get(), &CameraManager::discoveryFinished,
@@ -288,7 +301,7 @@ void MainWindow::openRoMa()
 
 	const bool allowModelReload = !m_cameraManager ||
 		(!m_cameraManager->isCapturing() && !m_cameraManager->isCaptureStarting());
-	RoMaDialog dialog(*m_romaModel, m_cameraCalibrations, m_boundingCylinder,
+	RoMaDialog dialog(*m_romaModel, m_romaSettings, m_cameraCalibrations, m_boundingCylinder,
 		allowModelReload, this);
 	dialog.exec();
 }

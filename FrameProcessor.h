@@ -4,6 +4,7 @@
 #include "CameraCalibration.h"
 #include "FrameBuffer.h"
 #include "RoMaCloud.h"
+#include "Settings.h"
 
 #include <QByteArray>
 #include <QImage>
@@ -35,7 +36,7 @@ public:
 
 	FrameProcessor(std::shared_ptr<FrameBuffer> frameBuffer, QString outputDirectory,
 		TensorRTModel* model, std::vector<StereoPair> pairs,
-		geometry::BoundingCylinder cylinder);
+		geometry::BoundingCylinder cylinder, RoMaSettings romaSettings);
 	~FrameProcessor();
 
 	FrameProcessor(const FrameProcessor&) = delete;
@@ -71,6 +72,7 @@ private:
 	TensorRTModel* m_model = nullptr;
 	std::vector<StereoPair> m_pairs;
 	geometry::BoundingCylinder m_cylinder;
+	RoMaSettings m_romaSettings;
 	std::map<std::string, std::map<std::uint64_t, QImage>> m_pendingFrames;
 	std::map<std::uint64_t, std::map<std::size_t, std::vector<roma::ColoredPoint>>> m_pendingClouds;
 	std::map<std::uint64_t, std::chrono::steady_clock::time_point> m_sequenceStartedAt;

@@ -2,6 +2,7 @@
 
 #include "BoundingCylinder.h"
 #include "CameraCalibration.h"
+#include "Settings.h"
 #include <CameraSdk/Camera.h>
 
 #include <QObject>
@@ -30,7 +31,8 @@ class CameraManager final : public QObject
 public:
 	CameraManager(std::vector<geometry::CameraCalibration>& calibrations,
 		QGridLayout* camerasLayout, QWidget* dialogParent,
-		TensorRTModel& romaModel, const geometry::BoundingCylinder& cylinder);
+		TensorRTModel& romaModel, const geometry::BoundingCylinder& cylinder,
+		const RoMaSettings& romaSettings);
 	~CameraManager() override;
 
 	void loadAndShowCameras();
@@ -82,6 +84,7 @@ private:
 	QWidget* m_dialogParent;
 	TensorRTModel& m_romaModel;
 	const geometry::BoundingCylinder& m_cylinder;
+	const RoMaSettings& m_romaSettings;
 	std::vector<std::unique_ptr<camera_sdk::ICamera>> m_captureCameras;
 	std::unordered_set<std::string> m_capturingCameraIds;
 	std::shared_ptr<FrameBuffer> m_frameBuffer;

@@ -23,13 +23,15 @@
 
 CameraManager::CameraManager(std::vector<geometry::CameraCalibration>& calibrations,
 	QGridLayout* camerasLayout, QWidget* dialogParent,
-	TensorRTModel& romaModel, const geometry::BoundingCylinder& cylinder)
+	TensorRTModel& romaModel, const geometry::BoundingCylinder& cylinder,
+	const RoMaSettings& romaSettings)
 	: QObject(nullptr)
 	, m_calibrations(calibrations)
 	, m_camerasLayout(camerasLayout)
 	, m_dialogParent(dialogParent)
 	, m_romaModel(romaModel)
 	, m_cylinder(cylinder)
+	, m_romaSettings(romaSettings)
 {
 	m_worker = std::thread(&CameraManager::workerLoop, this);
 }
@@ -316,7 +318,7 @@ bool CameraManager::startCaptureBlocking()
 	const QString outputDirectory = QDir(QCoreApplication::applicationDirPath())
 		.filePath(QStringLiteral("output"));
 	m_frameProcessor = std::make_unique<FrameProcessor>(
-		m_frameBuffer, outputDirectory, &m_romaModel, std::move(pairs), m_cylinder);
+		m_frameBuffer, outputDirectory, &m_romaModel, std::move(pairs), m_cylinder, m_romaSettings);
 	if (!m_frameProcessor->start())
 	{
 		m_frameProcessor.reset();

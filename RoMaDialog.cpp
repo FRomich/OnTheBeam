@@ -7,10 +7,12 @@
 #include "RoMaCloud.h"
 #include "RoMaMatcher.h"
 #include "RoMaProcessor.h"
+#include "Settings.h"
 #include "TensorRTModel.h"
 
 #include <QApplication>
 #include <QComboBox>
+#include <QDoubleSpinBox>
 #include <QElapsedTimer>
 #include <QFileDialog>
 #include <QFileInfo>
@@ -19,11 +21,14 @@
 #include <QMessageBox>
 #include <QPushButton>
 #include <QSignalBlocker>
+#include <QSpinBox>
 
+#include <cmath>
 #include <exception>
 #include <vector>
 
 RoMaDialog::RoMaDialog(TensorRTModel& model,
+	RoMaSettings& romaSettings,
 	const std::vector<geometry::CameraCalibration>& calibrations,
 	const geometry::BoundingCylinder& cylinder,
 	bool allowModelReload,
@@ -31,6 +36,7 @@ RoMaDialog::RoMaDialog(TensorRTModel& model,
 	: QDialog(parent)
 	, ui(std::make_unique<Ui::RoMaDialog>())
 	, m_model(model)
+	, m_romaSettings(romaSettings)
 	, m_calibrations(calibrations)
 	, m_cylinder(cylinder)
 	, m_allowModelReload(allowModelReload)
@@ -48,7 +54,7 @@ RoMaDialog::RoMaDialog(TensorRTModel& model,
 		ui->calibrationBComboBox->setCurrentIndex(1);
 	}
 
-	selectModeForLoadedModel();
+	restoreSavedSettings();
 	ui->comboBox->setEnabled(m_allowModelReload);
 
 	connect(ui->browseAButton, &QPushButton::clicked, this, &RoMaDialog::choosePhotoA);
@@ -60,20 +66,36 @@ RoMaDialog::RoMaDialog(TensorRTModel& model,
 	connect(ui->comboBox, qOverload<int>(&QComboBox::currentIndexChanged),
 		this, &RoMaDialog::applyMode);
 	connect(ui->exportButton, &QPushButton::clicked, this, &RoMaDialog::exportXyz);
-	connect(ui->closeButton, &QPushButton::clicked, this, &QDialog::reject);
+	connect(ui->saveButton, &QPushButton::clicked, this, &RoMaDialog::saveSettings);
 
 	updateExportButton();
 }
 
 RoMaDialog::~RoMaDialog() = default;
 
-void RoMaDialog::selectModeForLoadedModel()
+void RoMaDialog::restoreSavedSettings()
 {
-	const QString loadedMode = EngineLayout::modeForSize(m_model.inputSize());
-	const int index = loadedMode.isEmpty() ? 0 : ui->comboBox->findText(loadedMode);
+	const int index = ui->comboBox->findText(m_romaSettings.mode);
 	m_modeIndex = index >= 0 ? index : 0;
-	const QSignalBlocker blocker(ui->comboBox);
+	const QSignalBlocker comboBlocker(ui->comboBox);
 	ui->comboBox->setCurrentIndex(m_modeIndex);
+	ui->spinBox->setValue(m_romaSettings.maxMatches);
+	ui->minOverlapSpinBox->setValue(m_romaSettings.minOverlap);
+}
+
+RoMaSettings RoMaDialog::currentFormSettings() const
+{
+	RoMaSettings romaSettings;
+	romaSettings.mode = ui->comboBox->currentText();
+	romaSettings.maxMatches = ui->spinBox->value();
+	romaSettings.minOverlap = static_cast<float>(
+		std::round(ui->minOverlapSpinBox->value() * 100.0) / 100.0);
+	return romaSettings;
+}
+
+bool RoMaDialog::formMatchesSavedSettings() const
+{
+	return currentFormSettings() == m_romaSettings;
 }
 
 int RoMaDialog::currentInputSize() const
@@ -82,7 +104,36 @@ int RoMaDialog::currentInputSize() const
 	{
 		return m_model.inputSize();
 	}
-	return EngineLayout::inputSize(ui->comboBox->currentText());
+	return EngineLayout::inputSize(m_romaSettings.mode);
+}
+
+bool RoMaDialog::loadModeEngine(const QString& mode)
+{
+	const QString enginePath = EngineLayout::enginePath(mode);
+	if (!QFileInfo::exists(enginePath))
+	{
+		QMessageBox::warning(this, tr("RoMa"),
+			tr("Engine for mode %1 is not built yet.").arg(mode));
+		return false;
+	}
+
+	if (m_model.isLoaded() && m_model.inputSize() == EngineLayout::inputSize(mode))
+	{
+		return true;
+	}
+
+	QApplication::setOverrideCursor(Qt::WaitCursor);
+	const bool loaded = m_model.load(enginePath.toStdString());
+	QApplication::restoreOverrideCursor();
+	if (!loaded)
+	{
+		QMessageBox::critical(this, tr("RoMa"),
+			tr("Cannot load engine for mode %1.").arg(mode));
+		return false;
+	}
+
+	LOG_MESSAGE(tr("RoMa mode set to %1").arg(mode), LOG_STANDARD);
+	return true;
 }
 
 void RoMaDialog::applyMode(int index)
@@ -105,27 +156,53 @@ void RoMaDialog::applyMode(int index)
 		return;
 	}
 
-	if (m_model.isLoaded() && m_model.inputSize() == EngineLayout::inputSize(mode))
-	{
-		m_modeIndex = index;
-		return;
-	}
-
-	QApplication::setOverrideCursor(Qt::WaitCursor);
-	const bool loaded = m_model.load(enginePath.toStdString());
-	QApplication::restoreOverrideCursor();
-	if (!loaded)
-	{
-		QMessageBox::critical(this, tr("RoMa"),
-			tr("Cannot load engine for mode %1.").arg(mode));
-		const QSignalBlocker blocker(ui->comboBox);
-		ui->comboBox->setCurrentIndex(m_modeIndex);
-		selectModeForLoadedModel();
-		return;
-	}
-
 	m_modeIndex = index;
-	LOG_MESSAGE(tr("RoMa mode set to %1").arg(mode), LOG_STANDARD);
+}
+
+void RoMaDialog::saveSettings()
+{
+	const RoMaSettings requestedSettings = currentFormSettings();
+	if (requestedSettings.mode != m_romaSettings.mode && !m_allowModelReload)
+	{
+		QMessageBox::information(this, tr("RoMa"),
+			tr("Stop camera capture before changing the RoMa mode."));
+		restoreSavedSettings();
+		return;
+	}
+
+	const QString previousMode = m_romaSettings.mode;
+	if (requestedSettings.mode != previousMode && !loadModeEngine(requestedSettings.mode))
+	{
+		if (!m_model.isLoaded())
+		{
+			loadModeEngine(previousMode);
+		}
+		restoreSavedSettings();
+		return;
+	}
+
+	try
+	{
+		const settings::Settings settings;
+		settings.saveRoMaSettings(requestedSettings);
+	}
+	catch (const std::exception& exception)
+	{
+		if (requestedSettings.mode != previousMode)
+		{
+			loadModeEngine(previousMode);
+		}
+		restoreSavedSettings();
+		QMessageBox::critical(this, tr("RoMa"), QString::fromUtf8(exception.what()));
+		return;
+	}
+
+	m_romaSettings = requestedSettings;
+	restoreSavedSettings();
+	LOG_MESSAGE(tr("Saved RoMa settings: mode %1, matches %2, minOverlap %3")
+		.arg(m_romaSettings.mode)
+		.arg(m_romaSettings.maxMatches)
+		.arg(m_romaSettings.minOverlap, 0, 'f', 2), LOG_STANDARD);
 }
 
 void RoMaDialog::choosePhotoA()
@@ -162,6 +239,13 @@ void RoMaDialog::updateExportButton()
 
 void RoMaDialog::exportXyz()
 {
+	if (!formMatchesSavedSettings())
+	{
+		QMessageBox::information(this, tr("RoMa"),
+			tr("Save RoMa settings before exporting XYZ."));
+		return;
+	}
+
 	if (!m_model.isLoaded())
 	{
 		QMessageBox::critical(this, tr("RoMa"), tr("RoMa model is not loaded."));
@@ -217,6 +301,8 @@ void RoMaDialog::exportXyz()
 
 		RoMaMatcher::Options matchOptions;
 		matchOptions.modelSize = inputSize;
+		matchOptions.maxMatches = m_romaSettings.maxMatches;
+		matchOptions.minOverlap = m_romaSettings.minOverlap;
 		matches = RoMaMatcher::extract(
 			outputs[0], outputs[1],
 			tensorA.width, tensorA.height,

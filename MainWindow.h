@@ -2,6 +2,7 @@
 
 #include "BoundingCylinder.h"
 #include "CameraCalibration.h"
+#include "Settings.h"
 
 #include <QMainWindow>
 
@@ -49,6 +50,7 @@ private:
 	std::unique_ptr<Ui::MainWindow> ui;
 	std::vector<geometry::CameraCalibration> m_cameraCalibrations;
 	geometry::BoundingCylinder m_boundingCylinder;
+	RoMaSettings m_romaSettings;
 	std::unique_ptr<CameraManager> m_cameraManager;
 	std::unique_ptr<TensorRTModel> m_romaModel;
 	MessageLog* m_messageLog = nullptr;

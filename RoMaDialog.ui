@@ -14,6 +14,100 @@
    <string>RoMa</string>
   </property>
   <layout class="QGridLayout" name="gridLayout">
+   <item row="2" column="0">
+    <widget class="QLabel" name="calibrationALabel">
+     <property name="text">
+      <string>Calibration A:</string>
+     </property>
+    </widget>
+   </item>
+   <item row="7" column="5">
+    <widget class="QPushButton" name="exportButton">
+     <property name="enabled">
+      <bool>false</bool>
+     </property>
+     <property name="text">
+      <string>Export XYZ</string>
+     </property>
+    </widget>
+   </item>
+   <item row="6" column="1">
+    <widget class="QDoubleSpinBox" name="minOverlapSpinBox">
+     <property name="maximum">
+      <double>1.000000000000000</double>
+     </property>
+     <property name="singleStep">
+      <double>0.010000000000000</double>
+     </property>
+     <property name="value">
+      <double>0.500000000000000</double>
+     </property>
+    </widget>
+   </item>
+   <item row="1" column="1" colspan="5">
+    <widget class="QLineEdit" name="photoBPathLineEdit">
+     <property name="readOnly">
+      <bool>true</bool>
+     </property>
+    </widget>
+   </item>
+   <item row="5" column="1" colspan="6">
+    <widget class="QSpinBox" name="spinBox">
+     <property name="minimumSize">
+      <size>
+       <width>0</width>
+       <height>25</height>
+      </size>
+     </property>
+     <property name="maximum">
+      <number>500000</number>
+     </property>
+     <property name="value">
+      <number>500000</number>
+     </property>
+    </widget>
+   </item>
+   <item row="5" column="0">
+    <widget class="QLabel" name="matchesLabel">
+     <property name="text">
+      <string>Matches</string>
+     </property>
+    </widget>
+   </item>
+   <item row="3" column="1" colspan="6">
+    <widget class="QComboBox" name="calibrationBComboBox"/>
+   </item>
+   <item row="0" column="0">
+    <widget class="QLabel" name="photoALabel">
+     <property name="text">
+      <string>Photo A:</string>
+     </property>
+    </widget>
+   </item>
+   <item row="7" column="4">
+    <widget class="QLabel" name="label">
+     <property name="text">
+      <string/>
+     </property>
+    </widget>
+   </item>
+   <item row="0" column="6">
+    <widget class="QPushButton" name="browseAButton">
+     <property name="text">
+      <string>Browse...</string>
+     </property>
+    </widget>
+   </item>
+   <item row="4" column="0">
+    <widget class="QLabel" name="modeLabel">
+     <property name="text">
+      <string>Mode</string>
+     </property>
+    </widget>
+   </item>
+   <item row="2" column="1" colspan="6">
+    <widget class="QComboBox" name="calibrationAComboBox"/>
+   </item>
    <item row="0" column="1" colspan="5">
     <widget class="QLineEdit" name="photoAPathLineEdit">
      <property name="readOnly">
@@ -21,8 +115,33 @@
      </property>
     </widget>
    </item>
-   <item row="2" column="1" colspan="6">
-    <widget class="QComboBox" name="calibrationAComboBox"/>
+   <item row="3" column="0">
+    <widget class="QLabel" name="calibrationBLabel">
+     <property name="text">
+      <string>Calibration B:</string>
+     </property>
+    </widget>
+   </item>
+   <item row="1" column="0">
+    <widget class="QLabel" name="photoBLabel">
+     <property name="text">
+      <string>Photo B:</string>
+     </property>
+    </widget>
+   </item>
+   <item row="7" column="6">
+    <widget class="QPushButton" name="saveButton">
+     <property name="text">
+      <string>Save</string>
+     </property>
+    </widget>
+   </item>
+   <item row="1" column="6">
+    <widget class="QPushButton" name="browseBButton">
+     <property name="text">
+      <string>Browse...</string>
+     </property>
+    </widget>
    </item>
    <item row="4" column="1" colspan="6">
     <widget class="QComboBox" name="comboBox">
@@ -48,110 +167,14 @@
      </item>
     </widget>
    </item>
-   <item row="0" column="6">
-    <widget class="QPushButton" name="browseAButton">
+   <item row="6" column="0">
+    <widget class="QLabel" name="minOverlapLabel">
      <property name="text">
-      <string>Browse...</string>
+      <string>minOverlap</string>
      </property>
     </widget>
    </item>
-   <item row="3" column="0">
-    <widget class="QLabel" name="calibrationBLabel">
-     <property name="text">
-      <string>Calibration B:</string>
-     </property>
-    </widget>
-   </item>
-   <item row="1" column="6">
-    <widget class="QPushButton" name="browseBButton">
-     <property name="text">
-      <string>Browse...</string>
-     </property>
-    </widget>
-   </item>
-   <item row="3" column="1" colspan="6">
-    <widget class="QComboBox" name="calibrationBComboBox"/>
-   </item>
-   <item row="1" column="0">
-    <widget class="QLabel" name="photoBLabel">
-     <property name="text">
-      <string>Photo B:</string>
-     </property>
-    </widget>
-   </item>
-   <item row="4" column="0">
-    <widget class="QLabel" name="modeLabel">
-     <property name="text">
-      <string>Mode</string>
-     </property>
-    </widget>
-   </item>
-   <item row="1" column="1" colspan="5">
-    <widget class="QLineEdit" name="photoBPathLineEdit">
-     <property name="readOnly">
-      <bool>true</bool>
-     </property>
-    </widget>
-   </item>
-   <item row="6" column="6">
-    <widget class="QPushButton" name="closeButton">
-     <property name="text">
-      <string>Close</string>
-     </property>
-    </widget>
-   </item>
-   <item row="6" column="4">
-    <widget class="QLabel" name="label">
-     <property name="text">
-      <string/>
-     </property>
-    </widget>
-   </item>
-   <item row="0" column="0">
-    <widget class="QLabel" name="photoALabel">
-     <property name="text">
-      <string>Photo A:</string>
-     </property>
-    </widget>
-   </item>
-   <item row="2" column="0">
-    <widget class="QLabel" name="calibrationALabel">
-     <property name="text">
-      <string>Calibration A:</string>
-     </property>
-    </widget>
-   </item>
-   <item row="6" column="5">
-    <widget class="QPushButton" name="exportButton">
-     <property name="enabled">
-      <bool>false</bool>
-     </property>
-     <property name="text">
-      <string>Export XYZ</string>
-     </property>
-    </widget>
-   </item>
-   <item row="5" column="0">
-    <widget class="QLabel" name="matchesLabel">
-     <property name="text">
-      <string>Matches</string>
-     </property>
-    </widget>
-   </item>
-   <item row="5" column="1" colspan="6">
-    <widget class="QSpinBox" name="spinBox">
-     <property name="minimumSize">
-      <size>
-       <width>0</width>
-       <height>25</height>
-      </size>
-     </property>
-     <property name="maximum">
-      <number>262144</number>
-     </property>
-    </widget>
-   </item>
-   <item row="6" column="3">
+   <item row="7" column="1" colspan="3">
     <spacer name="horizontalSpacer">
      <property name="orientation">
       <enum>Qt::Orientation::Horizontal</enum>
