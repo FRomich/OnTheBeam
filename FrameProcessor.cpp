@@ -52,16 +52,32 @@ bool FrameProcessor::start()
 		qCritical().noquote() << "Cannot create frame output directory:" << m_outputDirectory;
 		return false;
 	}
+	if (m_model != nullptr && m_model->isLoaded() && !m_pairs.empty() &&
+		!m_model->prepareWorkers(static_cast<int>(m_pairs.size())))
+	{
+		qCritical() << "Cannot prepare RoMa inference workers.";
+		return false;
+	}
 
+	m_writeClosed = false;
+	m_matchStopping = false;
 	try
 	{
-		m_worker = std::thread(&FrameProcessor::processFrames, this);
+		m_writeThread = std::thread(&FrameProcessor::writeFiles, this);
+		m_matchThreads.reserve(m_pairs.size());
+		for (std::size_t pairIndex = 0; pairIndex < m_pairs.size(); ++pairIndex)
+		{
+			m_matchThreads.emplace_back(&FrameProcessor::matchPair, this, pairIndex);
+		}
+		m_receiveThread = std::thread(&FrameProcessor::receiveFrames, this);
 	}
 	catch (const std::exception& exception)
 	{
-		qCritical().noquote() << "Cannot start frame processor thread:" << exception.what();
+		qCritical().noquote() << "Cannot start frame processor threads:" << exception.what();
+		stop();
 		return false;
 	}
+
 	m_started = true;
 	LOG_MESSAGE(QStringLiteral("Saving camera frames to '%1'").arg(m_outputDirectory), LOG_STANDARD);
 	return true;
@@ -69,20 +85,44 @@ bool FrameProcessor::start()
 
 void FrameProcessor::stop()
 {
-	if (!m_started)
+	if (m_frameBuffer)
 	{
-		return;
+		m_frameBuffer->close();
+	}
+	if (m_receiveThread.joinable())
+	{
+		m_receiveThread.join();
 	}
 
-	m_frameBuffer->close();
-	if (m_worker.joinable())
 	{
-		m_worker.join();
+		std::lock_guard lock(m_mutex);
+		m_matchStopping = true;
 	}
+	m_matchReady.notify_all();
+	for (std::thread& matcher : m_matchThreads)
+	{
+		if (matcher.joinable())
+		{
+			matcher.join();
+		}
+	}
+	m_matchThreads.clear();
+
+	{
+		std::lock_guard lock(m_mutex);
+		m_writeClosed = true;
+	}
+	m_writeReady.notify_all();
+	if (m_writeThread.joinable())
+	{
+		m_writeThread.join();
+	}
+
 	m_started = false;
 	m_pendingFrames.clear();
 	m_pendingClouds.clear();
 	m_sequenceStartedAt.clear();
+	m_writeJobs.clear();
 }
 
 QString FrameProcessor::outputDirectory() const
@@ -90,64 +130,146 @@ QString FrameProcessor::outputDirectory() const
 	return m_outputDirectory;
 }
 
-void FrameProcessor::dropOldFrames(const std::string& cameraId, std::uint64_t sequence)
+bool FrameProcessor::usedByPair(const std::string& cameraId) const
 {
-	auto cameraFrames = m_pendingFrames.find(cameraId);
-	if (cameraFrames == m_pendingFrames.end())
+	for (const StereoPair& pair : m_pairs)
 	{
-		return;
+		if (pair.leftCameraId == cameraId || pair.rightCameraId == cameraId)
+		{
+			return true;
+		}
 	}
-
-	constexpr std::uint64_t keepCount = 16;
-	auto& frames = cameraFrames->second;
-	while (!frames.empty() && frames.begin()->first + keepCount < sequence)
-	{
-		frames.erase(frames.begin());
-	}
+	return false;
 }
 
-void FrameProcessor::matchReadyPairs(const std::string& cameraId, std::uint64_t sequence)
+void FrameProcessor::enqueueWrite(WriteJob job)
 {
-	if (m_model == nullptr || !m_model->isLoaded() || m_pairs.empty())
+	{
+		std::lock_guard lock(m_mutex);
+		m_writeJobs.push_back(std::move(job));
+	}
+	m_writeReady.notify_one();
+}
+
+bool FrameProcessor::takeReadyPair(std::size_t pairIndex, std::uint64_t& sequence,
+	QImage& leftImage, QImage& rightImage)
+{
+	const StereoPair& pair = m_pairs[pairIndex];
+	auto leftFrames = m_pendingFrames.find(pair.leftCameraId);
+	auto rightFrames = m_pendingFrames.find(pair.rightCameraId);
+	if (leftFrames == m_pendingFrames.end() || rightFrames == m_pendingFrames.end())
+	{
+		return false;
+	}
+
+	for (auto leftImageIt = leftFrames->second.begin(); leftImageIt != leftFrames->second.end(); ++leftImageIt)
+	{
+		auto rightImageIt = rightFrames->second.find(leftImageIt->first);
+		if (rightImageIt == rightFrames->second.end())
+		{
+			continue;
+		}
+
+		sequence = leftImageIt->first;
+		leftImage = leftImageIt->second;
+		rightImage = rightImageIt->second;
+		leftFrames->second.erase(leftImageIt);
+		rightFrames->second.erase(rightImageIt);
+		return true;
+	}
+	return false;
+}
+
+void FrameProcessor::collectPairCloud(std::uint64_t sequence, std::size_t pairIndex,
+	std::vector<roma::ColoredPoint> points)
+{
+	std::vector<roma::ColoredPoint> merged;
+	qint64 elapsedMs = 0;
+	{
+		std::lock_guard lock(m_mutex);
+		auto& sequenceClouds = m_pendingClouds[sequence];
+		sequenceClouds[pairIndex] = std::move(points);
+		if (sequenceClouds.size() != m_pairs.size())
+		{
+			return;
+		}
+
+		for (std::size_t index = 0; index < m_pairs.size(); ++index)
+		{
+			const std::vector<roma::ColoredPoint>& pairPoints = sequenceClouds[index];
+			merged.insert(merged.end(), pairPoints.begin(), pairPoints.end());
+		}
+		m_pendingClouds.erase(sequence);
+
+		const auto startedAt = m_sequenceStartedAt.find(sequence);
+		if (startedAt != m_sequenceStartedAt.end())
+		{
+			elapsedMs = std::chrono::duration_cast<std::chrono::milliseconds>(
+				std::chrono::steady_clock::now() - startedAt->second).count();
+		}
+		m_sequenceStartedAt.erase(sequence);
+	}
+
+	if (merged.empty())
 	{
 		return;
 	}
 
-	for (std::size_t pairIndex = 0; pairIndex < m_pairs.size(); ++pairIndex)
+	LOG_MESSAGE(QStringLiteral("Frame %1 cloud ready in %2 ms")
+		.arg(sequence).arg(elapsedMs), LOG_STANDARD);
+
+	WriteJob job;
+	job.xyzPath = QDir(m_outputDirectory).filePath(QStringLiteral("xyz/%1.xyz").arg(sequence));
+	job.points = std::move(merged);
+	enqueueWrite(std::move(job));
+}
+
+void FrameProcessor::matchPair(std::size_t pairIndex)
+{
+	while (true)
 	{
-		const StereoPair& pair = m_pairs[pairIndex];
-		if (pair.leftCameraId != cameraId && pair.rightCameraId != cameraId)
+		std::uint64_t sequence = 0;
+		QImage leftImage;
+		QImage rightImage;
 		{
-			continue;
+			std::unique_lock lock(m_mutex);
+			m_matchReady.wait(lock, [this, pairIndex, &sequence, &leftImage, &rightImage]
+			{
+				return m_matchStopping ||
+					takeReadyPair(pairIndex, sequence, leftImage, rightImage);
+			});
+			if (leftImage.isNull() || rightImage.isNull())
+			{
+				if (!takeReadyPair(pairIndex, sequence, leftImage, rightImage))
+				{
+					return;
+				}
+			}
 		}
-
-		auto leftFrames = m_pendingFrames.find(pair.leftCameraId);
-		auto rightFrames = m_pendingFrames.find(pair.rightCameraId);
-		if (leftFrames == m_pendingFrames.end() || rightFrames == m_pendingFrames.end())
+		if (leftImage.isNull() || rightImage.isNull())
 		{
-			continue;
-		}
-
-		auto leftImage = leftFrames->second.find(sequence);
-		auto rightImage = rightFrames->second.find(sequence);
-		if (leftImage == leftFrames->second.end() || rightImage == rightFrames->second.end())
-		{
-			continue;
+			return;
 		}
 
 		std::vector<roma::ColoredPoint> points;
 		try
 		{
+			if (m_model == nullptr || !m_model->isLoaded())
+			{
+				throw std::runtime_error("RoMa model is not loaded.");
+			}
+
 			RoMaProcessor::ImageTensor tensorA;
 			RoMaProcessor::ImageTensor tensorB;
-			if (!RoMaProcessor::prepare(leftImage->second, tensorA) ||
-				!RoMaProcessor::prepare(rightImage->second, tensorB))
+			if (!RoMaProcessor::prepare(leftImage, tensorA) ||
+				!RoMaProcessor::prepare(rightImage, tensorB))
 			{
 				throw std::runtime_error("Cannot prepare captured frames for RoMa.");
 			}
 
 			std::vector<std::vector<float>> outputs;
-			if (!m_model->infer({tensorA.data, tensorB.data}, outputs) || outputs.size() < 2)
+			if (!m_model->infer(static_cast<int>(pairIndex), {tensorA.data, tensorB.data}, outputs) ||
+				outputs.size() < 2)
 			{
 				throw std::runtime_error("RoMa inference failed.");
 			}
@@ -157,7 +279,8 @@ void FrameProcessor::matchReadyPairs(const std::string& cameraId, std::uint64_t 
 				tensorA.width, tensorA.height,
 				tensorB.width, tensorB.height);
 			points = roma::buildCloud(
-				pair.leftCalibration, pair.rightCalibration, matches, leftImage->second, m_cylinder);
+				m_pairs[pairIndex].leftCalibration, m_pairs[pairIndex].rightCalibration,
+				matches, leftImage, m_cylinder);
 		}
 		catch (const std::exception& exception)
 		{
@@ -165,81 +288,115 @@ void FrameProcessor::matchReadyPairs(const std::string& cameraId, std::uint64_t 
 				<< "for pair" << pairIndex << ":" << exception.what();
 		}
 
-		leftFrames->second.erase(sequence);
-		rightFrames->second.erase(sequence);
 		collectPairCloud(sequence, pairIndex, std::move(points));
 	}
 }
 
-void FrameProcessor::collectPairCloud(std::uint64_t sequence, std::size_t pairIndex,
-	std::vector<roma::ColoredPoint> points)
+void FrameProcessor::writeFiles()
 {
-	auto& sequenceClouds = m_pendingClouds[sequence];
-	sequenceClouds[pairIndex] = std::move(points);
-	dropOldClouds(sequence);
-	if (sequenceClouds.size() != m_pairs.size())
+	std::unordered_set<QString> createdDirectories;
+	std::uint64_t savedFrameCount = 0;
+	bool writeErrorLogged = false;
+
+	while (true)
 	{
-		return;
+		WriteJob job;
+		{
+			std::unique_lock lock(m_mutex);
+			m_writeReady.wait(lock, [this] { return m_writeClosed || !m_writeJobs.empty(); });
+			if (m_writeJobs.empty())
+			{
+				break;
+			}
+			job = std::move(m_writeJobs.front());
+			m_writeJobs.pop_front();
+		}
+
+		if (!job.xyzPath.isEmpty())
+		{
+			try
+			{
+				roma::saveXyz(job.xyzPath, job.points);
+				LOG_MESSAGE(QStringLiteral("Saved %1 XYZ points for frame %2")
+					.arg(job.points.size()).arg(QFileInfo(job.xyzPath).completeBaseName()), LOG_STANDARD);
+			}
+			catch (const std::exception& exception)
+			{
+				qWarning().noquote() << "Cannot save merged XYZ:" << exception.what();
+			}
+			continue;
+		}
+
+		const QString cameraDirectory = QFileInfo(job.bmpPath).absolutePath();
+		if (!createdDirectories.contains(cameraDirectory))
+		{
+			if (!QDir().mkpath(cameraDirectory))
+			{
+				if (!writeErrorLogged)
+				{
+					qCritical().noquote() << "Cannot create camera frame directory:" << cameraDirectory;
+					writeErrorLogged = true;
+				}
+				continue;
+			}
+			createdDirectories.insert(cameraDirectory);
+		}
+
+		QFile bmpFile(job.bmpPath);
+		if (!bmpFile.open(QIODevice::WriteOnly) ||
+			bmpFile.write(job.bmpData) != job.bmpData.size() ||
+			!bmpFile.flush())
+		{
+			if (!writeErrorLogged)
+			{
+				qCritical().noquote() << "Cannot save BMP camera frame:" << job.bmpPath << bmpFile.errorString();
+				writeErrorLogged = true;
+			}
+			continue;
+		}
+
+		QFile metadataFile(job.metadataPath);
+		if (!metadataFile.open(QIODevice::WriteOnly | QIODevice::Text))
+		{
+			if (!writeErrorLogged)
+			{
+				qCritical().noquote() << "Cannot save camera frame metadata:" << job.metadataPath
+					<< metadataFile.errorString();
+				writeErrorLogged = true;
+			}
+			continue;
+		}
+
+		QTextStream metadata(&metadataFile);
+		metadata << job.metadata;
+		metadata.flush();
+		if (metadata.status() != QTextStream::Ok || !metadataFile.flush())
+		{
+			if (!writeErrorLogged)
+			{
+				qCritical().noquote() << "Cannot flush camera frame metadata:" << job.metadataPath
+					<< metadataFile.errorString();
+				writeErrorLogged = true;
+			}
+			continue;
+		}
+
+		++savedFrameCount;
+		if (savedFrameCount == 1)
+		{
+			LOG_MESSAGE(QStringLiteral("First frame saved: %1").arg(job.bmpPath), LOG_STANDARD);
+		}
 	}
 
-	std::vector<roma::ColoredPoint> merged;
-	for (std::size_t index = 0; index < m_pairs.size(); ++index)
-	{
-		const std::vector<roma::ColoredPoint>& pairPoints = sequenceClouds[index];
-		merged.insert(merged.end(), pairPoints.begin(), pairPoints.end());
-	}
-	m_pendingClouds.erase(sequence);
-	if (merged.empty())
-	{
-		m_sequenceStartedAt.erase(sequence);
-		return;
-	}
-
-	const auto startedAt = m_sequenceStartedAt.find(sequence);
-	const qint64 elapsedMs = startedAt == m_sequenceStartedAt.end()
-		? 0
-		: std::chrono::duration_cast<std::chrono::milliseconds>(
-			std::chrono::steady_clock::now() - startedAt->second).count();
-	m_sequenceStartedAt.erase(sequence);
-	LOG_MESSAGE(QStringLiteral("Frame %1 cloud ready in %2 ms")
-		.arg(sequence).arg(elapsedMs), LOG_STANDARD);
-
-	try
-	{
-		const QString xyzPath = QDir(m_outputDirectory).filePath(
-			QStringLiteral("xyz/%1.xyz").arg(sequence));
-		roma::saveXyz(xyzPath, merged);
-		LOG_MESSAGE(QStringLiteral("Saved %1 XYZ points for frame %2")
-			.arg(merged.size()).arg(sequence), LOG_STANDARD);
-	}
-	catch (const std::exception& exception)
-	{
-		qWarning().noquote() << "Cannot save merged XYZ for frame" << sequence
-			<< ":" << exception.what();
-	}
+	LOG_MESSAGE(QStringLiteral("Frame processor stopped; saved %1 frame(s)").arg(savedFrameCount), LOG_STANDARD);
 }
 
-void FrameProcessor::dropOldClouds(std::uint64_t sequence)
-{
-	constexpr std::uint64_t keepCount = 16;
-	while (!m_pendingClouds.empty() && m_pendingClouds.begin()->first + keepCount < sequence)
-	{
-		m_pendingClouds.erase(m_pendingClouds.begin());
-	}
-	while (!m_sequenceStartedAt.empty() && m_sequenceStartedAt.begin()->first + keepCount < sequence)
-	{
-		m_sequenceStartedAt.erase(m_sequenceStartedAt.begin());
-	}
-}
-
-void FrameProcessor::processFrames()
+void FrameProcessor::receiveFrames()
 {
 	const QString sessionId = QDateTime::currentDateTimeUtc().toString(QStringLiteral("yyyyMMdd_HHmmss_zzz"));
 	const QRegularExpression invalidFileNameCharacters(QStringLiteral("[^A-Za-z0-9._-]"));
 	std::unordered_map<std::string, std::uint64_t> frameCounters;
-	std::unordered_set<QString> createdCameraDirectories;
-	std::uint64_t savedFrameCount = 0;
-	bool writeErrorLogged = false;
+	bool convertErrorLogged = false;
 	BufferedFrame bufferedFrame;
 
 	while (m_frameBuffer->waitPop(bufferedFrame))
@@ -251,32 +408,18 @@ void FrameProcessor::processFrames()
 			cameraDirectoryName = QStringLiteral("camera");
 		}
 
-		const QString cameraDirectory = QDir(m_outputDirectory).filePath(cameraDirectoryName);
-		if (!createdCameraDirectories.contains(cameraDirectory))
-		{
-			if (!QDir().mkpath(cameraDirectory))
-			{
-				if (!writeErrorLogged)
-				{
-					qCritical().noquote() << "Cannot create camera frame directory:" << cameraDirectory;
-					writeErrorLogged = true;
-				}
-				continue;
-			}
-			createdCameraDirectories.insert(cameraDirectory);
-		}
-
 		const std::uint64_t sequence = frameCounters[bufferedFrame.cameraId]++;
+		const QString cameraDirectory = QDir(m_outputDirectory).filePath(cameraDirectoryName);
 		const QString fileStem = QStringLiteral("%1_%2_%3")
 			.arg(sessionId)
 			.arg(bufferedFrame.frame.frameNumber)
 			.arg(sequence);
 		if (bufferedFrame.camera == nullptr)
 		{
-			if (!writeErrorLogged)
+			if (!convertErrorLogged)
 			{
 				qCritical() << "Cannot convert camera frame: camera handle is unavailable.";
-				writeErrorLogged = true;
+				convertErrorLogged = true;
 			}
 			continue;
 		}
@@ -288,99 +431,55 @@ void FrameProcessor::processFrames()
 		}
 		catch (const std::exception& exception)
 		{
-			if (!writeErrorLogged)
+			if (!convertErrorLogged)
 			{
 				qCritical().noquote() << "Cannot convert camera frame to BMP:"
 					<< QString::fromUtf8(exception.what());
-				writeErrorLogged = true;
+				convertErrorLogged = true;
 			}
 			continue;
 		}
 
-		const QString bmpPath = QDir(cameraDirectory).filePath(fileStem + QStringLiteral(".bmp"));
-		QFile bmpFile(bmpPath);
-		if (!bmpFile.open(QIODevice::WriteOnly) ||
-			bmpFile.write(reinterpret_cast<const char*>(bmpData.data()),
-				static_cast<qint64>(bmpData.size())) != static_cast<qint64>(bmpData.size()) ||
-			!bmpFile.flush())
-		{
-			if (!writeErrorLogged)
-			{
-				qCritical().noquote() << "Cannot save BMP camera frame:" << bmpPath << bmpFile.errorString();
-				writeErrorLogged = true;
-			}
-			continue;
-		}
+		WriteJob job;
+		job.bmpPath = QDir(cameraDirectory).filePath(fileStem + QStringLiteral(".bmp"));
+		job.metadataPath = QDir(cameraDirectory).filePath(fileStem + QStringLiteral(".txt"));
+		job.bmpData = QByteArray(reinterpret_cast<const char*>(bmpData.data()),
+			static_cast<int>(bmpData.size()));
+		job.metadata = QStringLiteral(
+			"cameraId=%1\nwidth=%2\nheight=%3\npixelFormat=%4\nframeNumber=%5\n"
+			"hostTimestamp=%6\ndeviceTimestamp=%7\ndataBytes=%8\nbmpFile=%9\n")
+			.arg(QString::fromStdString(bufferedFrame.cameraId))
+			.arg(bufferedFrame.frame.width)
+			.arg(bufferedFrame.frame.height)
+			.arg(bufferedFrame.frame.pixelFormat)
+			.arg(bufferedFrame.frame.frameNumber)
+			.arg(bufferedFrame.frame.hostTimestamp)
+			.arg(bufferedFrame.frame.deviceTimestamp)
+			.arg(bufferedFrame.frame.data.size())
+			.arg(QFileInfo(job.bmpPath).fileName());
+		enqueueWrite(std::move(job));
 
-		const QString metadataPath = QDir(cameraDirectory).filePath(fileStem + QStringLiteral(".txt"));
-		QFile metadataFile(metadataPath);
-		if (!metadataFile.open(QIODevice::WriteOnly | QIODevice::Text))
+		if (!usedByPair(bufferedFrame.cameraId))
 		{
-			if (!writeErrorLogged)
-			{
-				qCritical().noquote() << "Cannot save camera frame metadata:" << metadataPath
-					<< metadataFile.errorString();
-				writeErrorLogged = true;
-			}
-			continue;
-		}
-
-		QTextStream metadata(&metadataFile);
-		metadata << "cameraId=" << QString::fromStdString(bufferedFrame.cameraId) << Qt::endl
-			<< "width=" << bufferedFrame.frame.width << Qt::endl
-			<< "height=" << bufferedFrame.frame.height << Qt::endl
-			<< "pixelFormat=" << bufferedFrame.frame.pixelFormat << Qt::endl
-			<< "frameNumber=" << bufferedFrame.frame.frameNumber << Qt::endl
-			<< "hostTimestamp=" << bufferedFrame.frame.hostTimestamp << Qt::endl
-			<< "deviceTimestamp=" << bufferedFrame.frame.deviceTimestamp << Qt::endl
-			<< "dataBytes=" << bufferedFrame.frame.data.size() << Qt::endl
-			<< "bmpFile=" << QFileInfo(bmpPath).fileName() << Qt::endl;
-		metadata.flush();
-		if (metadata.status() != QTextStream::Ok || !metadataFile.flush())
-		{
-			if (!writeErrorLogged)
-			{
-				qCritical().noquote() << "Cannot flush camera frame metadata:" << metadataPath
-					<< metadataFile.errorString();
-				writeErrorLogged = true;
-			}
 			continue;
 		}
 
 		QImage image;
-		if (image.loadFromData(bmpData.data(), static_cast<int>(bmpData.size()), "BMP"))
+		if (!image.loadFromData(bmpData.data(), static_cast<int>(bmpData.size()), "BMP"))
 		{
-			bool usedByPair = false;
-			for (const StereoPair& pair : m_pairs)
+			continue;
+		}
+
+		{
+			std::lock_guard lock(m_mutex);
+			const auto startedAt = m_sequenceStartedAt.find(sequence);
+			if (startedAt == m_sequenceStartedAt.end() ||
+				bufferedFrame.receivedAt < startedAt->second)
 			{
-				if (pair.leftCameraId == bufferedFrame.cameraId ||
-					pair.rightCameraId == bufferedFrame.cameraId)
-				{
-					usedByPair = true;
-					break;
-				}
-			}
-			if (usedByPair)
-			{
-				const auto startedAt = m_sequenceStartedAt.find(sequence);
-				if (startedAt == m_sequenceStartedAt.end() ||
-					bufferedFrame.receivedAt < startedAt->second)
-				{
-					m_sequenceStartedAt[sequence] = bufferedFrame.receivedAt;
-				}
+				m_sequenceStartedAt[sequence] = bufferedFrame.receivedAt;
 			}
 			m_pendingFrames[bufferedFrame.cameraId][sequence] = std::move(image);
-			dropOldFrames(bufferedFrame.cameraId, sequence);
-			dropOldClouds(sequence);
-			matchReadyPairs(bufferedFrame.cameraId, sequence);
 		}
-
-		++savedFrameCount;
-		if (savedFrameCount == 1)
-		{
-			LOG_MESSAGE(QStringLiteral("First frame saved: %1").arg(bmpPath), LOG_STANDARD);
-		}
+		m_matchReady.notify_all();
 	}
-
-	LOG_MESSAGE(QStringLiteral("Frame processor stopped; saved %1 frame(s)").arg(savedFrameCount), LOG_STANDARD);
 }

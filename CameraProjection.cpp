@@ -47,11 +47,18 @@ Eigen::Vector2d geometry::CameraProjection::undistort(
 			intrinsics.p2() * (radiusSquared + 2.0 * x * x);
 		const double tangentY = intrinsics.p1() * (radiusSquared + 2.0 * y * y) +
 			2.0 * intrinsics.p2() * x * y;
-		x = (distortedX - tangentX) / radial;
-		y = (distortedY - tangentY) / radial;
-		if (!std::isfinite(x) || !std::isfinite(y))
+		const double nextX = (distortedX - tangentX) / radial;
+		const double nextY = (distortedY - tangentY) / radial;
+		if (!std::isfinite(nextX) || !std::isfinite(nextY))
 		{
 			throw std::runtime_error("Camera distortion produced non-finite undistorted coordinates.");
+		}
+		const bool converged = std::abs(nextX - x) <= 1e-12 && std::abs(nextY - y) <= 1e-12;
+		x = nextX;
+		y = nextY;
+		if (converged)
+		{
+			break;
 		}
 	}
 	return {x, y};

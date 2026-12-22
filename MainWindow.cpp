@@ -61,7 +61,7 @@ MainWindow::MainWindow(QWidget* parent)
 	LOG_MESSAGE(tr("Console initialized"), LOG_STANDARD);
 
 	m_romaModel = std::make_unique<TensorRTModel>();
-	if (!m_romaModel->load("..\\..\\..\\engine\\romav2_fast_ref.engine"))
+	if (!m_romaModel->load("..\\..\\..\\engine\\romav2_turbo_ref.engine"))
 	{
 		LOG_MESSAGE(tr("Model loading failed"), LOG_ERROR);
 	}

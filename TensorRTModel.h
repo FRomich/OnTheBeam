@@ -19,6 +19,12 @@ public:
         const std::vector<std::vector<float>>& inputs,
         std::vector<std::vector<float>>& outputs
     );
+    bool prepareWorkers(int workerCount);
+    bool infer(
+        int workerIndex,
+        const std::vector<std::vector<float>>& inputs,
+        std::vector<std::vector<float>>& outputs
+    );
 
     bool isLoaded() const noexcept;
 

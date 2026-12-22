@@ -20,7 +20,7 @@ public:
 	{
 		int maxMatches = 100000;
 		float minOverlap = 0.05f;
-		int modelSize = 512;
+		int modelSize = 320;
 	};
 
 	static std::vector<roma::Match2D> extract(

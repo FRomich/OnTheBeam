@@ -2,7 +2,6 @@
 
 #include "StereoTriangulator.h"
 
-#include <QColor>
 #include <QSaveFile>
 
 #include <algorithm>
@@ -11,18 +10,16 @@
 
 namespace
 {
-	QColor sampleColor(const QImage& image, const Eigen::Vector2d& pixel)
+	void sampleRgb(const QImage& image, const Eigen::Vector2d& pixel, int& red, int& green, int& blue)
 	{
 		const int x = std::clamp(
 			static_cast<int>(std::lround(pixel.x())), 0, image.width() - 1);
 		const int y = std::clamp(
 			static_cast<int>(std::lround(pixel.y())), 0, image.height() - 1);
-		return image.pixelColor(x, y);
-	}
-
-	bool isBlack(const roma::ColoredPoint& point)
-	{
-		return (point.red + point.green + point.blue) <= 6;
+		const uchar* pixelBytes = image.constScanLine(y) + x * 3;
+		red = pixelBytes[0];
+		green = pixelBytes[1];
+		blue = pixelBytes[2];
 	}
 }
 
@@ -35,50 +32,35 @@ std::vector<roma::ColoredPoint> roma::buildCloud(
 	std::size_t* failedCount,
 	std::size_t* outsideCylinderCount)
 {
-	const QImage image = colorImageA.convertToFormat(QImage::Format_RGB888);
+	const QImage image = colorImageA.format() == QImage::Format_RGB888
+		? colorImageA
+		: colorImageA.convertToFormat(QImage::Format_RGB888);
 	std::vector<ColoredPoint> points;
 	points.reserve(matches.size());
 	std::size_t failed = 0;
+	std::size_t outside = 0;
+	const bool filterCylinder = cylinder.isValid();
 	for (const Match2D& match : matches)
 	{
-		try
-		{
-			ColoredPoint colored;
-			colored.point = geometry::StereoTriangulator::triangulate(
-				calibrationA, match.pointA, calibrationB, match.pointB);
-			const QColor color = sampleColor(image, match.pointA);
-			colored.red = color.red();
-			colored.green = color.green();
-			colored.blue = color.blue();
-			if (isBlack(colored))
-			{
-				continue;
-			}
-			points.push_back(colored);
-		}
-		catch (const std::exception&)
+		ColoredPoint colored;
+		if (!geometry::StereoTriangulator::tryTriangulate(
+			calibrationA, match.pointA, calibrationB, match.pointB, colored.point))
 		{
 			++failed;
+			continue;
 		}
-	}
 
-	std::size_t outside = 0;
-	if (cylinder.isValid())
-	{
-		std::vector<ColoredPoint> filtered;
-		filtered.reserve(points.size());
-		for (const ColoredPoint& point : points)
+		sampleRgb(image, match.pointA, colored.red, colored.green, colored.blue);
+		if ((colored.red + colored.green + colored.blue) <= 6)
 		{
-			if (cylinder.contains(point.point))
-			{
-				filtered.push_back(point);
-			}
-			else
-			{
-				++outside;
-			}
+			continue;
 		}
-		points.swap(filtered);
+		if (filterCylinder && !cylinder.contains(colored.point))
+		{
+			++outside;
+			continue;
+		}
+		points.push_back(colored);
 	}
 
 	if (failedCount != nullptr)

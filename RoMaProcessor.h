@@ -7,7 +7,7 @@
 class RoMaProcessor
 {
 public:
-	static constexpr int InputSize = 512;
+	static constexpr int InputSize = 320;
 
 	struct ImageTensor
 	{

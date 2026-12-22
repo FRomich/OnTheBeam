@@ -5,17 +5,20 @@
 #include "FrameBuffer.h"
 #include "RoMaCloud.h"
 
+#include <QByteArray>
+#include <QImage>
 #include <QString>
 
 #include <chrono>
+#include <condition_variable>
 #include <cstdint>
+#include <deque>
 #include <map>
 #include <memory>
+#include <mutex>
 #include <string>
 #include <thread>
 #include <vector>
-
-#include <QImage>
 
 class TensorRTModel;
 
@@ -43,12 +46,25 @@ public:
 	QString outputDirectory() const;
 
 private:
-	void processFrames();
-	void matchReadyPairs(const std::string& cameraId, std::uint64_t sequence);
-	void dropOldFrames(const std::string& cameraId, std::uint64_t sequence);
+	struct WriteJob
+	{
+		QString bmpPath;
+		QString metadataPath;
+		QByteArray bmpData;
+		QString metadata;
+		QString xyzPath;
+		std::vector<roma::ColoredPoint> points;
+	};
+
+	void receiveFrames();
+	void writeFiles();
+	void matchPair(std::size_t pairIndex);
+	bool takeReadyPair(std::size_t pairIndex, std::uint64_t& sequence,
+		QImage& leftImage, QImage& rightImage);
 	void collectPairCloud(std::uint64_t sequence, std::size_t pairIndex,
 		std::vector<roma::ColoredPoint> points);
-	void dropOldClouds(std::uint64_t sequence);
+	void enqueueWrite(WriteJob job);
+	bool usedByPair(const std::string& cameraId) const;
 
 	std::shared_ptr<FrameBuffer> m_frameBuffer;
 	QString m_outputDirectory;
@@ -58,6 +74,14 @@ private:
 	std::map<std::string, std::map<std::uint64_t, QImage>> m_pendingFrames;
 	std::map<std::uint64_t, std::map<std::size_t, std::vector<roma::ColoredPoint>>> m_pendingClouds;
 	std::map<std::uint64_t, std::chrono::steady_clock::time_point> m_sequenceStartedAt;
-	std::thread m_worker;
+	std::deque<WriteJob> m_writeJobs;
+	std::mutex m_mutex;
+	std::condition_variable m_matchReady;
+	std::condition_variable m_writeReady;
+	std::thread m_receiveThread;
+	std::thread m_writeThread;
+	std::vector<std::thread> m_matchThreads;
 	bool m_started = false;
+	bool m_writeClosed = false;
+	bool m_matchStopping = false;
 };

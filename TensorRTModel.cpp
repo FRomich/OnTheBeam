@@ -58,10 +58,6 @@ class TensorRTModel::Impl
 public:
     std::unique_ptr<nvinfer1::IRuntime> runtime;
     std::unique_ptr<nvinfer1::ICudaEngine> engine;
-    std::unique_ptr<nvinfer1::IExecutionContext> context;
-
-    cudaStream_t stream = nullptr;
-    std::mutex inferMutex;
 
     struct TensorInfo
     {
@@ -74,16 +70,82 @@ public:
         CudaBuffer device;
     };
 
-    std::vector<TensorInfo> tensors;
+    struct ExecutionSlot
+    {
+        std::unique_ptr<nvinfer1::IExecutionContext> context;
+        cudaStream_t stream = nullptr;
+        std::vector<TensorInfo> tensors;
+        std::mutex mutex;
+
+        ~ExecutionSlot()
+        {
+            context.reset();
+            tensors.clear();
+            if (stream)
+                cudaStreamDestroy(stream);
+        }
+    };
+
+    std::vector<std::unique_ptr<ExecutionSlot>> executionSlots;
 
     ~Impl()
     {
-        context.reset();
+        executionSlots.clear();
         engine.reset();
         runtime.reset();
+    }
 
-        if (stream)
-            cudaStreamDestroy(stream);
+    bool createSlot()
+    {
+        auto slot = std::make_unique<ExecutionSlot>();
+        if (!checkCuda(cudaStreamCreate(&slot->stream), "cudaStreamCreate"))
+            return false;
+
+        slot->context.reset(engine->createExecutionContext());
+        if (!slot->context)
+        {
+            qDebug() << "Cannot create execution context\n";
+            return false;
+        }
+
+        const int32_t tensorCount = engine->getNbIOTensors();
+        for (int32_t i = 0; i < tensorCount; ++i)
+        {
+            const char* name = engine->getIOTensorName(i);
+            TensorInfo info;
+            info.name = name;
+            info.mode = engine->getTensorIOMode(name);
+            info.dataType = engine->getTensorDataType(name);
+            info.dimensions = engine->getTensorShape(name);
+            info.volume = tensorVolume(info.dimensions);
+            info.bytes = info.volume * dataTypeSize(info.dataType);
+            if (info.volume == 0 || info.bytes == 0)
+            {
+                qDebug() << "Invalid tensor size: " << info.name << '\n';
+                return false;
+            }
+
+            void* ptr = nullptr;
+            if (!checkCuda(cudaMalloc(&ptr, info.bytes), "cudaMalloc"))
+                return false;
+            info.device.reset(ptr);
+
+            if (info.mode == nvinfer1::TensorIOMode::kINPUT &&
+                !slot->context->setInputShape(info.name.c_str(), info.dimensions))
+            {
+                qDebug() << "Cannot set input shape: " << info.name << '\n';
+                return false;
+            }
+            if (!slot->context->setTensorAddress(info.name.c_str(), info.device.get()))
+            {
+                qDebug() << "Cannot set tensor address: " << info.name << '\n';
+                return false;
+            }
+            slot->tensors.push_back(std::move(info));
+        }
+
+        executionSlots.push_back(std::move(slot));
+        return true;
     }
 
     bool initialize(const std::string& enginePath)
@@ -117,14 +179,6 @@ public:
             return false;
         }
 
-        // CUDA stream
-        if (!checkCuda(
-            cudaStreamCreate(&stream),
-            "cudaStreamCreate"))
-        {
-            return false;
-        }
-
         // TensorRT runtime
         runtime.reset(
             nvinfer1::createInferRuntime(g_logger)
@@ -150,16 +204,6 @@ public:
             return false;
         }
 
-        // Execution context
-        context.reset(engine->createExecutionContext());
-
-        if (!context)
-        {
-            qDebug() << "Cannot create execution context\n";
-            return false;
-        }
-
-        // Read tensor information
         const int32_t tensorCount = engine->getNbIOTensors();
 
         qDebug() << "\nTensorRT engine loaded successfully\n";
@@ -168,58 +212,17 @@ public:
         for (int32_t i = 0; i < tensorCount; ++i)
         {
             const char* name = engine->getIOTensorName(i);
-
-            TensorInfo info;
-            info.name = name;
-            info.mode = engine->getTensorIOMode(name);
-            info.dataType = engine->getTensorDataType(name);
-            info.dimensions = engine->getTensorShape(name);
-
             qDebug()
-                << (info.mode == nvinfer1::TensorIOMode::kINPUT
+                << (engine->getTensorIOMode(name) == nvinfer1::TensorIOMode::kINPUT
                     ? "[INPUT]  "
                     : "[OUTPUT] ")
-                << info.name
-                << " | Type: " << dataTypeName(info.dataType)
-                << " | Shape: " << dimensionsToString(info.dimensions)
+                << name
+                << " | Type: " << dataTypeName(engine->getTensorDataType(name))
+                << " | Shape: " << dimensionsToString(engine->getTensorShape(name))
                 << '\n';
-
-            tensors.push_back(std::move(info));
         }
 
-        for (auto& info : tensors)
-        {
-            info.volume = tensorVolume(info.dimensions);
-            info.bytes = info.volume * dataTypeSize(info.dataType);
-
-            if (info.volume == 0 || info.bytes == 0)
-            {
-                qDebug() << "Invalid tensor size: " << info.name << '\n';
-                return false;
-            }
-
-            void* ptr = nullptr;
-
-            if (!checkCuda(cudaMalloc(&ptr, info.bytes), "cudaMalloc"))
-                return false;
-
-            info.device.reset(ptr);
-
-            if (info.mode == nvinfer1::TensorIOMode::kINPUT &&
-                !context->setInputShape(info.name.c_str(), info.dimensions))
-            {
-                qDebug() << "Cannot set input shape: " << info.name << '\n';
-                return false;
-            }
-
-            if (!context->setTensorAddress(info.name.c_str(), info.device.get()))
-            {
-                qDebug() << "Cannot set tensor address: " << info.name << '\n';
-                return false;
-            }
-        }
-
-        return true;
+        return createSlot();
     }
 
     static size_t tensorVolume(const nvinfer1::Dims& dims)
@@ -301,18 +304,41 @@ bool TensorRTModel::infer(
     const std::vector<std::vector<float>>& inputs,
     std::vector<std::vector<float>>& outputs)
 {
-    if (!isLoaded())
+    return infer(0, inputs, outputs);
+}
+
+bool TensorRTModel::prepareWorkers(int workerCount)
+{
+    if (!isLoaded() || workerCount < 1)
+        return false;
+
+    while (static_cast<int>(m_impl->executionSlots.size()) < workerCount)
+    {
+        if (!m_impl->createSlot())
+            return false;
+    }
+    return true;
+}
+
+bool TensorRTModel::infer(
+    int workerIndex,
+    const std::vector<std::vector<float>>& inputs,
+    std::vector<std::vector<float>>& outputs)
+{
+    if (!isLoaded() || workerIndex < 0 ||
+        workerIndex >= static_cast<int>(m_impl->executionSlots.size()))
     {
         qDebug() << "TensorRT model is not loaded\n";
         return false;
     }
 
-    std::lock_guard<std::mutex> lock(m_impl->inferMutex);
+    Impl::ExecutionSlot& slot = *m_impl->executionSlots[static_cast<size_t>(workerIndex)];
+    std::lock_guard<std::mutex> lock(slot.mutex);
 
     size_t inputIndex = 0;
     size_t outputCount = 0;
 
-    for (const auto& tensor : m_impl->tensors)
+    for (const auto& tensor : slot.tensors)
     {
         if (tensor.mode == nvinfer1::TensorIOMode::kINPUT)
             ++inputIndex;
@@ -331,7 +357,7 @@ bool TensorRTModel::infer(
     inputIndex = 0;
     size_t outputIndex = 0;
 
-    for (auto& tensor : m_impl->tensors)
+    for (auto& tensor : slot.tensors)
     {
         if (tensor.dataType != nvinfer1::DataType::kFLOAT)
         {
@@ -353,7 +379,7 @@ bool TensorRTModel::infer(
                     inputs[inputIndex].data(),
                     tensor.bytes,
                     cudaMemcpyHostToDevice,
-                    m_impl->stream),
+                    slot.stream),
                 "cudaMemcpyAsync H2D"))
             {
                 return false;
@@ -368,7 +394,7 @@ bool TensorRTModel::infer(
         }
     }
 
-    if (!m_impl->context->enqueueV3(m_impl->stream))
+    if (!slot.context->enqueueV3(slot.stream))
     {
         qDebug() << "TensorRT enqueueV3 failed\n";
         return false;
@@ -376,7 +402,7 @@ bool TensorRTModel::infer(
 
     outputIndex = 0;
 
-    for (auto& tensor : m_impl->tensors)
+    for (auto& tensor : slot.tensors)
     {
         if (tensor.mode != nvinfer1::TensorIOMode::kOUTPUT)
             continue;
@@ -387,7 +413,7 @@ bool TensorRTModel::infer(
                 tensor.device.get(),
                 tensor.bytes,
                 cudaMemcpyDeviceToHost,
-                m_impl->stream),
+                slot.stream),
             "cudaMemcpyAsync D2H"))
         {
             return false;
@@ -397,7 +423,7 @@ bool TensorRTModel::infer(
     }
 
     return checkCuda(
-        cudaStreamSynchronize(m_impl->stream),
+        cudaStreamSynchronize(slot.stream),
         "cudaStreamSynchronize");
 }
 
@@ -405,5 +431,6 @@ bool TensorRTModel::isLoaded() const noexcept
 {
     return m_impl &&
         m_impl->engine &&
-        m_impl->context;
+        !m_impl->executionSlots.empty() &&
+        m_impl->executionSlots.front()->context;
 }

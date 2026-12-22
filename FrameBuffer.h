@@ -21,13 +21,11 @@ struct BufferedFrame
 class FrameBuffer final
 {
 public:
-	static constexpr std::size_t Capacity = 256;
-
 	bool push(BufferedFrame frame)
 	{
 		{
 			std::lock_guard lock(m_mutex);
-			if (m_closed || m_frames.size() >= Capacity)
+			if (m_closed)
 			{
 				return false;
 			}
