@@ -21,7 +21,6 @@ EngineBuildDialog::EngineBuildDialog(QWidget* parent)
 	ui->setupUi(this);
 
 	connect(ui->buildButton, &QPushButton::clicked, this, &EngineBuildDialog::buildEngine);
-	connect(ui->closeButton, &QPushButton::clicked, this, &QDialog::reject);
 	connect(m_process, &QProcess::finished, this,
 		[this](int exitCode, QProcess::ExitStatus exitStatus)
 		{
@@ -35,6 +34,8 @@ EngineBuildDialog::EngineBuildDialog(QWidget* parent)
 		{
 			m_processOutput += QString::fromLocal8Bit(m_process->readAllStandardError());
 		});
+
+	adjustSize();
 }
 
 EngineBuildDialog::~EngineBuildDialog()
@@ -60,7 +61,6 @@ void EngineBuildDialog::setBuilding(bool building)
 {
 	ui->modeComboBox->setEnabled(!building);
 	ui->buildButton->setEnabled(!building);
-	ui->closeButton->setEnabled(!building);
 }
 
 void EngineBuildDialog::setStatus(const QString& text)
