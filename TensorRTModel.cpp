@@ -1,6 +1,8 @@
 
 #include "TensorRTModel.h"
 
+#include "MessageLog.h"
+
 #include <NvInfer.h>
 #include <cuda_runtime_api.h>
 
@@ -13,8 +15,6 @@
 #include <stdexcept>
 #include <algorithm>
 
-#include <QDebug>
-
 namespace
 {
     class TensorRTLogger final : public nvinfer1::ILogger
@@ -22,8 +22,22 @@ namespace
     public:
         void log(Severity severity, const char* message) noexcept override
         {
-            if (severity <= Severity::kWARNING)
-                qDebug() << "[TensorRT] " << message << '\n';
+            int level = LOG_VERBOSE;
+            if (severity == Severity::kINTERNAL_ERROR || severity == Severity::kERROR)
+            {
+                level = LOG_ERROR;
+            }
+            else if (severity == Severity::kWARNING)
+            {
+                level = LOG_WARNING;
+            }
+            else
+            {
+                return;
+            }
+
+            LOG_MESSAGE(QStringLiteral("[TensorRT] %1")
+                .arg(QString::fromUtf8(message ? message : "")), level);
         }
     };
 
@@ -33,8 +47,10 @@ namespace
     {
         if (status != cudaSuccess)
         {
-            qDebug() << "[CUDA] " << operation << ": "
-                << cudaGetErrorString(status) << '\n';
+            LOG_MESSAGE(QStringLiteral("[CUDA] %1: %2")
+                .arg(QString::fromLatin1(operation),
+                    QString::fromLatin1(cudaGetErrorString(status))),
+                LOG_ERROR);
             return false;
         }
 
@@ -111,7 +127,7 @@ public:
         slot->context.reset(engine->createExecutionContext());
         if (!slot->context)
         {
-            qDebug() << "Cannot create execution context\n";
+            LOG_MESSAGE(QStringLiteral("Cannot create execution context"), LOG_ERROR);
             return false;
         }
 
@@ -128,7 +144,8 @@ public:
             info.bytes = info.volume * dataTypeSize(info.dataType);
             if (info.volume == 0 || info.bytes == 0)
             {
-                qDebug() << "Invalid tensor size: " << info.name << '\n';
+                LOG_MESSAGE(QStringLiteral("Invalid tensor size: %1")
+                    .arg(QString::fromStdString(info.name)), LOG_ERROR);
                 return false;
             }
 
@@ -140,12 +157,14 @@ public:
             if (info.mode == nvinfer1::TensorIOMode::kINPUT &&
                 !slot->context->setInputShape(info.name.c_str(), info.dimensions))
             {
-                qDebug() << "Cannot set input shape: " << info.name << '\n';
+                LOG_MESSAGE(QStringLiteral("Cannot set input shape: %1")
+                    .arg(QString::fromStdString(info.name)), LOG_ERROR);
                 return false;
             }
             if (!slot->context->setTensorAddress(info.name.c_str(), info.device.get()))
             {
-                qDebug() << "Cannot set tensor address: " << info.name << '\n';
+                LOG_MESSAGE(QStringLiteral("Cannot set tensor address: %1")
+                    .arg(QString::fromStdString(info.name)), LOG_ERROR);
                 return false;
             }
             slot->tensors.push_back(std::move(info));
@@ -164,7 +183,8 @@ public:
 
         if (!file)
         {
-            qDebug() << "Cannot open engine: " << enginePath << '\n';
+            LOG_MESSAGE(QStringLiteral("Cannot open engine: %1")
+                .arg(QString::fromStdString(enginePath)), LOG_ERROR);
             return false;
         }
 
@@ -172,7 +192,7 @@ public:
 
         if (fileSize <= 0)
         {
-            qDebug() << "Engine file is empty\n";
+            LOG_MESSAGE(QStringLiteral("Engine file is empty"), LOG_ERROR);
             return false;
         }
 
@@ -184,7 +204,7 @@ public:
 
         if (!file.read(engineData.data(), fileSize))
         {
-            qDebug() << "Cannot read engine file\n";
+            LOG_MESSAGE(QStringLiteral("Cannot read engine file"), LOG_ERROR);
             return false;
         }
 
@@ -195,7 +215,7 @@ public:
 
         if (!runtime)
         {
-            qDebug() << "Cannot create TensorRT runtime\n";
+            LOG_MESSAGE(QStringLiteral("Cannot create TensorRT runtime"), LOG_ERROR);
             reset();
             return false;
         }
@@ -210,28 +230,17 @@ public:
 
         if (!engine)
         {
-            qDebug() << "Cannot deserialize TensorRT engine\n";
+            LOG_MESSAGE(QStringLiteral("Cannot deserialize TensorRT engine"), LOG_ERROR);
             reset();
             return false;
         }
 
         const int32_t tensorCount = engine->getNbIOTensors();
 
-        qDebug() << "TensorRT engine loaded successfully\n";
-        qDebug() << "I/O tensors: " << tensorCount << "\n\n";
-
         for (int32_t i = 0; i < tensorCount; ++i)
         {
             const char* name = engine->getIOTensorName(i);
             const nvinfer1::Dims dimensions = engine->getTensorShape(name);
-            qDebug()
-                << (engine->getTensorIOMode(name) == nvinfer1::TensorIOMode::kINPUT
-                    ? "[INPUT]  "
-                    : "[OUTPUT] ")
-                << name
-                << " | Type: " << dataTypeName(engine->getTensorDataType(name))
-                << " | Shape: " << dimensionsToString(dimensions)
-                << '\n';
 
             if (engine->getTensorIOMode(name) == nvinfer1::TensorIOMode::kINPUT &&
                 dimensions.nbDims >= 4 && dimensions.d[2] > 0)
@@ -278,36 +287,6 @@ public:
         case nvinfer1::DataType::kUINT8: return 1;
         default: return 0;
         }
-    }
-
-    static std::string dataTypeName(nvinfer1::DataType type)
-    {
-        switch (type)
-        {
-        case nvinfer1::DataType::kFLOAT: return "FP32";
-        case nvinfer1::DataType::kHALF:  return "FP16";
-        case nvinfer1::DataType::kINT8:  return "INT8";
-        case nvinfer1::DataType::kINT32: return "INT32";
-        case nvinfer1::DataType::kBOOL:  return "BOOL";
-        case nvinfer1::DataType::kUINT8: return "UINT8";
-        default: return "UNKNOWN";
-        }
-    }
-
-    static std::string dimensionsToString(const nvinfer1::Dims& dims)
-    {
-        std::string result = "[";
-
-        for (int i = 0; i < dims.nbDims; ++i)
-        {
-            if (i > 0)
-                result += ", ";
-
-            result += std::to_string(dims.d[i]);
-        }
-
-        result += "]";
-        return result;
     }
 };
 
@@ -356,7 +335,7 @@ bool TensorRTModel::infer(
     if (!isLoaded() || workerIndex < 0 ||
         workerIndex >= static_cast<int>(m_impl->executionSlots.size()))
     {
-        qDebug() << "TensorRT model is not loaded\n";
+        LOG_MESSAGE(QStringLiteral("TensorRT model is not loaded"), LOG_ERROR);
         return false;
     }
 
@@ -376,7 +355,7 @@ bool TensorRTModel::infer(
 
     if (inputs.size() != inputIndex)
     {
-        qDebug() << "Unexpected input count\n";
+        LOG_MESSAGE(QStringLiteral("Unexpected input count"), LOG_ERROR);
         return false;
     }
 
@@ -389,7 +368,8 @@ bool TensorRTModel::infer(
     {
         if (tensor.dataType != nvinfer1::DataType::kFLOAT)
         {
-            qDebug() << "Unsupported tensor type: " << tensor.name << '\n';
+            LOG_MESSAGE(QStringLiteral("Unsupported tensor type: %1")
+                .arg(QString::fromStdString(tensor.name)), LOG_ERROR);
             return false;
         }
 
@@ -397,7 +377,8 @@ bool TensorRTModel::infer(
         {
             if (inputs[inputIndex].size() != tensor.volume)
             {
-                qDebug() << "Invalid input size: " << tensor.name << '\n';
+                LOG_MESSAGE(QStringLiteral("Invalid input size: %1")
+                    .arg(QString::fromStdString(tensor.name)), LOG_ERROR);
                 return false;
             }
 
@@ -424,7 +405,7 @@ bool TensorRTModel::infer(
 
     if (!slot.context->enqueueV3(slot.stream))
     {
-        qDebug() << "TensorRT enqueueV3 failed\n";
+        LOG_MESSAGE(QStringLiteral("TensorRT enqueueV3 failed"), LOG_ERROR);
         return false;
     }
 
