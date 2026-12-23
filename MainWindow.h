@@ -37,8 +37,7 @@ private slots:
 	void openCameraCalibrationDialog();
 	void openCameraView3DPoseDialog();
 	void openBoundingCylinderCalibrationDialog();
-	void openRoMa();
-	void openEngineBuildDialog();
+	void openNeuroEngineConfigurationDialog();
 	void openAddCameraDialog();
 	void onCaptureStartFinished(bool started);
 

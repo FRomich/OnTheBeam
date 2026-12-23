@@ -78,7 +78,7 @@
                <rect>
                 <x>0</x>
                 <y>0</y>
-                <width>471</width>
+                <width>553</width>
                 <height>167</height>
                </rect>
               </property>
@@ -135,8 +135,7 @@
     <addaction name="actionCameraCalibration"/>
     <addaction name="actionView3DPose"/>
     <addaction name="actionBoundingCylinderCalibration"/>
-    <addaction name="actionRoMa"/>
-    <addaction name="actionBuildRoMaEngine"/>
+    <addaction name="actionNeuroEngineConfiguration"/>
    </widget>
    <widget class="QMenu" name="menuDevice">
     <property name="title">
@@ -252,8 +251,7 @@
    <addaction name="actionCameraCalibration"/>
    <addaction name="actionBoundingCylinderCalibration"/>
    <addaction name="actionView3DPose"/>
-   <addaction name="actionRoMa"/>
-   <addaction name="actionBuildRoMaEngine"/>
+   <addaction name="actionNeuroEngineConfiguration"/>
    <addaction name="separator"/>
    <addaction name="actionAddCamera"/>
   </widget>
@@ -308,17 +306,13 @@
     <enum>QAction::MenuRole::NoRole</enum>
    </property>
   </action>
-  <action name="actionRoMa">
-   <property name="text">
-    <string>RoMa</string>
+  <action name="actionNeuroEngineConfiguration">
+   <property name="icon">
+    <iconset resource="res/markers.qrc">
+     <normaloff>:/res/neuro.png</normaloff>:/res/neuro.png</iconset>
    </property>
-   <property name="menuRole">
-    <enum>QAction::MenuRole::NoRole</enum>
-   </property>
-  </action>
-  <action name="actionBuildRoMaEngine">
    <property name="text">
-    <string>Build RoMa engine</string>
+    <string>Neuro engine configuration</string>
    </property>
    <property name="menuRole">
     <enum>QAction::MenuRole::NoRole</enum>

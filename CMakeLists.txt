@@ -60,9 +60,8 @@ target_sources(${PROJECT_NAME}
         RoMaProcessor.cpp
         RoMaMatcher.cpp
         RoMaCloud.cpp
-        RoMaDialog.cpp
         EngineLayout.cpp
-        EngineBuildDialog.cpp
+        NeuroEngineConfigurationDialog.cpp
         MainWindow.ui
         CameraWidget.ui
         AddCameraDialog.ui
@@ -71,8 +70,7 @@ target_sources(${PROJECT_NAME}
         View3DPoseDialog.ui
         res/markers.qrc
         BoundingCylinderCalibrationDialog.ui
-        RoMaDialog.ui
-        EngineBuildDialog.ui
+        NeuroEngineConfigurationDialog.ui
         TensorRTModel.cpp
 
     PUBLIC
@@ -112,9 +110,8 @@ target_sources(${PROJECT_NAME}
         RoMaProcessor.h
         RoMaMatcher.h
         RoMaCloud.h
-        RoMaDialog.h
         EngineLayout.h
-        EngineBuildDialog.h
+        NeuroEngineConfigurationDialog.h
 )
 
 

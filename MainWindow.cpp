@@ -9,8 +9,7 @@
 #include "CameraSelectionDialog.h"
 #include "View3DPoseDialog.h"
 #include "TensorRTModel.h"
-#include "RoMaDialog.h"
-#include "EngineBuildDialog.h"
+#include "NeuroEngineConfigurationDialog.h"
 #include "EngineLayout.h"
 
 #include <QAction>
@@ -70,11 +69,8 @@ void MainWindow::connectSignals()
 	connect(ui->actionBoundingCylinderCalibration, &QAction::triggered,
 		this, &MainWindow::openBoundingCylinderCalibrationDialog);
 
-	connect(ui->actionRoMa, &QAction::triggered,
-		this, &MainWindow::openRoMa);
-
-	connect(ui->actionBuildRoMaEngine, &QAction::triggered,
-		this, &MainWindow::openEngineBuildDialog);
+	connect(ui->actionNeuroEngineConfiguration, &QAction::triggered,
+		this, &MainWindow::openNeuroEngineConfigurationDialog);
 
 	connect(ui->actionAddCamera, &QAction::triggered,
 		this, &MainWindow::openAddCameraDialog);
@@ -306,34 +302,19 @@ void MainWindow::openBoundingCylinderCalibrationDialog()
 	dialog.exec();
 }
 
-void MainWindow::openRoMa()
+void MainWindow::openNeuroEngineConfigurationDialog()
 {
-	LOG_MESSAGE(tr("Opened RoMa"), LOG_STANDARD);
+	LOG_MESSAGE(tr("Opened neuro engine configuration"), LOG_STANDARD);
 	if (!m_romaModel)
 	{
-		QMessageBox::critical(this, tr("RoMa"), tr("RoMa model is not available."));
+		QMessageBox::critical(this, tr("Neuro engine configuration"),
+			tr("Neuro engine is not available."));
 		return;
 	}
 
 	const bool allowModelReload = !m_cameraManager ||
 		(!m_cameraManager->isCapturing() && !m_cameraManager->isCaptureStarting());
-	RoMaDialog dialog(*m_romaModel, m_romaSettings, m_cameraCalibrations, m_boundingCylinder,
-		allowModelReload, this);
-	dialog.exec();
-}
-
-void MainWindow::openEngineBuildDialog()
-{
-	if (m_cameraManager &&
-		(m_cameraManager->isCapturing() || m_cameraManager->isCaptureStarting()))
-	{
-		QMessageBox::information(this, tr("Build RoMa engine"),
-			tr("Stop camera capture before building a RoMa engine."));
-		return;
-	}
-
-	LOG_MESSAGE(tr("Opened RoMa engine builder"), LOG_STANDARD);
-	EngineBuildDialog dialog(this);
+	NeuroEngineConfigurationDialog dialog(*m_romaModel, m_romaSettings, allowModelReload, this);
 	dialog.exec();
 }
 
