@@ -217,7 +217,7 @@ public:
 
         const int32_t tensorCount = engine->getNbIOTensors();
 
-        qDebug() << "\nTensorRT engine loaded successfully\n";
+        qDebug() << "TensorRT engine loaded successfully\n";
         qDebug() << "I/O tensors: " << tensorCount << "\n\n";
 
         for (int32_t i = 0; i < tensorCount; ++i)

@@ -2,32 +2,25 @@
 
 #include <QDir>
 #include <QFile>
-#include <QFileInfo>
 #include <QStringConverter>
 #include <QTextStream>
 
-FileLogSink::FileLogSink(QString filePath)
-	: m_filePath(std::move(filePath))
+FileLogSink::FileLogSink(QString logDirectory)
+	: m_directory(std::move(logDirectory))
 {
+	ensureDirectory();
 }
 
 void FileLogSink::write(const LogRecord& record)
 {
-	ensureOpen();
-	m_lines.append(record.text);
-	const bool trimmed = m_lines.size() > m_maxLines;
-	trimToMaxLines();
-	if (trimmed)
-	{
-		rewriteFile();
-		return;
-	}
+	ensureDirectory();
 
-	QFile file(m_filePath);
+	QFile file(filePathForDate(messageDate(record)));
 	if (!file.open(QIODevice::WriteOnly | QIODevice::Text | QIODevice::Append))
 	{
 		return;
 	}
+
 	QTextStream stream(&file);
 	stream.setEncoding(QStringConverter::Utf8);
 	stream << record.text << Qt::endl;
@@ -35,72 +28,35 @@ void FileLogSink::write(const LogRecord& record)
 
 void FileLogSink::flush()
 {
-	ensureOpen();
-	rewriteFile();
 }
 
-void FileLogSink::setMaxLines(int maxLines)
+void FileLogSink::setMaxLines(int)
 {
-	if (maxLines <= 0)
-	{
-		return;
-	}
-	m_maxLines = maxLines;
-	ensureOpen();
-	trimToMaxLines();
-	rewriteFile();
 }
 
-const QString& FileLogSink::filePath() const noexcept
+const QString& FileLogSink::directory() const noexcept
 {
-	return m_filePath;
+	return m_directory;
 }
 
-void FileLogSink::ensureOpen()
+QString FileLogSink::filePathForDate(const QDate& date) const
 {
-	if (m_loaded)
-	{
-		return;
-	}
-
-	const QFileInfo fileInfo(m_filePath);
-	QDir().mkpath(fileInfo.absolutePath());
-
-	QFile file(m_filePath);
-	if (file.open(QIODevice::ReadOnly | QIODevice::Text))
-	{
-		QTextStream stream(&file);
-		stream.setEncoding(QStringConverter::Utf8);
-		while (!stream.atEnd())
-		{
-			m_lines.append(stream.readLine());
-		}
-	}
-	m_loaded = true;
-	trimToMaxLines();
-	rewriteFile();
+	return QDir(m_directory).filePath(date.toString(QStringLiteral("yyyy-MM-dd")) + QStringLiteral(".log"));
 }
 
-void FileLogSink::trimToMaxLines()
+QDate FileLogSink::messageDate(const LogRecord& record) const
 {
-	while (m_lines.size() > m_maxLines)
+	if (record.timestampUtc.isValid())
 	{
-		m_lines.removeFirst();
+		return record.timestampUtc.toLocalTime().date();
 	}
+	return QDate::currentDate();
 }
 
-void FileLogSink::rewriteFile()
+void FileLogSink::ensureDirectory() const
 {
-	QFile file(m_filePath);
-	if (!file.open(QIODevice::WriteOnly | QIODevice::Text | QIODevice::Truncate))
+	if (!m_directory.isEmpty())
 	{
-		return;
-	}
-
-	QTextStream stream(&file);
-	stream.setEncoding(QStringConverter::Utf8);
-	for (const QString& line : m_lines)
-	{
-		stream << line << Qt::endl;
+		QDir().mkpath(m_directory);
 	}
 }

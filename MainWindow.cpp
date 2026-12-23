@@ -32,67 +32,33 @@ MainWindow::MainWindow(QWidget* parent)
 	, ui(std::make_unique<Ui::MainWindow>())
 {
 	ui->setupUi(this);
-	ui->camerasLayout->setAlignment(Qt::AlignLeft | Qt::AlignTop);
-	ui->messageLevelComboBox->setItemData(0, LOG_VERBOSE);
-	ui->messageLevelComboBox->setItemData(1, LOG_STANDARD);
-	ui->messageLevelComboBox->setItemData(2, LOG_WARNING);
-	ui->messageLevelComboBox->setItemData(3, LOG_ERROR);
 
-	const int keepIndex = ui->keepLinesComboBox->findText(QStringLiteral("1000"));
-	ui->keepLinesComboBox->setCurrentIndex(keepIndex >= 0 ? keepIndex : ui->keepLinesComboBox->count() - 1);
+	initialization();
 
-	const QString logPath = QDir(QCoreApplication::applicationDirPath())
-		.filePath(QStringLiteral("log/consol.log"));
-	ui->logPathLineEdit->setText(QDir::toNativeSeparators(logPath));
+	connectSignals();
+}
 
-	m_messageLog = new MessageLog(ui->consoleListWidget, this);
-	m_messageLog->addSink(std::make_unique<FileLogSink>(logPath));
-	m_messageLog->setMaxLines(ui->keepLinesComboBox->currentText().toInt());
-	MessageLog::SetVerbosityLevel(ui->messageLevelComboBox->currentData().toInt());
-	connect(ui->messageLevelComboBox, qOverload<int>(&QComboBox::currentIndexChanged),
-		this, [this](int index)
-		{
-			MessageLog::SetVerbosityLevel(ui->messageLevelComboBox->itemData(index).toInt());
-			m_messageLog->refresh();
-		});
-	connect(ui->keepLinesComboBox, qOverload<int>(&QComboBox::currentIndexChanged),
-		this, [this](int)
-		{
-			m_messageLog->setMaxLines(ui->keepLinesComboBox->currentText().toInt());
-		});
-	m_messageLog->setAutoRefresh(true);
-	LOG_MESSAGE(tr("Console initialized"), LOG_STANDARD);
-
-	const settings::Settings startupSettings;
-	m_romaSettings = startupSettings.loadRoMaSettings();
-
-	m_romaModel = std::make_unique<TensorRTModel>();
-	const QString preferredEnginePath = EngineLayout::enginePath(m_romaSettings.mode);
-	const QString turboEnginePath = EngineLayout::enginePath(QStringLiteral("turbo"));
-	QString enginePath = preferredEnginePath;
-	if (!QFileInfo::exists(enginePath) && m_romaSettings.mode != QLatin1String("turbo"))
+MainWindow::~MainWindow()
+{
+	if (m_cameraManager)
 	{
-		LOG_MESSAGE(tr("RoMa engine for mode %1 is missing, falling back to turbo")
-			.arg(m_romaSettings.mode), LOG_WARNING);
-		m_romaSettings.mode = QStringLiteral("turbo");
-		enginePath = turboEnginePath;
+		m_cameraManager->shutdown();
 	}
-	if (!m_romaModel->load(enginePath.toStdString()))
+	if (m_messageLog)
 	{
-		LOG_MESSAGE(tr("Model loading failed"), LOG_ERROR);
+		m_messageLog->refresh();
+		m_messageLog->detachDisplay();
 	}
-	else
-	{
-		LOG_MESSAGE(tr("Model loaded successfully: %1").arg(m_romaSettings.mode), LOG_STANDARD);
-	}
+	ui.reset();
+}
 
-	m_cameraManager = std::make_unique<CameraManager>(
-		m_cameraCalibrations, ui->camerasLayout, this, *m_romaModel, m_boundingCylinder, m_romaSettings);
+void MainWindow::connectSignals()
+{
 	connect(m_cameraManager.get(), &CameraManager::captureStartFinished,
 		this, &MainWindow::onCaptureStartFinished);
 	connect(m_cameraManager.get(), &CameraManager::discoveryFinished,
 		this, &MainWindow::updateAssignmentActions);
-	initialization();
+
 	updateAssignmentActions();
 
 	connect(ui->actionCameraCalibration, &QAction::triggered,
@@ -113,9 +79,6 @@ MainWindow::MainWindow(QWidget* parent)
 	connect(ui->actionAddCamera, &QAction::triggered,
 		this, &MainWindow::openAddCameraDialog);
 
-
-
-	ui->actionRun->setCheckable(true);
 	connect(ui->actionRun, &QAction::toggled, this, [this](bool running)
 		{
 			if (running)
@@ -132,20 +95,6 @@ MainWindow::MainWindow(QWidget* parent)
 			updateAssignmentActions();
 			LOG_MESSAGE(tr("User stopped camera capture"), LOG_STANDARD);
 		});
-}
-
-MainWindow::~MainWindow()
-{
-	if (m_cameraManager)
-	{
-		m_cameraManager->shutdown();
-	}
-	if (m_messageLog)
-	{
-		m_messageLog->refresh();
-		m_messageLog->detachDisplay();
-	}
-	ui.reset();
 }
 
 void MainWindow::hideEvent(QHideEvent* event)
@@ -174,10 +123,77 @@ void MainWindow::forceConsoleDisplay()
 
 void MainWindow::initialization()
 {
+	initializeUi();
+	initializeLogging();
+	initializeRoMa();
+
+	m_cameraManager = std::make_unique<CameraManager>(
+		m_cameraCalibrations, ui->camerasLayout, this, *m_romaModel, m_boundingCylinder, m_romaSettings);
+
 	const settings::Settings settings;
 	m_cameraCalibrations = settings.loadCameraCalibrations();
 	m_boundingCylinder = settings.loadBoundingCylinder();
 	m_cameraManager->loadAndShowCameras();
+}
+
+void MainWindow::initializeUi()
+{
+	ui->camerasLayout->setAlignment(Qt::AlignLeft | Qt::AlignTop);
+}
+
+void MainWindow::initializeLogging()
+{
+	ui->messageLevelComboBox->addItem(tr("All messages"), LOG_VERBOSE);
+	ui->messageLevelComboBox->addItem(tr("Information"), LOG_STANDARD);
+	ui->messageLevelComboBox->addItem(tr("Warnings and errors"), LOG_WARNING);
+	ui->messageLevelComboBox->addItem(tr("Errors only"), LOG_ERROR);
+
+	m_messageLog = new MessageLog(ui->consoleListWidget, this);
+
+	ui->logPathLineEdit->setText(QDir::toNativeSeparators(m_messageLog->getLogFolder()));
+
+	m_messageLog->addSink(std::make_unique<FileLogSink>(m_messageLog->getLogFolder()));
+
+	m_messageLog->setMaxLines(ui->keepLinesComboBox->currentText().toInt());
+	MessageLog::SetVerbosityLevel(ui->messageLevelComboBox->currentData().toInt());
+
+	connect(ui->messageLevelComboBox, qOverload<int>(&QComboBox::currentIndexChanged),
+		this, [this](int index)
+		{
+			MessageLog::SetVerbosityLevel(ui->messageLevelComboBox->itemData(index).toInt());
+			m_messageLog->refresh();
+		});
+	connect(ui->keepLinesComboBox, qOverload<int>(&QComboBox::currentIndexChanged),
+		this, [this](int)
+		{
+			m_messageLog->setMaxLines(ui->keepLinesComboBox->currentText().toInt());
+		});
+	m_messageLog->setAutoRefresh(true);
+	LOG_MESSAGE(tr("Console initialized"), LOG_STANDARD);
+}
+
+void MainWindow::initializeRoMa()
+{
+	const settings::Settings startupSettings;
+	m_romaSettings = startupSettings.loadRoMaSettings();
+
+	m_romaModel = std::make_unique<TensorRTModel>();
+
+	const QString enginePath = EngineLayout::enginePath(m_romaSettings.mode);
+
+	if (!QFileInfo::exists(enginePath))
+	{
+		LOG_MESSAGE(tr("Engine for mode %1 is missing")
+			.arg(m_romaSettings.mode), LOG_WARNING);
+	}
+	else if (!m_romaModel->load(enginePath.toStdString()))
+	{
+		LOG_MESSAGE(tr("Model loading failed"), LOG_ERROR);
+	}
+	else
+	{
+		LOG_MESSAGE(tr("Model loaded successfully: %1").arg(m_romaSettings.mode), LOG_STANDARD);
+	}
 }
 
 void MainWindow::setRunActionCapturing(bool capturing)

@@ -3,6 +3,7 @@
 #include "MainWindow.h"
 
 #include <QDateTime>
+#include <QDir>
 #include <QMutexLocker>
 #include <QScrollBar>
 #include <QTime>
@@ -23,6 +24,7 @@ MessageLog::MessageLog(QListWidget* textDisplay, MainWindow* parentWindow)
 	, m_parentWindow(parentWindow)
 {
 	m_previousMessageHandler = qInstallMessageHandler(&MessageLog::handleQtMessage);
+	m_logFolder = QDir(QCoreApplication::applicationDirPath()).filePath(QStringLiteral("log"));
 }
 
 MessageLog::~MessageLog()
@@ -38,6 +40,11 @@ MessageLog::~MessageLog()
 void MessageLog::LogMessage(const QString& message, int level)
 {
 	LogMessage(message, level, "");
+}
+
+const QString MessageLog::getLogFolder()
+{
+	return m_logFolder;
 }
 
 void MessageLog::LogMessage(const QString& message, int level, const char* function)

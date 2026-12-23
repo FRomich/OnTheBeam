@@ -8,6 +8,7 @@
 #include <QPointer>
 #include <QTimer>
 #include <QVector>
+#include <QCoreApplication>
 
 #include <memory>
 #include <vector>
@@ -46,6 +47,7 @@ public:
 	static void SetVerbosityLevel(int level);
 	static void LogMessage(const QString& message, int level);
 	static void LogMessage(const QString& message, int level, const char* function);
+	const QString getLogFolder(); 
 
 private:
 	static void handleQtMessage(QtMsgType type, const QMessageLogContext& context,
@@ -63,4 +65,5 @@ private:
 	MainWindow* m_parentWindow = nullptr;
 	int m_maxLines = 1000;
 	std::vector<std::unique_ptr<ILogSink>> m_sinks;
+	QString m_logFolder;
 };

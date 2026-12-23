@@ -44,8 +44,16 @@ private slots:
 
 private:
 	void initialization();
+
+	void initializeUi();
+	void initializeLogging();
+	void initializeRoMa();
+
+	void connectSignals();
+	
 	void setRunActionCapturing(bool capturing);
 	void updateAssignmentActions();
+
 
 	std::unique_ptr<Ui::MainWindow> ui;
 	std::vector<geometry::CameraCalibration> m_cameraCalibrations;
