@@ -44,7 +44,6 @@ public:
 
 	bool start();
 	void stop();
-	QString outputDirectory() const;
 
 private:
 	struct WriteJob

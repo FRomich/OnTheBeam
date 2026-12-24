@@ -6,7 +6,6 @@
 #include <NvInfer.h>
 #include <cuda_runtime_api.h>
 
-#include <iostream>
 #include <fstream>
 #include <vector>
 #include <string>
@@ -305,13 +304,6 @@ bool TensorRTModel::load(const std::string& enginePath)
 int TensorRTModel::inputSize() const noexcept
 {
     return m_impl ? m_impl->inputSize : 0;
-}
-
-bool TensorRTModel::infer(
-    const std::vector<std::vector<float>>& inputs,
-    std::vector<std::vector<float>>& outputs)
-{
-    return infer(0, inputs, outputs);
 }
 
 bool TensorRTModel::prepareWorkers(int workerCount)

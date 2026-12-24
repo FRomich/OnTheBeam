@@ -163,11 +163,6 @@ void FrameProcessor::stop()
 	m_writeJobs.clear();
 }
 
-QString FrameProcessor::outputDirectory() const
-{
-	return m_outputDirectory;
-}
-
 bool FrameProcessor::usedByPair(const std::string& cameraId) const
 {
 	for (const MatchPair& pair : m_pairs)

@@ -24,7 +24,6 @@ public:
 	void setImage(const QPixmap& image);
 	void setPointCount(std::size_t pointCount);
 	void setPoints(const std::vector<QPointF>& points);
-	void setPoints(const std::array<QPointF, 4>& points);
 
 protected:
 	void resizeEvent(QResizeEvent* event) override;

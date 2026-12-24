@@ -16,10 +16,6 @@ public:
     bool load(const std::string& enginePath);
     int inputSize() const noexcept;
 
-    bool infer(
-        const std::vector<std::vector<float>>& inputs,
-        std::vector<std::vector<float>>& outputs
-    );
     bool prepareWorkers(int workerCount);
     bool infer(
         int workerIndex,

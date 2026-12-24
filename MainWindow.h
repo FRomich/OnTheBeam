@@ -26,7 +26,6 @@ public:
 	explicit MainWindow(QWidget* parent = nullptr);
 	~MainWindow() override;
 
-	const std::vector<geometry::CameraCalibration>& cameraCalibrations() const noexcept;
 	void forceConsoleDisplay();
 
 protected:

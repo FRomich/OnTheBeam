@@ -72,11 +72,6 @@ void CameraImageCanvas::setPoints(const std::vector<QPointF>& points)
 	update();
 }
 
-void CameraImageCanvas::setPoints(const std::array<QPointF, 4>& points)
-{
-	setPoints(std::vector<QPointF>(points.begin(), points.begin() + static_cast<std::ptrdiff_t>(m_pointCount)));
-}
-
 void CameraImageCanvas::resizeEvent(QResizeEvent* event)
 {
 	QWidget::resizeEvent(event);

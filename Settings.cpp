@@ -2,7 +2,6 @@
 
 #include "EngineLayout.h"
 
-#include <QDebug>
 #include <QSettings>
 #include <QVariantList>
 

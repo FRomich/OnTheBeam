@@ -3,7 +3,6 @@
 #include <MvCameraControl.h>
 
 #include <algorithm>
-#include <array>
 #include <exception>
 #include <iomanip>
 #include <limits>
@@ -405,25 +404,19 @@ namespace camera_sdk
 				if (device->nTLayerType == MV_GIGE_DEVICE)
 				{
 					const auto& info = device->SpecialInfo.stGigEInfo;
-					descriptor.transport = Transport::GigE;
 					descriptor.userDefinedName = readString(info.chUserDefinedName);
 					descriptor.ipAddress = gigeAddress(info.nCurrentIp);
-					descriptor.manufacturer = readString(info.chManufacturerName);
-					descriptor.model = readString(info.chModelName);
-					descriptor.serialNumber = readString(info.chSerialNumber);
-					identity = descriptor.serialNumber.empty() ? gigeAddress(info.nCurrentIp) : descriptor.serialNumber;
+					const std::string serialNumber = readString(info.chSerialNumber);
+					identity = serialNumber.empty() ? gigeAddress(info.nCurrentIp) : serialNumber;
 				}
 				else if (device->nTLayerType == MV_USB_DEVICE)
 				{
 					const auto& info = device->SpecialInfo.stUsb3VInfo;
-					descriptor.transport = Transport::USB;
 					descriptor.userDefinedName = readString(info.chUserDefinedName);
-					descriptor.manufacturer = readString(info.chManufacturerName);
-					descriptor.model = readString(info.chModelName);
-					descriptor.serialNumber = readString(info.chSerialNumber);
-					identity = descriptor.serialNumber.empty()
+					const std::string serialNumber = readString(info.chSerialNumber);
+					identity = serialNumber.empty()
 						? readString(info.chDeviceGUID)
-						: descriptor.serialNumber;
+						: serialNumber;
 				}
 				else
 				{

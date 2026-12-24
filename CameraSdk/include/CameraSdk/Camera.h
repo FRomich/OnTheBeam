@@ -18,22 +18,11 @@
 
 namespace camera_sdk
 {
-	enum class Transport
-	{
-		Unknown,
-		GigE,
-		USB
-	};
-
 	struct CameraDescriptor
 	{
 		std::string id;
 		std::string userDefinedName;
 		std::string ipAddress;
-		std::string manufacturer;
-		std::string model;
-		std::string serialNumber;
-		Transport transport = Transport::Unknown;
 
 	private:
 		std::shared_ptr<const void> backendData;

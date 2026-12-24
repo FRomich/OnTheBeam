@@ -14,10 +14,8 @@ public:
 	void flush() override;
 	void setMaxLines(int maxLines) override;
 
-	const QString& directory() const noexcept;
-	QString filePathForDate(const QDate& date) const;
-
 private:
+	QString filePathForDate(const QDate& date) const;
 	QDate messageDate(const LogRecord& record) const;
 	void ensureDirectory() const;
 

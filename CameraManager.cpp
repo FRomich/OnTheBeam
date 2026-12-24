@@ -8,7 +8,6 @@
 #include "Settings.h"
 
 #include <QCoreApplication>
-#include <QDebug>
 #include <QDir>
 #include <QDialog>
 #include <QGridLayout>

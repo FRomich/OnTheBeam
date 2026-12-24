@@ -40,12 +40,10 @@ public:
 	void refresh();
 	void detachDisplay();
 	void setMaxLines(int maxLines);
-	int maxLines() const noexcept;
 	void addSink(std::unique_ptr<ILogSink> sink);
 
 	static int VerbosityLevel();
 	static void SetVerbosityLevel(int level);
-	static void LogMessage(const QString& message, int level);
 	static void LogMessage(const QString& message, int level, const char* function);
 	const QString getLogFolder(); 
 

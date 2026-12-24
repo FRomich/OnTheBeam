@@ -112,11 +112,6 @@ void MainWindow::showEvent(QShowEvent* event)
 }
 
 
-const std::vector<geometry::CameraCalibration>& MainWindow::cameraCalibrations() const noexcept
-{
-	return m_cameraCalibrations;
-}
-
 void MainWindow::forceConsoleDisplay()
 {
 	ui->consoleDockWidget->show();

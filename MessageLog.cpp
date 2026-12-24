@@ -6,7 +6,6 @@
 #include <QDir>
 #include <QMutexLocker>
 #include <QScrollBar>
-#include <QTime>
 
 namespace
 {
@@ -35,11 +34,6 @@ MessageLog::~MessageLog()
 	{
 		sink->flush();
 	}
-}
-
-void MessageLog::LogMessage(const QString& message, int level)
-{
-	LogMessage(message, level, "");
 }
 
 const QString MessageLog::getLogFolder()
@@ -135,11 +129,6 @@ void MessageLog::setMaxLines(int maxLines)
 		sink->setMaxLines(maxLines);
 	}
 	trimDisplay();
-}
-
-int MessageLog::maxLines() const noexcept
-{
-	return m_maxLines;
 }
 
 void MessageLog::addSink(std::unique_ptr<ILogSink> sink)

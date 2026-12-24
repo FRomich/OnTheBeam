@@ -34,11 +34,6 @@ void FileLogSink::setMaxLines(int)
 {
 }
 
-const QString& FileLogSink::directory() const noexcept
-{
-	return m_directory;
-}
-
 QString FileLogSink::filePathForDate(const QDate& date) const
 {
 	return QDir(m_directory).filePath(date.toString(QStringLiteral("yyyy-MM-dd")) + QStringLiteral(".log"));

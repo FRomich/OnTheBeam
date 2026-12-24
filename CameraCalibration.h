@@ -74,16 +74,6 @@ namespace geometry
 		static QString formatUtcDateTime(DateTime dateTime);
 		static DateTime parseStoredDateTime(const QString& text);
 
-		void setName(std::string name)
-		{
-			if (name.empty())
-			{
-				throw std::invalid_argument("CameraCalibration name must not be empty.");
-			}
-			m_name = std::move(name);
-		}
-
-		void setCalibrationDateTime(DateTime dateTime) noexcept { m_calibrationDateTime = dateTime; }
 		void setCameraId(std::string cameraId) { m_cameraId = std::move(cameraId); }
 		void setCameraUserDefinedName(std::string name) { m_cameraUserDefinedName = std::move(name); }
 		void setCameraIpAddress(std::string ipAddress) { m_cameraIpAddress = std::move(ipAddress); }

@@ -4,11 +4,6 @@
 #include <QStyleFactory>
 #include <QSurfaceFormat>
 
-//temp
-#include <QFile>
-#include <QMessageBox>
-//
-
 void initializeOpenGL()
 {
 	// Initialize OpenGL context

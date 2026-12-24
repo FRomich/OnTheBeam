@@ -71,18 +71,6 @@ int EngineLayout::inputSize(const QString& mode)
 	return 0;
 }
 
-QString EngineLayout::modeForSize(int size)
-{
-	for (const QString& mode : modes())
-	{
-		if (inputSize(mode) == size)
-		{
-			return mode;
-		}
-	}
-	return {};
-}
-
 QString EngineLayout::rootDir()
 {
 	const QString applicationDir = QCoreApplication::applicationDirPath();

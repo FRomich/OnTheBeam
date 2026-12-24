@@ -38,7 +38,6 @@ target_sources(${PROJECT_NAME}
         MainWindow.cpp
         MessageLog.cpp
         FileLogSink.cpp
-        DatabaseLogSink.cpp
         FrameProcessor.cpp
         CameraManager.cpp
         CameraWidget.cpp
@@ -78,7 +77,6 @@ target_sources(${PROJECT_NAME}
         MessageLog.h
         LogSink.h
         FileLogSink.h
-        DatabaseLogSink.h
         FrameBuffer.h
         FrameProcessor.h
         CameraManager.h
