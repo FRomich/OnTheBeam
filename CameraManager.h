@@ -99,6 +99,12 @@ private:
 	bool m_workerStopping = false;
 	std::atomic_int m_pendingJobs{0};
 	std::atomic_bool m_acceptUiUpdates{true};
+	/// <summary>
+	/// grabbing
+	/// </summary>
 	std::atomic_bool m_capturing{false};
+	/// <summary>
+	/// starting grabbing
+	/// </summary>
 	std::atomic_bool m_captureStarting{false};
 };

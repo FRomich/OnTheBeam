@@ -21,7 +21,6 @@
 #include <QFileInfo>
 #include <QMessageBox>
 #include <QDir>
-#include <QSignalBlocker>
 
 #include <exception>
 #include <optional>
@@ -75,21 +74,28 @@ void MainWindow::connectSignals()
 	connect(ui->actionAddCamera, &QAction::triggered,
 		this, &MainWindow::openAddCameraDialog);
 
-	connect(ui->actionRun, &QAction::toggled, this, [this](bool running)
+	connect(ui->actionRun, &QAction::triggered, this, [this]()
 		{
-			if (running)
+			if (m_cameraManager->isCaptureStarting())
 			{
-				ui->actionRun->setEnabled(false);
-				ui->actionRun->setText(tr("Starting"));
-				updateAssignmentActions();
-				m_cameraManager->startCapture();
 				return;
 			}
 
-			m_cameraManager->stopCapture();
-			setRunActionCapturing(false);
+			if (m_cameraManager->isCapturing())
+			{
+				m_cameraManager->stopCapture();
+				ui->actionRun->setIcon(QIcon(":/res/start.png"));
+				setRunActionCapturing(false);
+				updateAssignmentActions();
+				LOG_MESSAGE(tr("User stopped camera capture"), LOG_STANDARD);
+				return;
+			}
+
+			ui->actionRun->setEnabled(false);
+			ui->actionRun->setIcon(QIcon(":/res/stop.png"));
+			ui->actionRun->setText(tr("Starting"));
 			updateAssignmentActions();
-			LOG_MESSAGE(tr("User stopped camera capture"), LOG_STANDARD);
+			m_cameraManager->startCapture();
 		});
 }
 
@@ -194,8 +200,6 @@ void MainWindow::initializeRoMa()
 
 void MainWindow::setRunActionCapturing(bool capturing)
 {
-	const QSignalBlocker blocker(ui->actionRun);
-	ui->actionRun->setChecked(capturing);
 	ui->actionRun->setEnabled(true);
 	ui->actionRun->setText(capturing ? tr("Stop") : tr("Run"));
 }

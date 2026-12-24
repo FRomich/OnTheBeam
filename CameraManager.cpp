@@ -40,12 +40,16 @@ CameraManager::~CameraManager()
 {
 	shutdown();
 }
-
+/// <summary>
+/// check is grabbing 
+/// </summary>
 bool CameraManager::isCapturing() const noexcept
 {
 	return m_capturing.load();
 }
-
+/// <summary>
+/// check put on start grabbing
+/// </summary>
 bool CameraManager::isCaptureStarting() const noexcept
 {
 	return m_captureStarting.load();

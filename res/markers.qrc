@@ -1,5 +1,6 @@
 <RCC>
   <qresource prefix="/res">
+    <file>stop.png</file>
     <file>neuro.png</file>
     <file>cylinder.png</file>
     <file>blue-white.svg</file>
