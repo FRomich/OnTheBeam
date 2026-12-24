@@ -10,3 +10,5 @@
 *.obj
 *.xyz
 /release
+/Test/stage_timings.log
+/OnTheBeam_Release
