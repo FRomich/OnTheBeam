@@ -15,10 +15,46 @@
 
 #include <chrono>
 #include <cstdint>
+#include <cstring>
 #include <exception>
+#include <stdexcept>
 #include <unordered_map>
 #include <unordered_set>
 #include <utility>
+#include <vector>
+
+namespace
+{
+	QImage rgbFrameToImage(const std::vector<std::uint8_t>& rgb, int width, int height)
+	{
+		if (width <= 0 || height <= 0)
+		{
+			return {};
+		}
+
+		const std::size_t packedBytes = static_cast<std::size_t>(width) * static_cast<std::size_t>(height) * 3;
+		if (rgb.size() < packedBytes)
+		{
+			return {};
+		}
+
+		QImage image(width, height, QImage::Format_RGB888);
+		if (image.isNull())
+		{
+			return {};
+		}
+
+		const int packedStride = width * 3;
+		for (int y = 0; y < height; ++y)
+		{
+			std::memcpy(
+				image.scanLine(y),
+				rgb.data() + static_cast<std::size_t>(y) * static_cast<std::size_t>(packedStride),
+				static_cast<std::size_t>(packedStride));
+		}
+		return image;
+	}
+}
 
 FrameProcessor::FrameProcessor(std::shared_ptr<FrameBuffer> frameBuffer, QString outputDirectory,
 	TensorRTModel* model, std::vector<MatchPair> pairs, geometry::BoundingCylinder cylinder,
@@ -437,6 +473,43 @@ void FrameProcessor::receiveFrames()
 			continue;
 		}
 
+		if (usedByPair(bufferedFrame.cameraId))
+		{
+			try
+			{
+				const std::vector<std::uint8_t> rgb = bufferedFrame.camera->convertFrameToRgb(bufferedFrame.frame);
+				QImage image = rgbFrameToImage(
+					rgb,
+					static_cast<int>(bufferedFrame.frame.width),
+					static_cast<int>(bufferedFrame.frame.height));
+				if (image.isNull())
+				{
+					throw std::runtime_error("Cannot build RGB image from converted camera frame.");
+				}
+
+				{
+					std::lock_guard lock(m_mutex);
+					const auto startedAt = m_sequenceStartedAt.find(sequence);
+					if (startedAt == m_sequenceStartedAt.end() ||
+						bufferedFrame.receivedAt < startedAt->second)
+					{
+						m_sequenceStartedAt[sequence] = bufferedFrame.receivedAt;
+					}
+					m_pendingFrames[bufferedFrame.cameraId][sequence] = std::move(image);
+				}
+				m_matchReady.notify_all();
+			}
+			catch (const std::exception& exception)
+			{
+				if (!convertErrorLogged)
+				{
+					qCritical().noquote() << "Cannot convert camera frame to RGB:"
+						<< QString::fromUtf8(exception.what());
+					convertErrorLogged = true;
+				}
+			}
+		}
+
 		std::vector<std::uint8_t> bmpData;
 		try
 		{
@@ -471,28 +544,5 @@ void FrameProcessor::receiveFrames()
 			.arg(bufferedFrame.frame.data.size())
 			.arg(QFileInfo(job.bmpPath).fileName());
 		enqueueWrite(std::move(job));
-
-		if (!usedByPair(bufferedFrame.cameraId))
-		{
-			continue;
-		}
-
-		QImage image;
-		if (!image.loadFromData(bmpData.data(), static_cast<int>(bmpData.size()), "BMP"))
-		{
-			continue;
-		}
-
-		{
-			std::lock_guard lock(m_mutex);
-			const auto startedAt = m_sequenceStartedAt.find(sequence);
-			if (startedAt == m_sequenceStartedAt.end() ||
-				bufferedFrame.receivedAt < startedAt->second)
-			{
-				m_sequenceStartedAt[sequence] = bufferedFrame.receivedAt;
-			}
-			m_pendingFrames[bufferedFrame.cameraId][sequence] = std::move(image);
-		}
-		m_matchReady.notify_all();
 	}
 }

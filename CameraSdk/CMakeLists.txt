@@ -77,6 +77,22 @@ if(WIN32)
 			VERBATIM
 		)
 	endforeach()
+	# RGB8 -> BMP в MediaProcess.dll грузит FFmpeg из ThirdParty рядом с процессом.
+	foreach(MVS_FFMPEG_DLL IN ITEMS
+		avutil-60.dll
+		swscale-9.dll
+		libwinpthread-1.dll
+	)
+		if(NOT EXISTS "${MVS_RUNTIME}/ThirdParty/${MVS_FFMPEG_DLL}")
+			message(FATAL_ERROR "Required MVS FFmpeg DLL not found: ${MVS_RUNTIME}/ThirdParty/${MVS_FFMPEG_DLL}")
+		endif()
+		add_custom_command(TARGET CameraSdk POST_BUILD
+			COMMAND ${CMAKE_COMMAND} -E copy_if_different
+				"${MVS_RUNTIME}/ThirdParty/${MVS_FFMPEG_DLL}"
+				"$<TARGET_FILE_DIR:CameraSdk>"
+			VERBATIM
+		)
+	endforeach()
 else()
 	file(GLOB MVS_RUNTIME_FILES CONFIGURE_DEPENDS
 		"${MVS_RUNTIME}/*.so*"

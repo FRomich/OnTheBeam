@@ -64,6 +64,8 @@ namespace camera_sdk
 		virtual void startGrabbing(FrameCallback frameCallback,
 			CameraErrorCallback errorCallback = {}) = 0;
 		virtual void stopGrabbing() = 0;
+		// Packed RGB888, row-major, width * height * 3 bytes.
+		virtual std::vector<std::uint8_t> convertFrameToRgb(const ImageFrame& frame) = 0;
 		virtual std::vector<std::uint8_t> saveFrameAsBmp(const ImageFrame& frame) = 0;
 		virtual void close() = 0;
 		virtual bool isOpen() const noexcept = 0;

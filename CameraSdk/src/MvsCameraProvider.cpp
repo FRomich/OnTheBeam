@@ -126,6 +126,73 @@ namespace camera_sdk
 				clearCallbacks();
 			}
 
+			std::vector<std::uint8_t> convertFrameToRgb(const ImageFrame& frame) override
+			{
+				if (!m_isOpen || m_handle == nullptr)
+				{
+					throw std::logic_error("Cannot convert a frame: camera is closed.");
+				}
+				if (frame.data.empty() || frame.width == 0 || frame.height == 0 ||
+					frame.data.size() > std::numeric_limits<unsigned int>::max())
+				{
+					throw std::invalid_argument("Camera frame data or dimensions are invalid for RGB conversion.");
+				}
+
+				const std::uint64_t pixelCount = static_cast<std::uint64_t>(frame.width) * frame.height;
+				if (pixelCount > std::numeric_limits<unsigned int>::max() / 3)
+				{
+					throw std::length_error("Converted RGB image is too large.");
+				}
+				const std::size_t rgbBytes = static_cast<std::size_t>(pixelCount * 3);
+				std::vector<std::uint8_t> rgb(rgbBytes);
+
+				if (frame.pixelFormat == static_cast<std::uint32_t>(PixelType_Gvsp_RGB8_Packed))
+				{
+					if (frame.data.size() < rgbBytes)
+					{
+						throw std::invalid_argument("RGB8 frame buffer is smaller than width * height * 3.");
+					}
+					std::copy_n(frame.data.data(), rgbBytes, rgb.begin());
+					return rgb;
+				}
+
+				if (frame.pixelFormat == static_cast<std::uint32_t>(PixelType_Gvsp_BGR8_Packed))
+				{
+					if (frame.data.size() < rgbBytes)
+					{
+						throw std::invalid_argument("BGR8 frame buffer is smaller than width * height * 3.");
+					}
+					for (std::size_t index = 0; index < rgbBytes; index += 3)
+					{
+						rgb[index] = frame.data[index + 2];
+						rgb[index + 1] = frame.data[index + 1];
+						rgb[index + 2] = frame.data[index];
+					}
+					return rgb;
+				}
+
+				MV_CC_PIXEL_CONVERT_PARAM_EX convertParameters{};
+				convertParameters.nWidth = frame.width;
+				convertParameters.nHeight = frame.height;
+				convertParameters.enSrcPixelType = static_cast<MvGvspPixelType>(frame.pixelFormat);
+				convertParameters.pSrcData = const_cast<unsigned char*>(frame.data.data());
+				convertParameters.nSrcDataLen = static_cast<unsigned int>(frame.data.size());
+				convertParameters.enDstPixelType = PixelType_Gvsp_RGB8_Packed;
+				convertParameters.pDstBuffer = rgb.data();
+				convertParameters.nDstBufferSize = static_cast<unsigned int>(rgb.size());
+
+				const int result = MV_CC_ConvertPixelTypeEx(m_handle, &convertParameters);
+				if (result != MV_OK)
+				{
+					throw std::runtime_error(sdkError("MV_CC_ConvertPixelTypeEx", result));
+				}
+				if (convertParameters.nDstLen != 0 && convertParameters.nDstLen < rgb.size())
+				{
+					throw std::runtime_error("MVS SDK returned an incomplete RGB conversion.");
+				}
+				return rgb;
+			}
+
 			std::vector<std::uint8_t> saveFrameAsBmp(const ImageFrame& frame) override
 			{
 				if (!m_isOpen || m_handle == nullptr)
