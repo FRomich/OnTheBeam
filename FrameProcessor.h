@@ -26,16 +26,16 @@ class TensorRTModel;
 class FrameProcessor final
 {
 public:
-	struct StereoPair
+	struct MatchPair
 	{
-		std::string leftCameraId;
-		std::string rightCameraId;
-		geometry::CameraCalibration leftCalibration;
-		geometry::CameraCalibration rightCalibration;
+		std::string cameraId;
+		std::string matchCameraId;
+		geometry::CameraCalibration calibration;
+		geometry::CameraCalibration matchCalibration;
 	};
 
 	FrameProcessor(std::shared_ptr<FrameBuffer> frameBuffer, QString outputDirectory,
-		TensorRTModel* model, std::vector<StereoPair> pairs,
+		TensorRTModel* model, std::vector<MatchPair> pairs,
 		geometry::BoundingCylinder cylinder, RoMaSettings romaSettings);
 	~FrameProcessor();
 
@@ -61,7 +61,7 @@ private:
 	void writeFiles();
 	void matchPair(std::size_t pairIndex);
 	bool takeReadyPair(std::size_t pairIndex, std::uint64_t& sequence,
-		QImage& leftImage, QImage& rightImage);
+		QImage& cameraImage, QImage& matchImage);
 	void collectPairCloud(std::uint64_t sequence, std::size_t pairIndex,
 		std::vector<roma::ColoredPoint> points);
 	void enqueueWrite(WriteJob job);
@@ -70,7 +70,7 @@ private:
 	std::shared_ptr<FrameBuffer> m_frameBuffer;
 	QString m_outputDirectory;
 	TensorRTModel* m_model = nullptr;
-	std::vector<StereoPair> m_pairs;
+	std::vector<MatchPair> m_pairs;
 	geometry::BoundingCylinder m_cylinder;
 	RoMaSettings m_romaSettings;
 	std::map<std::string, std::map<std::uint64_t, QImage>> m_pendingFrames;

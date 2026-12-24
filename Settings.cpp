@@ -48,6 +48,7 @@ std::vector<geometry::CameraCalibration> settings::Settings::loadCameraCalibrati
 {
 	QSettings settings;
 	std::vector<geometry::CameraCalibration> calibrations;
+	bool storedMatchKeys = false;
 	const int calibrationCount = settings.beginReadArray("cameraCalibrations");
 	for (int index = 0; index < calibrationCount; ++index)
 	{
@@ -63,6 +64,9 @@ std::vector<geometry::CameraCalibration> settings::Settings::loadCameraCalibrati
 			const QString cameraId = settings.value("cameraId").toString();
 			const QString cameraUserDefinedName = settings.value("cameraUserDefinedName").toString();
 			const QString cameraIpAddress = settings.value("cameraIpAddress").toString();
+			const bool hasMatchCameraId = settings.contains("matchCameraId");
+			storedMatchKeys = storedMatchKeys || hasMatchCameraId;
+			const QString matchCameraId = settings.value("matchCameraId").toString();
 
 			const geometry::CameraCalibration::DateTime calibrationDateTime =
 				geometry::CameraCalibration::parseStoredDateTime(settings.value("date").toString());
@@ -147,6 +151,12 @@ std::vector<geometry::CameraCalibration> settings::Settings::loadCameraCalibrati
 			const QByteArray utf8CameraIp = cameraIpAddress.toUtf8();
 			calibrations.back().setCameraIpAddress(
 				std::string(utf8CameraIp.constData(), static_cast<std::size_t>(utf8CameraIp.size())));
+			if (hasMatchCameraId)
+			{
+				const QByteArray utf8MatchCameraId = matchCameraId.toUtf8();
+				calibrations.back().setMatchCameraId(
+					std::string(utf8MatchCameraId.constData(), static_cast<std::size_t>(utf8MatchCameraId.size())));
+			}
 			if (hasPoints)
 			{
 				calibrations.back().setTargetPoints(targetPoints);
@@ -166,6 +176,42 @@ std::vector<geometry::CameraCalibration> settings::Settings::loadCameraCalibrati
 	if (settings.status() != QSettings::NoError)
 	{
 		throw settingsError("read", settings.status());
+	}
+
+	if (!storedMatchKeys)
+	{
+		std::vector<geometry::CameraCalibration*> assignedCalibrations;
+		for (geometry::CameraCalibration& calibration : calibrations)
+		{
+			if (!calibration.cameraId().empty())
+			{
+				assignedCalibrations.push_back(&calibration);
+			}
+		}
+		for (std::size_t index = 0; index + 1 < assignedCalibrations.size(); index += 2)
+		{
+			assignedCalibrations[index + 1]->setMatchCameraId(assignedCalibrations[index]->cameraId());
+		}
+	}
+
+	for (std::size_t index = 0; index < calibrations.size(); ++index)
+	{
+		geometry::CameraCalibration& calibration = calibrations[index];
+		if (calibration.cameraId().empty() || calibration.matchCameraId().empty())
+		{
+			continue;
+		}
+
+		for (std::size_t partnerIndex = 0; partnerIndex < calibrations.size(); ++partnerIndex)
+		{
+			geometry::CameraCalibration& partner = calibrations[partnerIndex];
+			if (partner.cameraId() == calibration.matchCameraId() &&
+				partner.matchCameraId() == calibration.cameraId() &&
+				index < partnerIndex)
+			{
+				calibration.setMatchCameraId({});
+			}
+		}
 	}
 	return calibrations;
 }
@@ -189,6 +235,7 @@ void settings::Settings::saveCameraCalibrations(
 		settings.setValue("cameraId", QString::fromStdString(calibration.cameraId()));
 		settings.setValue("cameraUserDefinedName", QString::fromStdString(calibration.cameraUserDefinedName()));
 		settings.setValue("cameraIpAddress", QString::fromStdString(calibration.cameraIpAddress()));
+		settings.setValue("matchCameraId", QString::fromStdString(calibration.matchCameraId()));
 		settings.setValue("name", QString::fromStdString(calibration.name()));
 
 		settings.setValue("date",

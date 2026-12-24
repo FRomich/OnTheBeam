@@ -6,8 +6,8 @@
    <rect>
     <x>0</x>
     <y>0</y>
-    <width>640</width>
-    <height>220</height>
+    <width>420</width>
+    <height>180</height>
    </rect>
   </property>
   <property name="windowTitle">
@@ -15,66 +15,43 @@
   </property>
   <layout class="QVBoxLayout" name="dialogLayout">
    <item>
-    <layout class="QHBoxLayout" name="pairLayout">
-     <item>
-      <widget class="QGroupBox" name="leftGroupBox">
-       <property name="title">
-        <string>Left</string>
-       </property>
-       <layout class="QFormLayout" name="leftFormLayout">
-        <item row="0" column="0">
-         <widget class="QLabel" name="leftCameraLabel">
-          <property name="text">
-           <string>Camera:</string>
-          </property>
-         </widget>
-        </item>
-        <item row="0" column="1">
-         <widget class="QComboBox" name="leftCameraComboBox"/>
-        </item>
-        <item row="1" column="0">
-         <widget class="QLabel" name="leftCalibrationLabel">
-          <property name="text">
-           <string>Calibration:</string>
-          </property>
-         </widget>
-        </item>
-        <item row="1" column="1">
-         <widget class="QComboBox" name="leftCalibrationComboBox"/>
-        </item>
-       </layout>
-      </widget>
-     </item>
-     <item>
-      <widget class="QGroupBox" name="rightGroupBox">
-       <property name="title">
-        <string>Right</string>
-       </property>
-       <layout class="QFormLayout" name="rightFormLayout">
-        <item row="0" column="0">
-         <widget class="QLabel" name="rightCameraLabel">
-          <property name="text">
-           <string>Camera:</string>
-          </property>
-         </widget>
-        </item>
-        <item row="0" column="1">
-         <widget class="QComboBox" name="rightCameraComboBox"/>
-        </item>
-        <item row="1" column="0">
-         <widget class="QLabel" name="rightCalibrationLabel">
-          <property name="text">
-           <string>Calibration:</string>
-          </property>
-         </widget>
-        </item>
-        <item row="1" column="1">
-         <widget class="QComboBox" name="rightCalibrationComboBox"/>
-        </item>
-       </layout>
-      </widget>
-     </item>
-    </layout>
+    <widget class="QGroupBox" name="cameraGroupBox">
+     <property name="title">
+      <string>Camera</string>
+     </property>
+     <layout class="QFormLayout" name="cameraFormLayout">
+      <item row="0" column="0">
+       <widget class="QLabel" name="cameraLabel">
+        <property name="text">
+         <string>Camera:</string>
+        </property>
+       </widget>
+      </item>
+      <item row="0" column="1">
+       <widget class="QComboBox" name="cameraComboBox"/>
+      </item>
+      <item row="1" column="0">
+       <widget class="QLabel" name="calibrationLabel">
+        <property name="text">
+         <string>Calibration:</string>
+        </property>
+       </widget>
+      </item>
+      <item row="1" column="1">
+       <widget class="QComboBox" name="calibrationComboBox"/>
+      </item>
+      <item row="2" column="0">
+       <widget class="QLabel" name="matchLabel">
+        <property name="text">
+         <string>Match:</string>
+        </property>
+       </widget>
+      </item>
+      <item row="2" column="1">
+       <widget class="QComboBox" name="matchComboBox"/>
+      </item>
+     </layout>
+    </widget>
    </item>
    <item>
     <widget class="QLabel" name="statusLabel">

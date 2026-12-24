@@ -30,19 +30,20 @@ public:
 
 	std::string selectedCameraId() const;
 	std::string selectedCalibrationId() const;
-	std::string selectedRightCameraId() const;
-	std::string selectedRightCalibrationId() const;
+	std::string selectedMatchCameraId() const;
 
 private:
-	void fillCameraComboBoxes();
+	void fillCameraComboBox();
+	void fillMatchComboBox();
 	void updateAvailableCalibrations();
 	void updateAcceptButton();
 	QString cameraDisplayName(const camera_sdk::CameraDescriptor& camera) const;
-	void fillCalibrationComboBox(QComboBox* comboBox, const QString& cameraId,
-		const QString& excludedCalibrationId);
+	QString assignedCameraDisplayName(const geometry::CameraCalibration& calibration) const;
+	void fillCalibrationComboBox(QComboBox* comboBox, const QString& cameraId);
 
 	std::unique_ptr<Ui::AddCameraDialog> ui;
 	const std::vector<camera_sdk::CameraDescriptor>& m_cameras;
 	const std::vector<geometry::CameraCalibration>& m_calibrations;
+	std::string m_selectedCameraId;
 	bool m_editMode = false;
 };

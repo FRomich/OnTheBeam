@@ -7,6 +7,7 @@
 #include <QSignalBlocker>
 
 #include <algorithm>
+#include <utility>
 
 AddCameraDialog::AddCameraDialog(
 	const std::vector<camera_sdk::CameraDescriptor>& cameras,
@@ -16,45 +17,41 @@ AddCameraDialog::AddCameraDialog(
 	, ui(std::make_unique<Ui::AddCameraDialog>())
 	, m_cameras(cameras)
 	, m_calibrations(calibrations)
+	, m_selectedCameraId(std::move(selectedCameraId))
 {
 	ui->setupUi(this);
-	fillCameraComboBoxes();
+	fillCameraComboBox();
 
-	connect(ui->leftCameraComboBox, qOverload<int>(&QComboBox::currentIndexChanged),
-		this, [this](int) { updateAvailableCalibrations(); });
-	connect(ui->rightCameraComboBox, qOverload<int>(&QComboBox::currentIndexChanged),
-		this, [this](int) { updateAvailableCalibrations(); });
-	connect(ui->leftCalibrationComboBox, qOverload<int>(&QComboBox::currentIndexChanged),
-		this, [this](int) { updateAvailableCalibrations(); });
-	connect(ui->rightCalibrationComboBox, qOverload<int>(&QComboBox::currentIndexChanged),
+	connect(ui->cameraComboBox, qOverload<int>(&QComboBox::currentIndexChanged),
+		this, [this](int)
+		{
+			updateAvailableCalibrations();
+			fillMatchComboBox();
+		});
+	connect(ui->calibrationComboBox, qOverload<int>(&QComboBox::currentIndexChanged),
 		this, [this](int) { updateAvailableCalibrations(); });
 	connect(ui->buttonBox, &QDialogButtonBox::accepted, this, &QDialog::accept);
 	connect(ui->buttonBox, &QDialogButtonBox::rejected, this, &QDialog::reject);
 
-	if (!selectedCameraId.empty())
+	if (!m_selectedCameraId.empty())
 	{
 		m_editMode = true;
 		setWindowTitle(tr("Edit camera assignment"));
-		ui->leftGroupBox->setTitle(tr("Camera"));
-		ui->rightGroupBox->hide();
 		QPushButton* deleteButton = ui->buttonBox->addButton(
 			tr("Delete"), QDialogButtonBox::DestructiveRole);
 		connect(deleteButton, &QPushButton::clicked,
 			this, [this]() { done(DeleteRequestedResult); });
 
-		const int selectedIndex = ui->leftCameraComboBox->findData(
-			QString::fromStdString(selectedCameraId));
+		const int selectedIndex = ui->cameraComboBox->findData(
+			QString::fromStdString(m_selectedCameraId));
 		if (selectedIndex >= 0)
 		{
-			ui->leftCameraComboBox->setCurrentIndex(selectedIndex);
+			ui->cameraComboBox->setCurrentIndex(selectedIndex);
 		}
-	}
-	else if (ui->rightCameraComboBox->count() > 1)
-	{
-		ui->rightCameraComboBox->setCurrentIndex(1);
 	}
 
 	updateAvailableCalibrations();
+	fillMatchComboBox();
 	adjustSize();
 }
 
@@ -62,22 +59,17 @@ AddCameraDialog::~AddCameraDialog() = default;
 
 std::string AddCameraDialog::selectedCameraId() const
 {
-	return ui->leftCameraComboBox->currentData().toString().toStdString();
+	return ui->cameraComboBox->currentData().toString().toStdString();
 }
 
 std::string AddCameraDialog::selectedCalibrationId() const
 {
-	return ui->leftCalibrationComboBox->currentData().toString().toStdString();
+	return ui->calibrationComboBox->currentData().toString().toStdString();
 }
 
-std::string AddCameraDialog::selectedRightCameraId() const
+std::string AddCameraDialog::selectedMatchCameraId() const
 {
-	return ui->rightCameraComboBox->currentData().toString().toStdString();
-}
-
-std::string AddCameraDialog::selectedRightCalibrationId() const
-{
-	return ui->rightCalibrationComboBox->currentData().toString().toStdString();
+	return ui->matchComboBox->currentData().toString().toStdString();
 }
 
 QString AddCameraDialog::cameraDisplayName(const camera_sdk::CameraDescriptor& camera) const
@@ -98,21 +90,80 @@ QString AddCameraDialog::cameraDisplayName(const camera_sdk::CameraDescriptor& c
 	return displayName;
 }
 
-void AddCameraDialog::fillCameraComboBoxes()
+QString AddCameraDialog::assignedCameraDisplayName(const geometry::CameraCalibration& calibration) const
 {
-	ui->leftCameraComboBox->clear();
-	ui->rightCameraComboBox->clear();
+	QString displayName = QString::fromStdString(calibration.cameraUserDefinedName());
+	if (!calibration.cameraIpAddress().empty())
+	{
+		if (!displayName.isEmpty())
+		{
+			displayName += QStringLiteral(" - ");
+		}
+		displayName += QString::fromStdString(calibration.cameraIpAddress());
+	}
+	if (displayName.isEmpty())
+	{
+		displayName = QString::fromStdString(calibration.cameraId());
+	}
+	return displayName;
+}
+
+void AddCameraDialog::fillCameraComboBox()
+{
+	ui->cameraComboBox->clear();
 	for (const camera_sdk::CameraDescriptor& camera : m_cameras)
 	{
-		const QString displayName = cameraDisplayName(camera);
-		const QString cameraId = QString::fromStdString(camera.id);
-		ui->leftCameraComboBox->addItem(displayName, cameraId);
-		ui->rightCameraComboBox->addItem(displayName, cameraId);
+		ui->cameraComboBox->addItem(cameraDisplayName(camera), QString::fromStdString(camera.id));
 	}
 }
 
-void AddCameraDialog::fillCalibrationComboBox(QComboBox* comboBox, const QString& cameraId,
-	const QString& excludedCalibrationId)
+void AddCameraDialog::fillMatchComboBox()
+{
+	const bool firstFill = ui->matchComboBox->count() == 0;
+	const QString previousMatchCameraId = ui->matchComboBox->currentData().toString();
+	const QString currentCameraId = ui->cameraComboBox->currentData().toString();
+	const QSignalBlocker blocker(ui->matchComboBox);
+	ui->matchComboBox->clear();
+	ui->matchComboBox->addItem(tr("(none)"), QString());
+
+	for (const geometry::CameraCalibration& calibration : m_calibrations)
+	{
+		if (calibration.cameraId().empty())
+		{
+			continue;
+		}
+
+		const QString cameraId = QString::fromStdString(calibration.cameraId());
+		if (cameraId == currentCameraId)
+		{
+			continue;
+		}
+
+		ui->matchComboBox->addItem(assignedCameraDisplayName(calibration), cameraId);
+	}
+
+	int selectedIndex = ui->matchComboBox->findData(previousMatchCameraId);
+	if ((selectedIndex < 0 || firstFill) && m_editMode)
+	{
+		const auto existingBinding = std::find_if(m_calibrations.begin(), m_calibrations.end(),
+			[this](const geometry::CameraCalibration& calibration)
+			{
+				return calibration.cameraId() == m_selectedCameraId;
+			});
+		if (existingBinding != m_calibrations.end())
+		{
+			selectedIndex = ui->matchComboBox->findData(
+				QString::fromStdString(existingBinding->matchCameraId()));
+		}
+	}
+	if (selectedIndex < 0)
+	{
+		selectedIndex = 0;
+	}
+	ui->matchComboBox->setCurrentIndex(selectedIndex);
+}
+
+void AddCameraDialog::fillCalibrationComboBox(QComboBox* comboBox, const QString& cameraId)
 {
 	const QString previousCalibrationId = comboBox->currentData().toString();
 	const QSignalBlocker blocker(comboBox);
@@ -120,15 +171,10 @@ void AddCameraDialog::fillCalibrationComboBox(QComboBox* comboBox, const QString
 
 	for (const geometry::CameraCalibration& calibration : m_calibrations)
 	{
-		const QString calibrationId = QString::fromStdString(calibration.id());
-		if (!excludedCalibrationId.isEmpty() && calibrationId == excludedCalibrationId)
-		{
-			continue;
-		}
-
 		const QString assignedCameraId = QString::fromStdString(calibration.cameraId());
 		if (m_editMode || assignedCameraId.isEmpty() || assignedCameraId == cameraId)
 		{
+			const QString calibrationId = QString::fromStdString(calibration.id());
 			const QString displayName = QStringLiteral("%1 (%2)")
 				.arg(QString::fromStdString(calibration.name()), calibrationId);
 			comboBox->addItem(displayName, calibrationId);
@@ -157,40 +203,16 @@ void AddCameraDialog::fillCalibrationComboBox(QComboBox* comboBox, const QString
 
 void AddCameraDialog::updateAvailableCalibrations()
 {
-	const QString leftCameraId = ui->leftCameraComboBox->currentData().toString();
-	const QString rightCameraId = ui->rightCameraComboBox->currentData().toString();
-	const QString rightCalibrationId = ui->rightCalibrationComboBox->currentData().toString();
+	const QString cameraId = ui->cameraComboBox->currentData().toString();
+	fillCalibrationComboBox(ui->calibrationComboBox, cameraId);
 
-	fillCalibrationComboBox(ui->leftCalibrationComboBox, leftCameraId, rightCalibrationId);
-	if (!m_editMode)
-	{
-		fillCalibrationComboBox(ui->rightCalibrationComboBox, rightCameraId,
-			ui->leftCalibrationComboBox->currentData().toString());
-		fillCalibrationComboBox(ui->leftCalibrationComboBox, leftCameraId,
-			ui->rightCalibrationComboBox->currentData().toString());
-	}
-
-	if (ui->leftCameraComboBox->count() == 0)
+	if (ui->cameraComboBox->count() == 0)
 	{
 		ui->statusLabel->setText(tr("No cameras were found."));
 	}
-	else if (!m_editMode && (ui->leftCameraComboBox->count() < 2 || ui->rightCameraComboBox->count() < 2))
-	{
-		ui->statusLabel->setText(tr("Two cameras are required."));
-	}
-	else if (ui->leftCalibrationComboBox->count() == 0 ||
-		(!m_editMode && ui->rightCalibrationComboBox->count() == 0))
+	else if (ui->calibrationComboBox->count() == 0)
 	{
 		ui->statusLabel->setText(tr("No camera calibrations are available. Calibrate a camera first."));
-	}
-	else if (!m_editMode && leftCameraId == rightCameraId)
-	{
-		ui->statusLabel->setText(tr("Left and right cameras must be different."));
-	}
-	else if (!m_editMode &&
-		ui->leftCalibrationComboBox->currentData() == ui->rightCalibrationComboBox->currentData())
-	{
-		ui->statusLabel->setText(tr("Left and right calibrations must be different."));
 	}
 	else
 	{
@@ -202,18 +224,7 @@ void AddCameraDialog::updateAvailableCalibrations()
 void AddCameraDialog::updateAcceptButton()
 {
 	QPushButton* acceptButton = ui->buttonBox->button(QDialogButtonBox::Ok);
-	const bool leftReady = ui->leftCameraComboBox->currentIndex() >= 0 &&
-		ui->leftCalibrationComboBox->currentIndex() >= 0;
-	if (m_editMode)
-	{
-		acceptButton->setEnabled(leftReady);
-		return;
-	}
-
-	const bool rightReady = ui->rightCameraComboBox->currentIndex() >= 0 &&
-		ui->rightCalibrationComboBox->currentIndex() >= 0;
-	const bool distinct = ui->leftCameraComboBox->currentData() != ui->rightCameraComboBox->currentData() &&
-		ui->leftCalibrationComboBox->currentData() != ui->rightCalibrationComboBox->currentData();
-	acceptButton->setEnabled(leftReady && rightReady && distinct &&
-		ui->leftCameraComboBox->count() >= 2);
+	const bool ready = ui->cameraComboBox->currentIndex() >= 0 &&
+		ui->calibrationComboBox->currentIndex() >= 0;
+	acceptButton->setEnabled(ready);
 }

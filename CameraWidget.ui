@@ -6,8 +6,8 @@
    <rect>
     <x>0</x>
     <y>0</y>
-    <width>255</width>
-    <height>197</height>
+    <width>263</width>
+    <height>233</height>
    </rect>
   </property>
   <property name="windowTitle">
@@ -41,9 +41,30 @@
       <item>
        <widget class="QGroupBox" name="parametersGroupBox">
         <property name="title">
-         <string>Parameters</string>
+         <string/>
         </property>
         <layout class="QGridLayout" name="parametersGridLayout">
+         <item row="1" column="1">
+          <widget class="QLineEdit" name="calibrationNameLineEdit">
+           <property name="enabled">
+            <bool>false</bool>
+           </property>
+          </widget>
+         </item>
+         <item row="3" column="1">
+          <widget class="QLineEdit" name="statusLineEdit">
+           <property name="enabled">
+            <bool>false</bool>
+           </property>
+          </widget>
+         </item>
+         <item row="2" column="0">
+          <widget class="QLabel" name="matchLabel">
+           <property name="text">
+            <string>Match:</string>
+           </property>
+          </widget>
+         </item>
          <item row="0" column="1">
           <widget class="QLineEdit" name="ipAddressLineEdit">
            <property name="enabled">
@@ -51,10 +72,17 @@
            </property>
           </widget>
          </item>
-         <item row="1" column="1">
-          <widget class="QLineEdit" name="calibrationNameLineEdit">
-           <property name="enabled">
-            <bool>false</bool>
+         <item row="3" column="0">
+          <widget class="QLabel" name="statusLabel">
+           <property name="text">
+            <string>Status:</string>
+           </property>
+          </widget>
+         </item>
+         <item row="0" column="0">
+          <widget class="QLabel" name="ipLabel">
+           <property name="text">
+            <string>IP:</string>
            </property>
           </widget>
          </item>
@@ -65,24 +93,24 @@
            </property>
           </widget>
          </item>
-         <item row="2" column="0">
-          <widget class="QLabel" name="statusLabel">
-           <property name="text">
-            <string>Status:</string>
-           </property>
-          </widget>
-         </item>
          <item row="2" column="1">
-          <widget class="QLineEdit" name="statusLineEdit">
+          <widget class="QLineEdit" name="matchLineEdit">
            <property name="enabled">
             <bool>false</bool>
            </property>
           </widget>
          </item>
-         <item row="0" column="0">
-          <widget class="QLabel" name="ipLabel">
+         <item row="4" column="0">
+          <widget class="QLabel" name="countLabel">
            <property name="text">
-            <string>IP:</string>
+            <string>Count:</string>
+           </property>
+          </widget>
+         </item>
+         <item row="4" column="1">
+          <widget class="QLineEdit" name="countLineEdit">
+           <property name="enabled">
+            <bool>false</bool>
            </property>
           </widget>
          </item>

@@ -7,7 +7,8 @@
 #include <utility>
 
 CameraWidget::CameraWidget(std::string cameraId, std::string userDefinedName,
-	std::string ipAddress, std::string calibrationName, bool available, bool capturing, QWidget* parent)
+	std::string ipAddress, std::string calibrationName, std::string matchName, bool available,
+	bool capturing, std::uint64_t frameCount, QWidget* parent)
 	: QWidget(parent)
 	, ui(std::make_unique<Ui::CameraWidgetForm>())
 	, m_cameraId(std::move(cameraId))
@@ -21,6 +22,8 @@ CameraWidget::CameraWidget(std::string cameraId, std::string userDefinedName,
 	ui->ipAddressLineEdit->setText(ipAddress.empty()
 		? tr("(not available)") : QString::fromStdString(ipAddress));
 	ui->calibrationNameLineEdit->setText(QString::fromStdString(calibrationName));
+	setMatchName(matchName);
+	setFrameCount(frameCount);
 	updateStatus();
 
 	installEventFilter(this);
@@ -41,6 +44,16 @@ void CameraWidget::setCapturing(bool capturing)
 {
 	m_capturing = capturing;
 	updateStatus();
+}
+
+void CameraWidget::setMatchName(const std::string& matchName)
+{
+	ui->matchLineEdit->setText(QString::fromStdString(matchName));
+}
+
+void CameraWidget::setFrameCount(std::uint64_t frameCount)
+{
+	ui->countLineEdit->setText(QString::number(frameCount));
 }
 
 void CameraWidget::updateStatus()

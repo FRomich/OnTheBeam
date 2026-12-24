@@ -21,7 +21,7 @@
 #include <utility>
 
 FrameProcessor::FrameProcessor(std::shared_ptr<FrameBuffer> frameBuffer, QString outputDirectory,
-	TensorRTModel* model, std::vector<StereoPair> pairs, geometry::BoundingCylinder cylinder,
+	TensorRTModel* model, std::vector<MatchPair> pairs, geometry::BoundingCylinder cylinder,
 	RoMaSettings romaSettings)
 	: m_frameBuffer(std::move(frameBuffer))
 	, m_outputDirectory(std::move(outputDirectory))
@@ -134,9 +134,9 @@ QString FrameProcessor::outputDirectory() const
 
 bool FrameProcessor::usedByPair(const std::string& cameraId) const
 {
-	for (const StereoPair& pair : m_pairs)
+	for (const MatchPair& pair : m_pairs)
 	{
-		if (pair.leftCameraId == cameraId || pair.rightCameraId == cameraId)
+		if (pair.cameraId == cameraId || pair.matchCameraId == cameraId)
 		{
 			return true;
 		}
@@ -154,29 +154,29 @@ void FrameProcessor::enqueueWrite(WriteJob job)
 }
 
 bool FrameProcessor::takeReadyPair(std::size_t pairIndex, std::uint64_t& sequence,
-	QImage& leftImage, QImage& rightImage)
+	QImage& cameraImage, QImage& matchImage)
 {
-	const StereoPair& pair = m_pairs[pairIndex];
-	auto leftFrames = m_pendingFrames.find(pair.leftCameraId);
-	auto rightFrames = m_pendingFrames.find(pair.rightCameraId);
-	if (leftFrames == m_pendingFrames.end() || rightFrames == m_pendingFrames.end())
+	const MatchPair& pair = m_pairs[pairIndex];
+	auto cameraFrames = m_pendingFrames.find(pair.cameraId);
+	auto matchFrames = m_pendingFrames.find(pair.matchCameraId);
+	if (cameraFrames == m_pendingFrames.end() || matchFrames == m_pendingFrames.end())
 	{
 		return false;
 	}
 
-	for (auto leftImageIt = leftFrames->second.begin(); leftImageIt != leftFrames->second.end(); ++leftImageIt)
+	for (auto cameraImageIt = cameraFrames->second.begin(); cameraImageIt != cameraFrames->second.end(); ++cameraImageIt)
 	{
-		auto rightImageIt = rightFrames->second.find(leftImageIt->first);
-		if (rightImageIt == rightFrames->second.end())
+		auto matchImageIt = matchFrames->second.find(cameraImageIt->first);
+		if (matchImageIt == matchFrames->second.end())
 		{
 			continue;
 		}
 
-		sequence = leftImageIt->first;
-		leftImage = leftImageIt->second;
-		rightImage = rightImageIt->second;
-		leftFrames->second.erase(leftImageIt);
-		rightFrames->second.erase(rightImageIt);
+		sequence = cameraImageIt->first;
+		cameraImage = cameraImageIt->second;
+		matchImage = matchImageIt->second;
+		cameraFrames->second.erase(cameraImageIt);
+		matchFrames->second.erase(matchImageIt);
 		return true;
 	}
 	return false;
@@ -231,24 +231,24 @@ void FrameProcessor::matchPair(std::size_t pairIndex)
 	while (true)
 	{
 		std::uint64_t sequence = 0;
-		QImage leftImage;
-		QImage rightImage;
+		QImage cameraImage;
+		QImage matchImage;
 		{
 			std::unique_lock lock(m_mutex);
-			m_matchReady.wait(lock, [this, pairIndex, &sequence, &leftImage, &rightImage]
+			m_matchReady.wait(lock, [this, pairIndex, &sequence, &cameraImage, &matchImage]
 			{
 				return m_matchStopping ||
-					takeReadyPair(pairIndex, sequence, leftImage, rightImage);
+					takeReadyPair(pairIndex, sequence, cameraImage, matchImage);
 			});
-			if (leftImage.isNull() || rightImage.isNull())
+			if (cameraImage.isNull() || matchImage.isNull())
 			{
-				if (!takeReadyPair(pairIndex, sequence, leftImage, rightImage))
+				if (!takeReadyPair(pairIndex, sequence, cameraImage, matchImage))
 				{
 					return;
 				}
 			}
 		}
-		if (leftImage.isNull() || rightImage.isNull())
+		if (cameraImage.isNull() || matchImage.isNull())
 		{
 			return;
 		}
@@ -269,8 +269,8 @@ void FrameProcessor::matchPair(std::size_t pairIndex)
 
 			RoMaProcessor::ImageTensor tensorA;
 			RoMaProcessor::ImageTensor tensorB;
-			if (!RoMaProcessor::prepare(leftImage, tensorA, inputSize) ||
-				!RoMaProcessor::prepare(rightImage, tensorB, inputSize))
+			if (!RoMaProcessor::prepare(cameraImage, tensorA, inputSize) ||
+				!RoMaProcessor::prepare(matchImage, tensorB, inputSize))
 			{
 				throw std::runtime_error("Cannot prepare captured frames for RoMa.");
 			}
@@ -292,8 +292,8 @@ void FrameProcessor::matchPair(std::size_t pairIndex)
 				tensorB.width, tensorB.height,
 				matchOptions);
 			points = roma::buildCloud(
-				m_pairs[pairIndex].leftCalibration, m_pairs[pairIndex].rightCalibration,
-				matches, leftImage, m_cylinder);
+				m_pairs[pairIndex].calibration, m_pairs[pairIndex].matchCalibration,
+				matches, cameraImage, m_cylinder);
 		}
 		catch (const std::exception& exception)
 		{

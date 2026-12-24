@@ -18,7 +18,10 @@
 #include <QWidget>
 
 #include <algorithm>
+#include <atomic>
+#include <cstdint>
 #include <exception>
+#include <memory>
 #include <utility>
 
 CameraManager::CameraManager(std::vector<geometry::CameraCalibration>& calibrations,
@@ -159,6 +162,18 @@ void CameraManager::startCapture()
 	}
 
 	m_captureStarting.store(true);
+	if (m_camerasLayout)
+	{
+		for (int index = 0; index < m_camerasLayout->count(); ++index)
+		{
+			QLayoutItem* item = m_camerasLayout->itemAt(index);
+			auto* cameraWidget = item ? qobject_cast<CameraWidget*>(item->widget()) : nullptr;
+			if (cameraWidget)
+			{
+				cameraWidget->setFrameCount(0);
+			}
+		}
+	}
 	LOG_MESSAGE(tr("Starting camera capture"), LOG_STANDARD);
 	enqueue({JobType::StartCapture, {}});
 }
@@ -221,6 +236,7 @@ void CameraManager::stopCaptureDevices()
 	m_captureCameras.clear();
 	m_frameBuffer.reset();
 	m_captureActive.reset();
+	m_frameCounts.clear();
 	m_capturing.store(false);
 
 	if (wasCapturing)
@@ -300,22 +316,29 @@ bool CameraManager::startCaptureBlocking()
 		return false;
 	}
 
-	std::vector<FrameProcessor::StereoPair> pairs;
-	std::vector<const geometry::CameraCalibration*> assignedCalibrations;
+	std::vector<FrameProcessor::MatchPair> pairs;
 	for (const geometry::CameraCalibration& calibration : m_calibrations)
 	{
-		if (!calibration.cameraId().empty())
+		if (calibration.cameraId().empty() || calibration.matchCameraId().empty())
 		{
-			assignedCalibrations.push_back(&calibration);
+			continue;
 		}
-	}
-	for (std::size_t index = 0; index + 1 < assignedCalibrations.size(); index += 2)
-	{
-		pairs.push_back(FrameProcessor::StereoPair{
-			assignedCalibrations[index]->cameraId(),
-			assignedCalibrations[index + 1]->cameraId(),
-			*assignedCalibrations[index],
-			*assignedCalibrations[index + 1]});
+
+		const auto partner = std::find_if(m_calibrations.begin(), m_calibrations.end(),
+			[&calibration](const geometry::CameraCalibration& candidate)
+			{
+				return candidate.cameraId() == calibration.matchCameraId();
+			});
+		if (partner == m_calibrations.end() || partner->cameraId().empty())
+		{
+			continue;
+		}
+
+		pairs.push_back(FrameProcessor::MatchPair{
+			calibration.cameraId(),
+			calibration.matchCameraId(),
+			calibration,
+			*partner});
 	}
 
 	m_frameBuffer = std::make_shared<FrameBuffer>();
@@ -331,6 +354,7 @@ bool CameraManager::startCaptureBlocking()
 	}
 
 	m_captureActive = std::make_shared<std::atomic_bool>(true);
+	m_frameCounts.clear();
 	const std::shared_ptr<std::atomic_bool> overflowWarningLogged =
 		std::make_shared<std::atomic_bool>(false);
 	for (const camera_sdk::CameraDescriptor& descriptor : selectedCameras)
@@ -341,9 +365,12 @@ bool CameraManager::startCaptureBlocking()
 			const std::string cameraId = descriptor.id;
 			const std::shared_ptr<FrameBuffer> frameBuffer = m_frameBuffer;
 			const std::shared_ptr<std::atomic_bool> captureActive = m_captureActive;
+			auto frameCount = std::make_shared<std::atomic_uint64_t>(0);
+			m_frameCounts[cameraId] = frameCount;
 			camera_sdk::ICamera* cameraHandle = camera.get();
 			camera->startGrabbing(
-				[frameBuffer, captureActive, overflowWarningLogged, cameraId, cameraHandle](camera_sdk::ImageFrame frame)
+				[this, frameBuffer, captureActive, overflowWarningLogged, cameraId, cameraHandle, frameCount](
+					camera_sdk::ImageFrame frame)
 				{
 					if (!captureActive->load())
 					{
@@ -358,6 +385,14 @@ bool CameraManager::startCaptureBlocking()
 							qWarning() << "Frame buffer is full; subsequent incoming frames may be dropped.";
 						}
 					}
+					const std::uint64_t count = frameCount->fetch_add(1) + 1;
+					QMetaObject::invokeMethod(this, [this, cameraId, count]()
+					{
+						if (m_acceptUiUpdates.load())
+						{
+							updateCameraFrameCount(cameraId, count);
+						}
+					}, Qt::QueuedConnection);
 				},
 				[cameraId](const std::string& error)
 				{
@@ -411,6 +446,7 @@ void CameraManager::applyCaptureStart(bool started)
 			for (const std::string& cameraId : m_capturingCameraIds)
 			{
 				updateCameraCaptureStatus(cameraId, true);
+				updateCameraFrameCount(cameraId, cameraFrameCount(cameraId));
 			}
 		}
 		m_captureStarting.store(false);
@@ -500,12 +536,6 @@ void CameraManager::showAssignmentDialog(std::string selectedCameraId,
 			tr("No supported cameras were found. Check the camera connection and try again."));
 		return;
 	}
-	if (!editingExistingCamera && dialogCameras.size() < 2)
-	{
-		QMessageBox::information(m_dialogParent, tr("Not enough cameras"),
-			tr("Two cameras are required to add a left and right pair."));
-		return;
-	}
 
 	AddCameraDialog dialog(dialogCameras, m_calibrations, selectedCameraId, m_dialogParent);
 	const int dialogResult = dialog.exec();
@@ -517,9 +547,7 @@ void CameraManager::showAssignmentDialog(std::string selectedCameraId,
 		{
 			if (calibration.cameraId() == cameraIdToDelete)
 			{
-				calibration.setCameraId({});
-				calibration.setCameraUserDefinedName({});
-				calibration.setCameraIpAddress({});
+				clearCameraBinding(calibration);
 			}
 		}
 		try
@@ -557,66 +585,46 @@ void CameraManager::showAssignmentDialog(std::string selectedCameraId,
 				return calibration.id() == calibrationId;
 			});
 	};
-	const auto assignCamera = [this, &dialogCameras, &findCamera, &findCalibration](
-		const std::string& cameraId, const std::string& calibrationId)
-	{
-		const auto selectedCamera = findCamera(cameraId);
-		const auto selectedCalibration = findCalibration(calibrationId);
-		if (selectedCamera == dialogCameras.end() || selectedCalibration == m_calibrations.end())
-		{
-			return false;
-		}
-
-		for (geometry::CameraCalibration& calibration : m_calibrations)
-		{
-			if (calibration.cameraId() == cameraId || &calibration == &*selectedCalibration)
-			{
-				calibration.setCameraId({});
-				calibration.setCameraUserDefinedName({});
-				calibration.setCameraIpAddress({});
-			}
-		}
-		selectedCalibration->setCameraId(cameraId);
-		selectedCalibration->setCameraUserDefinedName(selectedCamera->userDefinedName);
-		selectedCalibration->setCameraIpAddress(selectedCamera->ipAddress);
-		return true;
-	};
-
-	const std::string leftCameraId = dialog.selectedCameraId();
-	const std::string leftCalibrationId = dialog.selectedCalibrationId();
-	const std::string rightCameraId = dialog.selectedRightCameraId();
-	const std::string rightCalibrationId = dialog.selectedRightCalibrationId();
-	if (findCamera(leftCameraId) == dialogCameras.end() ||
-		findCalibration(leftCalibrationId) == m_calibrations.end() ||
-		(!editingExistingCamera &&
-			(findCamera(rightCameraId) == dialogCameras.end() ||
-				findCalibration(rightCalibrationId) == m_calibrations.end() ||
-				leftCameraId == rightCameraId ||
-				leftCalibrationId == rightCalibrationId)))
+	const std::string cameraId = dialog.selectedCameraId();
+	const std::string calibrationId = dialog.selectedCalibrationId();
+	const std::string matchCameraId = dialog.selectedMatchCameraId();
+	if (findCamera(cameraId) == dialogCameras.end() ||
+		findCalibration(calibrationId) == m_calibrations.end() ||
+		(!matchCameraId.empty() && matchCameraId == cameraId))
 	{
 		QMessageBox::critical(m_dialogParent, tr("Camera assignment failed"),
 			tr("The selected camera or calibration is no longer available."));
 		return;
+	}
+	if (!matchCameraId.empty())
+	{
+		const auto matchCalibration = std::find_if(m_calibrations.begin(), m_calibrations.end(),
+			[&matchCameraId](const geometry::CameraCalibration& calibration)
+			{
+				return calibration.cameraId() == matchCameraId;
+			});
+		if (matchCalibration == m_calibrations.end())
+		{
+			QMessageBox::critical(m_dialogParent, tr("Camera assignment failed"),
+				tr("The selected match camera is no longer available."));
+			return;
+		}
 	}
 
 	const std::vector<geometry::CameraCalibration> previousCalibrations = m_calibrations;
-	if (!assignCamera(leftCameraId, leftCalibrationId) ||
-		(!editingExistingCamera && !assignCamera(rightCameraId, rightCalibrationId)))
+	const auto selectedCamera = findCamera(cameraId);
+	const auto selectedCalibration = findCalibration(calibrationId);
+	for (geometry::CameraCalibration& calibration : m_calibrations)
 	{
-		m_calibrations = previousCalibrations;
-		QMessageBox::critical(m_dialogParent, tr("Camera assignment failed"),
-			tr("The selected camera or calibration is no longer available."));
-		return;
-	}
-	if (!editingExistingCamera)
-	{
-		const auto leftCalibration = findCalibration(leftCalibrationId);
-		const auto rightCalibration = findCalibration(rightCalibrationId);
-		if (leftCalibration > rightCalibration)
+		if (calibration.cameraId() == cameraId || &calibration == &*selectedCalibration)
 		{
-			std::iter_swap(leftCalibration, rightCalibration);
+			clearCameraBinding(calibration);
 		}
 	}
+	selectedCalibration->setCameraId(cameraId);
+	selectedCalibration->setCameraUserDefinedName(selectedCamera->userDefinedName);
+	selectedCalibration->setCameraIpAddress(selectedCamera->ipAddress);
+	applyCameraMatch(cameraId, matchCameraId);
 
 	try
 	{
@@ -631,26 +639,18 @@ void CameraManager::showAssignmentDialog(std::string selectedCameraId,
 		return;
 	}
 
-	const auto leftCamera = findCamera(leftCameraId);
-	const auto leftCalibration = findCalibration(leftCalibrationId);
-	const QString leftCameraName = QString::fromStdString(leftCamera->userDefinedName.empty()
-		? leftCamera->id : leftCamera->userDefinedName);
-	const QString leftCalibrationName = QString::fromStdString(leftCalibration->name());
+	const QString cameraName = QString::fromStdString(selectedCamera->userDefinedName.empty()
+		? selectedCamera->id : selectedCamera->userDefinedName);
+	const QString calibrationName = QString::fromStdString(selectedCalibration->name());
 	if (editingExistingCamera)
 	{
 		LOG_MESSAGE(tr("Updated assignment: camera '%1' -> calibration '%2'")
-			.arg(leftCameraName, leftCalibrationName), LOG_STANDARD);
+			.arg(cameraName, calibrationName), LOG_STANDARD);
 	}
 	else
 	{
-		const auto rightCamera = findCamera(rightCameraId);
-		const auto rightCalibration = findCalibration(rightCalibrationId);
-		const QString rightCameraName = QString::fromStdString(rightCamera->userDefinedName.empty()
-			? rightCamera->id : rightCamera->userDefinedName);
-		const QString rightCalibrationName = QString::fromStdString(rightCalibration->name());
-		LOG_MESSAGE(tr("Added cameras '%1' -> '%2', '%3' -> '%4'")
-			.arg(leftCameraName, leftCalibrationName, rightCameraName, rightCalibrationName),
-			LOG_STANDARD);
+		LOG_MESSAGE(tr("Added camera '%1' -> '%2'")
+			.arg(cameraName, calibrationName), LOG_STANDARD);
 	}
 	refreshCameraWidgets(cameras);
 }
@@ -693,7 +693,9 @@ void CameraManager::refreshCameraWidgets(
 			? camera->ipAddress : calibration.cameraIpAddress();
 
 		auto* cameraWidget = new CameraWidget(calibration.cameraId(), userDefinedName, ipAddress,
-			calibration.name(), available, m_capturingCameraIds.contains(calibration.cameraId()),
+			calibration.name(), cameraDisplayName(calibration.matchCameraId(), cameras), available,
+			m_capturingCameraIds.contains(calibration.cameraId()),
+			cameraFrameCount(calibration.cameraId()),
 			m_camerasLayout->parentWidget());
 		QObject::connect(cameraWidget, &CameraWidget::editRequested, this,
 			[this](const QString& id) { editCameraAssignment(id); }, Qt::QueuedConnection);
@@ -718,4 +720,117 @@ void CameraManager::updateCameraCaptureStatus(const std::string& cameraId, bool 
 			cameraWidget->setCapturing(capturing);
 		}
 	}
+}
+
+void CameraManager::updateCameraFrameCount(const std::string& cameraId, std::uint64_t frameCount)
+{
+	if (!m_camerasLayout)
+	{
+		return;
+	}
+
+	for (int index = 0; index < m_camerasLayout->count(); ++index)
+	{
+		QLayoutItem* item = m_camerasLayout->itemAt(index);
+		auto* cameraWidget = item ? qobject_cast<CameraWidget*>(item->widget()) : nullptr;
+		if (cameraWidget && cameraWidget->cameraId() == cameraId)
+		{
+			cameraWidget->setFrameCount(frameCount);
+		}
+	}
+}
+
+void CameraManager::clearCameraBinding(geometry::CameraCalibration& calibration)
+{
+	const std::string cameraId = calibration.cameraId();
+	calibration.setCameraId({});
+	calibration.setCameraUserDefinedName({});
+	calibration.setCameraIpAddress({});
+	calibration.setMatchCameraId({});
+
+	if (cameraId.empty())
+	{
+		return;
+	}
+
+	for (geometry::CameraCalibration& other : m_calibrations)
+	{
+		if (other.matchCameraId() == cameraId)
+		{
+			other.setMatchCameraId({});
+		}
+	}
+}
+
+void CameraManager::applyCameraMatch(const std::string& cameraId, const std::string& matchCameraId)
+{
+	const auto findByCameraId = [this](const std::string& id)
+	{
+		return std::find_if(m_calibrations.begin(), m_calibrations.end(),
+			[&id](const geometry::CameraCalibration& calibration)
+			{
+				return calibration.cameraId() == id;
+			});
+	};
+
+	const auto current = findByCameraId(cameraId);
+	if (current == m_calibrations.end())
+	{
+		return;
+	}
+
+	if (matchCameraId.empty())
+	{
+		current->setMatchCameraId({});
+		return;
+	}
+
+	const auto partner = findByCameraId(matchCameraId);
+	if (partner == m_calibrations.end())
+	{
+		current->setMatchCameraId({});
+		return;
+	}
+
+	current->setMatchCameraId(matchCameraId);
+}
+
+std::string CameraManager::cameraDisplayName(const std::string& cameraId,
+	const std::vector<camera_sdk::CameraDescriptor>& cameras) const
+{
+	if (cameraId.empty())
+	{
+		return {};
+	}
+
+	const auto discovered = std::find_if(cameras.begin(), cameras.end(),
+		[&cameraId](const camera_sdk::CameraDescriptor& descriptor)
+		{
+			return descriptor.id == cameraId;
+		});
+	if (discovered != cameras.end() && !discovered->userDefinedName.empty())
+	{
+		return discovered->userDefinedName;
+	}
+
+	const auto calibration = std::find_if(m_calibrations.begin(), m_calibrations.end(),
+		[&cameraId](const geometry::CameraCalibration& candidate)
+		{
+			return candidate.cameraId() == cameraId;
+		});
+	if (calibration != m_calibrations.end() && !calibration->cameraUserDefinedName().empty())
+	{
+		return calibration->cameraUserDefinedName();
+	}
+	return cameraId;
+}
+
+std::uint64_t CameraManager::cameraFrameCount(const std::string& cameraId) const
+{
+	const auto frameCount = m_frameCounts.find(cameraId);
+	if (frameCount == m_frameCounts.end() || !frameCount->second)
+	{
+		return 0;
+	}
+	return frameCount->second->load();
 }

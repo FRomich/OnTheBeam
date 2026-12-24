@@ -366,6 +366,11 @@ namespace geometry
 			writer.writeAttribute(QStringLiteral("cameraIpAddress"),
 				QString::fromStdString(cameraIpAddress()));
 		}
+		if (!matchCameraId().empty())
+		{
+			writer.writeAttribute(QStringLiteral("matchCameraId"),
+				QString::fromStdString(matchCameraId()));
+		}
 		writer.writeTextElement(QStringLiteral("Name"), QString::fromStdString(name()));
 
 		writer.writeTextElement(QStringLiteral("DateTime"),
@@ -460,6 +465,8 @@ namespace geometry
 				.value(QStringLiteral("cameraUserDefinedName")).toString().toStdString();
 			const std::string cameraIpAddress = reader.attributes()
 				.value(QStringLiteral("cameraIpAddress")).toString().toStdString();
+			const std::string matchCameraId = reader.attributes()
+				.value(QStringLiteral("matchCameraId")).toString().toStdString();
 
 			std::optional<QString> calibrationName;
 			std::optional<DateTime> calibrationDateTime;
@@ -638,6 +645,7 @@ namespace geometry
 			calibration.setCameraId(cameraId);
 			calibration.setCameraUserDefinedName(cameraUserDefinedName);
 			calibration.setCameraIpAddress(cameraIpAddress);
+			calibration.setMatchCameraId(matchCameraId);
 			if (targetPoints)
 			{
 				calibration.setTargetPoints(*targetPoints);
