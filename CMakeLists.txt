@@ -158,3 +158,5 @@ if(WIN32)
         COMMENT "Copying TensorRT DLLs"
     )
 endif()
+
+include(OnTheBeamRelease)
