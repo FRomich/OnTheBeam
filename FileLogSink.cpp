@@ -1,9 +1,8 @@
 #include "FileLogSink.h"
 
 #include <QDir>
-#include <QFile>
+#include <QFileInfo>
 #include <QStringConverter>
-#include <QTextStream>
 
 FileLogSink::FileLogSink(QString logDirectory)
 	: m_directory(std::move(logDirectory))
@@ -11,23 +10,43 @@ FileLogSink::FileLogSink(QString logDirectory)
 	ensureDirectory();
 }
 
+FileLogSink::~FileLogSink()
+{
+	closeLogFile();
+}
+
 void FileLogSink::write(const LogRecord& record)
 {
 	ensureDirectory();
 
-	QFile file(filePathForDate(messageDate(record)));
-	if (!file.open(QIODevice::WriteOnly | QIODevice::Text | QIODevice::Append))
+	const QDate date = messageDate(record);
+	if (!m_file || m_openDate != date)
+	{
+		if (!openLogFile(date))
+		{
+			return;
+		}
+	}
+
+	rotateIfNeeded();
+	if (!m_stream)
 	{
 		return;
 	}
 
-	QTextStream stream(&file);
-	stream.setEncoding(QStringConverter::Utf8);
-	stream << record.text << Qt::endl;
+	*m_stream << record.text << Qt::endl;
 }
 
 void FileLogSink::flush()
 {
+	if (m_stream)
+	{
+		m_stream->flush();
+	}
+	if (m_file)
+	{
+		m_file->flush();
+	}
 }
 
 void FileLogSink::setMaxLines(int)
@@ -54,4 +73,60 @@ void FileLogSink::ensureDirectory() const
 	{
 		QDir().mkpath(m_directory);
 	}
+}
+
+bool FileLogSink::openLogFile(const QDate& date)
+{
+	closeLogFile();
+
+	m_file = std::make_unique<QFile>(filePathForDate(date));
+	if (!m_file->open(QIODevice::WriteOnly | QIODevice::Text | QIODevice::Append))
+	{
+		m_file.reset();
+		return false;
+	}
+
+	m_stream = std::make_unique<QTextStream>(m_file.get());
+	m_stream->setEncoding(QStringConverter::Utf8);
+	m_openDate = date;
+	return true;
+}
+
+void FileLogSink::rotateIfNeeded()
+{
+	if (!m_file || m_file->size() < m_maxFileBytes)
+	{
+		return;
+	}
+
+	const QDate date = m_openDate;
+	closeLogFile();
+
+	const QString currentPath = filePathForDate(date);
+	int suffix = 1;
+	QString rotatedPath;
+	do
+	{
+		rotatedPath = currentPath + QStringLiteral(".") + QString::number(suffix);
+		++suffix;
+	}
+	while (QFileInfo::exists(rotatedPath));
+
+	QFile::rename(currentPath, rotatedPath);
+	openLogFile(date);
+}
+
+void FileLogSink::closeLogFile()
+{
+	if (m_stream)
+	{
+		m_stream->flush();
+		m_stream.reset();
+	}
+	if (m_file)
+	{
+		m_file->close();
+		m_file.reset();
+	}
+	m_openDate = {};
 }

@@ -67,6 +67,19 @@ namespace geometry
 			return result;
 		}
 
+		bool operator==(const CameraIntrinsics& other) const noexcept
+		{
+			return m_fx == other.m_fx && m_fy == other.m_fy &&
+				m_cx == other.m_cx && m_cy == other.m_cy &&
+				m_radialDistortion == other.m_radialDistortion &&
+				m_tangentialDistortion == other.m_tangentialDistortion;
+		}
+
+		bool operator!=(const CameraIntrinsics& other) const noexcept
+		{
+			return !(*this == other);
+		}
+
 	private:
 		double m_fx = 1.0;
 		double m_fy = 1.0;

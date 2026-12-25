@@ -84,7 +84,6 @@ void MainWindow::connectSignals()
 			if (m_cameraManager->isCapturing())
 			{
 				m_cameraManager->stopCapture();
-				ui->actionRun->setIcon(QIcon(":/res/start.png"));
 				setRunActionCapturing(false);
 				updateAssignmentActions();
 				LOG_MESSAGE(tr("User stopped camera capture"), LOG_STANDARD);
@@ -146,6 +145,7 @@ void MainWindow::initializeLogging()
 	ui->messageLevelComboBox->addItem(tr("Errors only"), LOG_ERROR);
 
 	m_messageLog = new MessageLog(ui->consoleListWidget, this);
+	m_messageLog->setConsoleRevealHandler([this]() { forceConsoleDisplay(); });
 
 	ui->logPathLineEdit->setText(QDir::toNativeSeparators(m_messageLog->getLogFolder()));
 
@@ -196,6 +196,7 @@ void MainWindow::initializeRoMa()
 void MainWindow::setRunActionCapturing(bool capturing)
 {
 	ui->actionRun->setEnabled(true);
+	ui->actionRun->setIcon(QIcon(capturing ? ":/res/stop.png" : ":/res/start.png"));
 	ui->actionRun->setText(capturing ? tr("Stop") : tr("Run"));
 }
 
@@ -211,13 +212,21 @@ void MainWindow::onCaptureStartFinished(bool started)
 
 void MainWindow::updateAssignmentActions()
 {
-	const bool assignmentLocked = m_cameraManager &&
+	const bool captureLocked = m_cameraManager &&
 		(m_cameraManager->isCapturing() || m_cameraManager->isCaptureStarting());
-	ui->actionAddCamera->setEnabled(!assignmentLocked);
+	ui->actionAddCamera->setEnabled(!captureLocked);
+	ui->actionCameraCalibration->setEnabled(!captureLocked);
+	ui->actionView3DPose->setEnabled(!captureLocked);
+	ui->actionBoundingCylinderCalibration->setEnabled(!captureLocked);
+	ui->actionNeuroEngineConfiguration->setEnabled(!captureLocked);
 }
 
 void MainWindow::openCameraCalibrationDialog()
 {
+	if (m_cameraManager && (m_cameraManager->isCapturing() || m_cameraManager->isCaptureStarting()))
+	{
+		return;
+	}
 	LOG_MESSAGE(tr("Opened camera calibration"), LOG_STANDARD);
 	const std::vector<geometry::CameraCalibration> previousCalibrations = m_cameraCalibrations;
 	CameraCalibrationDialog dialog(m_cameraCalibrations, this);
@@ -230,41 +239,15 @@ void MainWindow::openCameraCalibrationDialog()
 	);
 	dialog.setWindowState(dialog.windowState()  | Qt::WindowMaximized);
 	dialog.exec();
-
-	if (m_cameraCalibrations == previousCalibrations)
-	{
-		return;
-	}
-
-	const QMessageBox::StandardButton answer = QMessageBox::question(
-	this,
-	tr("Save camera calibrations"),
-	tr("Overwrite the camera calibration list in QSettings and keep the current changes?"),
-	QMessageBox::Yes | QMessageBox::No,
-	QMessageBox::No);
-	if (answer == QMessageBox::Yes)
-	{
-		try
-		{
-			const settings::Settings settings;
-			settings.saveCameraCalibrations(m_cameraCalibrations);
-			LOG_MESSAGE(tr("Saved camera calibration changes"), LOG_STANDARD);
-		}
-		catch (const std::exception& exception)
-		{
-			m_cameraCalibrations = previousCalibrations;
-			QMessageBox::critical(this, tr("Settings error"), QString::fromUtf8(exception.what()));
-		}
-	}
-	else
-	{
-		m_cameraCalibrations = previousCalibrations;
-		LOG_MESSAGE(tr("Discarded camera calibration changes"), LOG_STANDARD);
-	}
+	commitCameraCalibrationChanges(previousCalibrations);
 }
 
 void MainWindow::openCameraView3DPoseDialog()
 {
+	if (m_cameraManager && (m_cameraManager->isCapturing() || m_cameraManager->isCaptureStarting()))
+	{
+		return;
+	}
 	LOG_MESSAGE(tr("Opened 3D pose view"), LOG_STANDARD);
 	if (m_cameraCalibrations.empty())
 	{
@@ -288,7 +271,12 @@ void MainWindow::openCameraView3DPoseDialog()
 
 void MainWindow::openBoundingCylinderCalibrationDialog()
 {
+	if (m_cameraManager && (m_cameraManager->isCapturing() || m_cameraManager->isCaptureStarting()))
+	{
+		return;
+	}
 	LOG_MESSAGE(tr("Opened bounding cylinder calibration"), LOG_STANDARD);
+	const std::vector<geometry::CameraCalibration> previousCalibrations = m_cameraCalibrations;
 	BoundingCylinderCalibrationDialog dialog(m_cameraCalibrations, m_boundingCylinder, this);
 	dialog.setWindowFlags(
 		Qt::Dialog |
@@ -299,10 +287,15 @@ void MainWindow::openBoundingCylinderCalibrationDialog()
 	);
 	dialog.setWindowState(dialog.windowState() | Qt::WindowMaximized);
 	dialog.exec();
+	commitCameraCalibrationChanges(previousCalibrations);
 }
 
 void MainWindow::openNeuroEngineConfigurationDialog()
 {
+	if (m_cameraManager && (m_cameraManager->isCapturing() || m_cameraManager->isCaptureStarting()))
+	{
+		return;
+	}
 	LOG_MESSAGE(tr("Opened neuro engine configuration"), LOG_STANDARD);
 	if (!m_romaModel)
 	{
@@ -315,6 +308,46 @@ void MainWindow::openNeuroEngineConfigurationDialog()
 		(!m_cameraManager->isCapturing() && !m_cameraManager->isCaptureStarting());
 	NeuroEngineConfigurationDialog dialog(*m_romaModel, m_romaSettings, allowModelReload, this);
 	dialog.exec();
+}
+
+void MainWindow::commitCameraCalibrationChanges(
+	const std::vector<geometry::CameraCalibration>& previousCalibrations)
+{
+	if (m_cameraCalibrations == previousCalibrations)
+	{
+		return;
+	}
+
+	const QMessageBox::StandardButton answer = QMessageBox::question(
+		this,
+		tr("Save camera calibrations"),
+		tr("Overwrite the camera calibration list in QSettings and keep the current changes?"),
+		QMessageBox::Yes | QMessageBox::No,
+		QMessageBox::No);
+	if (answer == QMessageBox::Yes)
+	{
+		try
+		{
+			const settings::Settings settings;
+			settings.saveCameraCalibrations(m_cameraCalibrations);
+			LOG_MESSAGE(tr("Saved camera calibration changes"), LOG_STANDARD);
+		}
+		catch (const std::exception& exception)
+		{
+			m_cameraCalibrations = previousCalibrations;
+			QMessageBox::critical(this, tr("Settings error"), QString::fromUtf8(exception.what()));
+		}
+	}
+	else
+	{
+		m_cameraCalibrations = previousCalibrations;
+		LOG_MESSAGE(tr("Discarded camera calibration changes"), LOG_STANDARD);
+	}
+
+	if (m_cameraManager)
+	{
+		m_cameraManager->loadAndShowCameras();
+	}
 }
 
 void MainWindow::openAddCameraDialog()

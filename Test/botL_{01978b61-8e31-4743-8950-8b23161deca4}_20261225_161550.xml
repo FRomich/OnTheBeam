@@ -1,23 +1,23 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<CameraCalibration version="1" id="{527ef5a3-880b-4582-bb29-42b7ca12ac27}" cameraId="mvs:1:DA1144791" cameraUserDefinedName="botL" cameraIpAddress="192.168.0.215">
-    <Name>BotL-NF-full</Name>
-    <DateTime>2026-12-17T09:11:24Z</DateTime>
+<CameraCalibration version="1" id="{01978b61-8e31-4743-8950-8b23161deca4}" cameraId="mvs:1:DA1144791" cameraUserDefinedName="botL" cameraIpAddress="192.168.0.215">
+    <Name>botL</Name>
+    <DateTime>2026-12-25T13:15:50Z</DateTime>
     <Camera>
         <InternalParameters AU="1061.12836771" AV="1060.3163932" U0="979.66465607" V0="623.82096162"/>
         <Distortion K1="-0.10593416" K2="0.04862177" K3="0" P1="0.00023802" P2="-0.00012493"/>
     </Camera>
     <Resolution widthMax="1920" heightMax="1200" width="1920" height="200" offsetX="0" offsetY="500"/>
     <Pose convention="cameraToWorld">
-        <Row values="-0.949478311776626 -0.012980279909131809 -0.31356410476853108 268.4783976655396"/>
-        <Row values="-0.02998376189941826 0.9983257023379104 0.049464796308863052 -32.286311280659845"/>
-        <Row values="0.3123970382192639 0.056367582749297707 -0.94827780008119622 1911.4183931431735"/>
+        <Row values="-0.95052277591956802 0.0048920333794802706 -0.31061635576314106 267.98278456514964"/>
+        <Row values="-0.013486394119202896 0.99828352053624281 0.05699236615046982 -28.629695672741931"/>
+        <Row values="0.31036199772494993 0.058361636673262884 -0.94882524720466732 1915.6023016719494"/>
         <Row values="0 0 0 1"/>
     </Pose>
     <Points>
-        <Point name="red" x="1253.0999999999999" y="978.10000000000002"/>
-        <Point name="green" x="976" y="391"/>
-        <Point name="blue" x="692.39999999999998" y="430.5"/>
-        <Point name="white" x="1453.4000000000001" y="156.5"/>
+        <Point name="red" x="1443.3" y="125.5"/>
+        <Point name="green" x="921.79999999999995" y="433.80000000000001"/>
+        <Point name="blue" x="1298.9000000000001" y="947.10000000000002"/>
+        <Point name="white" x="726.20000000000005" y="455.10000000000002"/>
     </Points>
     <Distances unit="mm">
         <Distance pair="redGreen" value="918"/>

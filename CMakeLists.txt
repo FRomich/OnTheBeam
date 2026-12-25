@@ -39,6 +39,8 @@ target_sources(${PROJECT_NAME}
         MessageLog.cpp
         FileLogSink.cpp
         FrameProcessor.cpp
+        CameraDeviceService.cpp
+        CaptureSession.cpp
         CameraManager.cpp
         CameraWidget.cpp
         AddCameraDialog.cpp
@@ -79,6 +81,8 @@ target_sources(${PROJECT_NAME}
         FileLogSink.h
         FrameBuffer.h
         FrameProcessor.h
+        CameraDeviceService.h
+        CaptureSession.h
         CameraManager.h
         CameraWidget.h
         AddCameraDialog.h

@@ -50,6 +50,16 @@ namespace geometry
 			return CameraPose(m_cameraToWorld * poseInThisCameraFrame.m_cameraToWorld);
 		}
 
+		bool operator==(const CameraPose& other) const noexcept
+		{
+			return m_cameraToWorld.matrix() == other.m_cameraToWorld.matrix();
+		}
+
+		bool operator!=(const CameraPose& other) const noexcept
+		{
+			return !(*this == other);
+		}
+
 	private:
 		void setTransform(const Transform& transform)
 		{

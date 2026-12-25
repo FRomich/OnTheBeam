@@ -51,13 +51,15 @@ private:
 	
 	void setRunActionCapturing(bool capturing);
 	void updateAssignmentActions();
+	void commitCameraCalibrationChanges(
+		const std::vector<geometry::CameraCalibration>& previousCalibrations);
 
 
 	std::unique_ptr<Ui::MainWindow> ui;
 	std::vector<geometry::CameraCalibration> m_cameraCalibrations;
 	geometry::BoundingCylinder m_boundingCylinder;
 	RoMaSettings m_romaSettings;
-	std::unique_ptr<CameraManager> m_cameraManager;
 	std::unique_ptr<TensorRTModel> m_romaModel;
+	std::unique_ptr<CameraManager> m_cameraManager;
 	MessageLog* m_messageLog = nullptr;
 };

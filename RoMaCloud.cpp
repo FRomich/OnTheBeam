@@ -3,6 +3,7 @@
 #include "StereoTriangulator.h"
 
 #include <QSaveFile>
+#include <QTextStream>
 
 #include <algorithm>
 #include <cmath>
@@ -87,25 +88,21 @@ void roma::saveXyz(const QString& path, const std::vector<ColoredPoint>& points)
 		throw std::runtime_error(("Cannot create XYZ file: " + path).toStdString());
 	}
 
-	QByteArray content;
-	content.reserve(static_cast<int>(points.size() * 64));
+	QTextStream stream(&file);
+	stream.setRealNumberNotation(QTextStream::FixedNotation);
+	stream.setRealNumberPrecision(6);
 	for (const ColoredPoint& point : points)
 	{
-		content += QByteArray::number(point.point.x(), 'f', 6);
-		content += ' ';
-		content += QByteArray::number(point.point.y(), 'f', 6);
-		content += ' ';
-		content += QByteArray::number(point.point.z(), 'f', 6);
-		content += ' ';
-		content += QByteArray::number(point.red);
-		content += ' ';
-		content += QByteArray::number(point.green);
-		content += ' ';
-		content += QByteArray::number(point.blue);
-		content += '\n';
+		stream << point.point.x() << ' '
+			<< point.point.y() << ' '
+			<< point.point.z() << ' '
+			<< point.red << ' '
+			<< point.green << ' '
+			<< point.blue << '\n';
 	}
+	stream.flush();
 
-	if (file.write(content) != content.size() || !file.commit())
+	if (stream.status() != QTextStream::Ok || !file.commit())
 	{
 		throw std::runtime_error(("Failed to write XYZ file: " + path).toStdString());
 	}

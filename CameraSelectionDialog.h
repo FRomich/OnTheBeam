@@ -19,11 +19,12 @@ class CameraSelectionDialog : public QDialog
 	Q_OBJECT
 
 public:
-	explicit CameraSelectionDialog(std::vector<geometry::CameraCalibration>& cameraCalibrations,
+	explicit CameraSelectionDialog(std::vector<geometry::CameraCalibration> cameraCalibrations,
 		QWidget* parent = nullptr);
 	~CameraSelectionDialog() override;
 
 	std::optional<std::size_t> selectedCameraIndex() const;
+	const std::vector<geometry::CameraCalibration>& calibrations() const noexcept;
 	static std::optional<std::size_t> choose(std::vector<geometry::CameraCalibration>& cameraCalibrations,
 		QWidget* parent, const QString& emptySelectionMessage);
 
@@ -35,5 +36,5 @@ private:
 	void updateSelectedCameraDetails(int row);
 
 	std::unique_ptr<Ui::CameraSelectionDialog> ui;
-	std::vector<geometry::CameraCalibration>& m_cameraCalibrations;
+	std::vector<geometry::CameraCalibration> m_cameraCalibrations;
 };

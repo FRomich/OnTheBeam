@@ -37,6 +37,18 @@ namespace geometry
 		const PixelVector& size() const noexcept { return m_size; }
 		const PixelVector& offset() const noexcept { return m_offset; }
 
+		bool operator==(const CameraResolution& other) const noexcept
+		{
+			return m_maxSize == other.m_maxSize &&
+				m_size == other.m_size &&
+				m_offset == other.m_offset;
+		}
+
+		bool operator!=(const CameraResolution& other) const noexcept
+		{
+			return !(*this == other);
+		}
+
 	private:
 		PixelVector m_maxSize;
 		PixelVector m_size;

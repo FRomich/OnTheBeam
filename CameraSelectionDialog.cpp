@@ -23,10 +23,10 @@
 #include <utility>
 
 CameraSelectionDialog::CameraSelectionDialog(
-	std::vector<geometry::CameraCalibration>& cameraCalibrations, QWidget* parent)
+	std::vector<geometry::CameraCalibration> cameraCalibrations, QWidget* parent)
 	: QDialog(parent)
 	, ui(std::make_unique<Ui::CameraSelectionDialog>())
-	, m_cameraCalibrations(cameraCalibrations)
+	, m_cameraCalibrations(std::move(cameraCalibrations))
 {
 	ui->setupUi(this);
 	setWindowTitle(tr("Select base camera calibration"));
@@ -83,8 +83,14 @@ std::optional<std::size_t> CameraSelectionDialog::choose(
 	std::vector<geometry::CameraCalibration>& cameraCalibrations, QWidget* parent,
 	const QString& emptySelectionMessage)
 {
+	const std::vector<geometry::CameraCalibration> originalCalibrations = cameraCalibrations;
 	CameraSelectionDialog selectionDialog(cameraCalibrations, parent);
-	if (selectionDialog.exec() != QDialog::Accepted)
+	const int dialogResult = selectionDialog.exec();
+	if (selectionDialog.calibrations() != originalCalibrations)
+	{
+		cameraCalibrations = selectionDialog.calibrations();
+	}
+	if (dialogResult != QDialog::Accepted)
 	{
 		return std::nullopt;
 	}
@@ -96,6 +102,11 @@ std::optional<std::size_t> CameraSelectionDialog::choose(
 		return std::nullopt;
 	}
 	return selectedIndex;
+}
+
+const std::vector<geometry::CameraCalibration>& CameraSelectionDialog::calibrations() const noexcept
+{
+	return m_cameraCalibrations;
 }
 
 std::optional<std::size_t> CameraSelectionDialog::selectedCameraIndex() const

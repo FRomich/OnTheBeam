@@ -41,6 +41,15 @@ namespace camera_sdk
 		std::uint64_t deviceTimestamp = 0;
 	};
 
+	struct CameraStreamSettings
+	{
+		std::uint32_t width = 0;
+		std::uint32_t height = 0;
+		std::uint32_t offsetX = 0;
+		std::uint32_t offsetY = 0;
+		std::uint32_t pixelFormat = 0;
+	};
+
 	// Frame callbacks run on a backend-owned thread. ImageFrame owns its pixel data.
 	using FrameCallback = std::function<void(ImageFrame)>;
 	using CameraErrorCallback = std::function<void(const std::string&)>;
@@ -59,6 +68,7 @@ namespace camera_sdk
 		virtual void close() = 0;
 		virtual bool isOpen() const noexcept = 0;
 		virtual bool isGrabbing() const noexcept = 0;
+		virtual CameraStreamSettings streamSettings() const = 0;
 	};
 
 	class ICameraProvider

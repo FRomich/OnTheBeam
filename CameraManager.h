@@ -16,12 +16,10 @@
 #include <mutex>
 #include <string>
 #include <thread>
-#include <unordered_map>
-#include <unordered_set>
 #include <vector>
 
-class FrameBuffer;
-class FrameProcessor;
+class CameraDeviceService;
+class CaptureSession;
 class QGridLayout;
 class QWidget;
 class TensorRTModel;
@@ -62,12 +60,15 @@ private:
 	{
 		JobType type = JobType::Discover;
 		std::string selectedCameraId;
+		std::vector<geometry::CameraCalibration> calibrations;
+		geometry::BoundingCylinder cylinder;
+		RoMaSettings romaSettings;
 	};
 
 	void enqueue(Job job);
 	void workerLoop();
 	std::vector<camera_sdk::CameraDescriptor> enumerateCameras(QString* errorMessage);
-	bool startCaptureBlocking();
+	bool startCaptureBlocking(const Job& job);
 	void stopCaptureDevices();
 	void applyDiscovery(std::vector<camera_sdk::CameraDescriptor> cameras, QString errorMessage);
 	void applyCaptureStart(bool started);
@@ -93,12 +94,8 @@ private:
 	TensorRTModel& m_romaModel;
 	const geometry::BoundingCylinder& m_cylinder;
 	const RoMaSettings& m_romaSettings;
-	std::vector<std::unique_ptr<camera_sdk::ICamera>> m_captureCameras;
-	std::unordered_set<std::string> m_capturingCameraIds;
-	std::unordered_map<std::string, std::shared_ptr<std::atomic_uint64_t>> m_frameCounts;
-	std::shared_ptr<FrameBuffer> m_frameBuffer;
-	std::unique_ptr<FrameProcessor> m_frameProcessor;
-	std::shared_ptr<std::atomic_bool> m_captureActive;
+	std::unique_ptr<CameraDeviceService> m_deviceService;
+	std::unique_ptr<CaptureSession> m_captureSession;
 	std::vector<camera_sdk::CameraDescriptor> m_discoveredCameras;
 
 	std::mutex m_jobMutex;

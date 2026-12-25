@@ -1,7 +1,5 @@
 #include "MessageLog.h"
 
-#include "MainWindow.h"
-
 #include <QDateTime>
 #include <QDir>
 #include <QMutexLocker>
@@ -10,6 +8,7 @@
 namespace
 {
 constexpr int refreshCycleMs = 250;
+constexpr int maxQueuedMessages = 1500;
 }
 
 QMutex MessageLog::m_mutex;
@@ -17,10 +16,9 @@ QVector<LogRecord> MessageLog::m_queue;
 QtMessageHandler MessageLog::m_previousMessageHandler = nullptr;
 int MessageLog::s_verbosityLevel = LOG_VERBOSE;
 
-MessageLog::MessageLog(QListWidget* textDisplay, MainWindow* parentWindow)
-	: QObject(parentWindow)
+MessageLog::MessageLog(QListWidget* textDisplay, QObject* parent)
+	: QObject(parent)
 	, m_textDisplay(textDisplay)
-	, m_parentWindow(parentWindow)
 {
 	m_previousMessageHandler = qInstallMessageHandler(&MessageLog::handleQtMessage);
 	m_logFolder = QDir(QCoreApplication::applicationDirPath()).filePath(QStringLiteral("log"));
@@ -80,6 +78,10 @@ void MessageLog::LogMessage(const QString& message, int level, const char* funct
 			severityLabel, location, message);
 
 	QMutexLocker locker(&m_mutex);
+	if (m_queue.size() >= maxQueuedMessages)
+	{
+		m_queue.removeFirst();
+	}
 	m_queue.push_back(record);
 }
 
@@ -114,7 +116,7 @@ void MessageLog::detachDisplay()
 {
 	setAutoRefresh(false);
 	m_textDisplay.clear();
-	m_parentWindow = nullptr;
+	m_consoleRevealHandler = {};
 }
 
 void MessageLog::setMaxLines(int maxLines)
@@ -139,6 +141,11 @@ void MessageLog::addSink(std::unique_ptr<ILogSink> sink)
 	}
 	sink->setMaxLines(m_maxLines);
 	m_sinks.push_back(std::move(sink));
+}
+
+void MessageLog::setConsoleRevealHandler(std::function<void()> handler)
+{
+	m_consoleRevealHandler = std::move(handler);
 }
 
 void MessageLog::refresh()
@@ -185,9 +192,9 @@ void MessageLog::refresh()
 
 		m_textDisplay->addItem(item);
 
-		if ((level == LOG_WARNING || level == LOG_ERROR) && m_parentWindow)
+		if ((level == LOG_WARNING || level == LOG_ERROR) && m_consoleRevealHandler)
 		{
-			m_parentWindow->forceConsoleDisplay();
+			m_consoleRevealHandler();
 		}
 	}
 

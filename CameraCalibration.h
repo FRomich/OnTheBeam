@@ -95,10 +95,41 @@ namespace geometry
 			return m_id == other.m_id && m_cameraId == other.m_cameraId &&
 				m_cameraUserDefinedName == other.m_cameraUserDefinedName &&
 				m_cameraIpAddress == other.m_cameraIpAddress &&
-				m_matchCameraId == other.m_matchCameraId;
+				m_matchCameraId == other.m_matchCameraId &&
+				m_name == other.m_name &&
+				m_calibrationDateTime == other.m_calibrationDateTime &&
+				m_intrinsics == other.m_intrinsics &&
+				m_pose == other.m_pose &&
+				m_resolution == other.m_resolution &&
+				m_targetPoints == other.m_targetPoints &&
+				targetDistancesEqual(m_targetDistances, other.m_targetDistances);
+		}
+
+		bool operator!=(const CameraCalibration& other) const noexcept
+		{
+			return !(*this == other);
 		}
 
 	private:
+		static bool targetDistancesEqual(const std::optional<TargetDistances>& left,
+			const std::optional<TargetDistances>& right) noexcept
+		{
+			if (left.has_value() != right.has_value())
+			{
+				return false;
+			}
+			if (!left.has_value())
+			{
+				return true;
+			}
+			return left->redGreen == right->redGreen &&
+				left->redBlue == right->redBlue &&
+				left->redWhite == right->redWhite &&
+				left->greenBlue == right->greenBlue &&
+				left->greenWhite == right->greenWhite &&
+				left->blueWhite == right->blueWhite;
+		}
+
 		std::string m_id;
 		std::string m_cameraId;
 		std::string m_cameraUserDefinedName;

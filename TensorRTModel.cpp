@@ -91,14 +91,25 @@ public:
         std::unique_ptr<nvinfer1::IExecutionContext> context;
         cudaStream_t stream = nullptr;
         std::vector<TensorInfo> tensors;
+        std::vector<std::vector<float>> hostOutputs;
         std::mutex mutex;
 
         ~ExecutionSlot()
         {
+            destroy();
+        }
+
+        void destroy()
+        {
             context.reset();
             tensors.clear();
+            hostOutputs.clear();
             if (stream)
+            {
+                cudaStreamSynchronize(stream);
                 cudaStreamDestroy(stream);
+                stream = nullptr;
+            }
         }
     };
 
@@ -169,8 +180,83 @@ public:
             slot->tensors.push_back(std::move(info));
         }
 
+        slot->hostOutputs.clear();
         executionSlots.push_back(std::move(slot));
         return true;
+    }
+
+    bool slotReady(size_t index) const
+    {
+        return index < executionSlots.size() &&
+            executionSlots[index] &&
+            executionSlots[index]->context &&
+            executionSlots[index]->stream;
+    }
+
+    bool recreateSlot(size_t index)
+    {
+        if (index >= executionSlots.size())
+            return false;
+
+        executionSlots[index].reset();
+        auto slot = std::make_unique<ExecutionSlot>();
+        if (!checkCuda(cudaStreamCreate(&slot->stream), "cudaStreamCreate"))
+            return false;
+
+        slot->context.reset(engine->createExecutionContext());
+        if (!slot->context)
+        {
+            LOG_MESSAGE(QStringLiteral("Cannot create execution context"), LOG_ERROR);
+            return false;
+        }
+
+        const int32_t tensorCount = engine->getNbIOTensors();
+        for (int32_t i = 0; i < tensorCount; ++i)
+        {
+            const char* name = engine->getIOTensorName(i);
+            TensorInfo info;
+            info.name = name;
+            info.mode = engine->getTensorIOMode(name);
+            info.dataType = engine->getTensorDataType(name);
+            info.dimensions = engine->getTensorShape(name);
+            info.volume = tensorVolume(info.dimensions);
+            info.bytes = info.volume * dataTypeSize(info.dataType);
+            if (info.volume == 0 || info.bytes == 0)
+            {
+                LOG_MESSAGE(QStringLiteral("Invalid tensor size: %1")
+                    .arg(QString::fromStdString(info.name)), LOG_ERROR);
+                return false;
+            }
+
+            void* ptr = nullptr;
+            if (!checkCuda(cudaMalloc(&ptr, info.bytes), "cudaMalloc"))
+                return false;
+            info.device.reset(ptr);
+
+            if (info.mode == nvinfer1::TensorIOMode::kINPUT &&
+                !slot->context->setInputShape(info.name.c_str(), info.dimensions))
+            {
+                LOG_MESSAGE(QStringLiteral("Cannot set input shape: %1")
+                    .arg(QString::fromStdString(info.name)), LOG_ERROR);
+                return false;
+            }
+            if (!slot->context->setTensorAddress(info.name.c_str(), info.device.get()))
+            {
+                LOG_MESSAGE(QStringLiteral("Cannot set tensor address: %1")
+                    .arg(QString::fromStdString(info.name)), LOG_ERROR);
+                return false;
+            }
+            slot->tensors.push_back(std::move(info));
+        }
+
+        executionSlots[index] = std::move(slot);
+        return true;
+    }
+
+    void destroySlot(size_t index)
+    {
+        if (index < executionSlots.size() && executionSlots[index])
+            executionSlots[index]->destroy();
     }
 
     bool initialize(const std::string& enginePath)
@@ -308,13 +394,22 @@ int TensorRTModel::inputSize() const noexcept
 
 bool TensorRTModel::prepareWorkers(int workerCount)
 {
-    if (!isLoaded() || workerCount < 1)
+    if (!m_impl || !m_impl->engine || workerCount < 1)
         return false;
 
     while (static_cast<int>(m_impl->executionSlots.size()) < workerCount)
     {
         if (!m_impl->createSlot())
             return false;
+    }
+
+    for (int index = 0; index < workerCount; ++index)
+    {
+        if (!m_impl->slotReady(static_cast<size_t>(index)) &&
+            !m_impl->recreateSlot(static_cast<size_t>(index)))
+        {
+            return false;
+        }
     }
     return true;
 }
@@ -324,8 +419,8 @@ bool TensorRTModel::infer(
     const std::vector<std::vector<float>>& inputs,
     std::vector<std::vector<float>>& outputs)
 {
-    if (!isLoaded() || workerIndex < 0 ||
-        workerIndex >= static_cast<int>(m_impl->executionSlots.size()))
+    if (!m_impl || !m_impl->engine || workerIndex < 0 ||
+        !m_impl->slotReady(static_cast<size_t>(workerIndex)))
     {
         LOG_MESSAGE(QStringLiteral("TensorRT model is not loaded"), LOG_ERROR);
         return false;
@@ -333,6 +428,12 @@ bool TensorRTModel::infer(
 
     Impl::ExecutionSlot& slot = *m_impl->executionSlots[static_cast<size_t>(workerIndex)];
     std::lock_guard<std::mutex> lock(slot.mutex);
+
+    auto fail = [this, workerIndex]()
+    {
+        m_impl->destroySlot(static_cast<size_t>(workerIndex));
+        return false;
+    };
 
     size_t inputIndex = 0;
     size_t outputCount = 0;
@@ -348,10 +449,11 @@ bool TensorRTModel::infer(
     if (inputs.size() != inputIndex)
     {
         LOG_MESSAGE(QStringLiteral("Unexpected input count"), LOG_ERROR);
-        return false;
+        return fail();
     }
 
-    outputs.resize(outputCount);
+    if (slot.hostOutputs.size() != outputCount)
+        slot.hostOutputs.resize(outputCount);
 
     inputIndex = 0;
     size_t outputIndex = 0;
@@ -362,7 +464,7 @@ bool TensorRTModel::infer(
         {
             LOG_MESSAGE(QStringLiteral("Unsupported tensor type: %1")
                 .arg(QString::fromStdString(tensor.name)), LOG_ERROR);
-            return false;
+            return fail();
         }
 
         if (tensor.mode == nvinfer1::TensorIOMode::kINPUT)
@@ -371,7 +473,7 @@ bool TensorRTModel::infer(
             {
                 LOG_MESSAGE(QStringLiteral("Invalid input size: %1")
                     .arg(QString::fromStdString(tensor.name)), LOG_ERROR);
-                return false;
+                return fail();
             }
 
             if (!checkCuda(
@@ -383,14 +485,15 @@ bool TensorRTModel::infer(
                     slot.stream),
                 "cudaMemcpyAsync H2D"))
             {
-                return false;
+                return fail();
             }
 
             ++inputIndex;
         }
         else if (tensor.mode == nvinfer1::TensorIOMode::kOUTPUT)
         {
-            outputs[outputIndex].resize(tensor.volume);
+            if (slot.hostOutputs[outputIndex].size() != tensor.volume)
+                slot.hostOutputs[outputIndex].resize(tensor.volume);
             ++outputIndex;
         }
     }
@@ -398,7 +501,7 @@ bool TensorRTModel::infer(
     if (!slot.context->enqueueV3(slot.stream))
     {
         LOG_MESSAGE(QStringLiteral("TensorRT enqueueV3 failed"), LOG_ERROR);
-        return false;
+        return fail();
     }
 
     outputIndex = 0;
@@ -410,22 +513,24 @@ bool TensorRTModel::infer(
 
         if (!checkCuda(
             cudaMemcpyAsync(
-                outputs[outputIndex].data(),
+                slot.hostOutputs[outputIndex].data(),
                 tensor.device.get(),
                 tensor.bytes,
                 cudaMemcpyDeviceToHost,
                 slot.stream),
             "cudaMemcpyAsync D2H"))
         {
-            return false;
+            return fail();
         }
 
         ++outputIndex;
     }
 
-    return checkCuda(
-        cudaStreamSynchronize(slot.stream),
-        "cudaStreamSynchronize");
+    if (!checkCuda(cudaStreamSynchronize(slot.stream), "cudaStreamSynchronize"))
+        return fail();
+
+    outputs = slot.hostOutputs;
+    return true;
 }
 
 bool TensorRTModel::isLoaded() const noexcept
@@ -433,5 +538,6 @@ bool TensorRTModel::isLoaded() const noexcept
     return m_impl &&
         m_impl->engine &&
         !m_impl->executionSlots.empty() &&
+        m_impl->executionSlots.front() &&
         m_impl->executionSlots.front()->context;
 }

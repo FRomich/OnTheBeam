@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CameraCalibration version="1" id="{cdc4aa22-838a-49b5-9303-dc5c4e05cc7d}" cameraId="mvs:1:DA1144766" cameraUserDefinedName="topR" cameraIpAddress="192.168.0.16" matchCameraId="mvs:1:DA0804673">
+    <Name>topR</Name>
+    <DateTime>2026-12-25T13:15:33Z</DateTime>
+    <Camera>
+        <InternalParameters AU="1057.91976542" AV="1057.76122601" U0="962.80460147" V0="588.56222837"/>
+        <Distortion K1="-0.10624128" K2="0.04997946" K3="0" P1="-0.00009113" P2="0.00037939"/>
+    </Camera>
+    <Resolution widthMax="1920" heightMax="1200" width="1920" height="200" offsetX="0" offsetY="500"/>
+    <Pose convention="cameraToWorld">
+        <Row values="0.95695926839770074 -0.0098644126507022034 0.29005456726415274 -558.74560135106572"/>
+        <Row values="0.014528680540246773 0.99979739262851386 -0.013931659448458811 -6.7209543770430713"/>
+        <Row values="-0.28985837243298274 0.017546140780384245 0.95690869829582981 69.482712647291578"/>
+        <Row values="0 0 0 1"/>
+    </Pose>
+    <Points>
+        <Point name="red" x="658.60000000000002" y="37.899999999999999"/>
+        <Point name="green" x="1152.2" y="544.20000000000005"/>
+        <Point name="blue" x="799.89999999999998" y="1105.8"/>
+        <Point name="white" x="1826.9000000000001" y="345.80000000000001"/>
+    </Points>
+    <Distances unit="mm">
+        <Distance pair="redGreen" value="918"/>
+        <Distance pair="redBlue" value="919"/>
+        <Distance pair="redWhite" value="920"/>
+        <Distance pair="greenBlue" value="923"/>
+        <Distance pair="greenWhite" value="920"/>
+        <Distance pair="blueWhite" value="919"/>
+    </Distances>
+</CameraCalibration>

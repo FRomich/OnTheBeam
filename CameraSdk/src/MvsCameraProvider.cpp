@@ -3,6 +3,7 @@
 #include <MvCameraControl.h>
 
 #include <algorithm>
+#include <cassert>
 #include <exception>
 #include <iomanip>
 #include <limits>
@@ -62,6 +63,15 @@ namespace camera_sdk
 					throw std::runtime_error(sdkError("MV_CC_OpenDevice", openResult));
 				}
 				m_isOpen = true;
+				try
+				{
+					readStreamSettings();
+				}
+				catch (...)
+				{
+					release();
+					throw;
+				}
 			}
 
 			~MvsCamera() override
@@ -251,7 +261,53 @@ namespace camera_sdk
 			bool isOpen() const noexcept override { return m_isOpen; }
 			bool isGrabbing() const noexcept override { return m_isGrabbing; }
 
+			CameraStreamSettings streamSettings() const override
+			{
+				if (!m_isOpen)
+				{
+					throw std::logic_error("Cannot read stream settings: camera is closed.");
+				}
+				return m_streamSettings;
+			}
+
 		private:
+			static std::uint32_t pixelBitCount(std::uint32_t pixelFormat) noexcept
+			{
+				return (pixelFormat >> 16) & 0xffu;
+			}
+
+			void readIntegerFeature(const char* name, std::uint32_t& value)
+			{
+				MVCC_INTVALUE_EX feature{};
+				const int result = MV_CC_GetIntValueEx(m_handle, name, &feature);
+				if (result != MV_OK)
+				{
+					throw std::runtime_error(sdkError(name, result));
+				}
+				if (feature.nCurValue < 0 ||
+					feature.nCurValue > static_cast<int64_t>(std::numeric_limits<std::uint32_t>::max()))
+				{
+					throw std::runtime_error(std::string("MVS feature ") + name + " is out of range.");
+				}
+				value = static_cast<std::uint32_t>(feature.nCurValue);
+			}
+
+			void readStreamSettings()
+			{
+				readIntegerFeature("Width", m_streamSettings.width);
+				readIntegerFeature("Height", m_streamSettings.height);
+				readIntegerFeature("OffsetX", m_streamSettings.offsetX);
+				readIntegerFeature("OffsetY", m_streamSettings.offsetY);
+
+				MVCC_ENUMVALUE pixelFormat{};
+				const int result = MV_CC_GetEnumValue(m_handle, "PixelFormat", &pixelFormat);
+				if (result != MV_OK)
+				{
+					throw std::runtime_error(sdkError("PixelFormat", result));
+				}
+				m_streamSettings.pixelFormat = pixelFormat.nCurValue;
+			}
+
 			static void __stdcall onFrame(unsigned char* data, MV_FRAME_OUT_INFO_EX* frameInfo, void* userData) noexcept
 			{
 				auto* camera = static_cast<MvsCamera*>(userData);
@@ -270,11 +326,22 @@ namespace camera_sdk
 					{
 						throw std::length_error("MVS frame is too large to fit in memory.");
 					}
-					frame.data.resize(static_cast<std::size_t>(frameLength));
-					std::copy_n(data, frame.data.size(), frame.data.begin());
 					frame.width = frameInfo->nExtendWidth != 0 ? frameInfo->nExtendWidth : frameInfo->nWidth;
 					frame.height = frameInfo->nExtendHeight != 0 ? frameInfo->nExtendHeight : frameInfo->nHeight;
 					frame.pixelFormat = static_cast<std::uint32_t>(frameInfo->enPixelType);
+					const std::uint32_t bitCount = pixelBitCount(frame.pixelFormat);
+					if (bitCount > 0 && (bitCount % 8u) == 0u)
+					{
+						const std::uint64_t expectedLength =
+							static_cast<std::uint64_t>(frame.width) * frame.height * (bitCount / 8u);
+						assert(frameLength == expectedLength);
+					}
+					else
+					{
+						assert(frameLength > 0);
+					}
+					frame.data.resize(static_cast<std::size_t>(frameLength));
+					std::copy_n(data, frame.data.size(), frame.data.begin());
 					frame.frameNumber = frameInfo->nFrameNum;
 					frame.hostTimestamp = frameInfo->nHostTimeStamp;
 					frame.deviceTimestamp = (static_cast<std::uint64_t>(frameInfo->nDevTimeStampHigh) << 32) |
@@ -371,6 +438,7 @@ namespace camera_sdk
 			void* m_handle = nullptr;
 			bool m_isOpen = false;
 			bool m_isGrabbing = false;
+			CameraStreamSettings m_streamSettings;
 			std::mutex m_callbackMutex;
 			FrameCallback m_frameCallback;
 			CameraErrorCallback m_errorCallback;
@@ -383,7 +451,7 @@ namespace camera_sdk
 		std::vector<CameraDescriptor> enumerate() override
 		{
 			MV_CC_DEVICE_INFO_LIST devices{};
-			const int result = MV_CC_EnumDevices(MV_GIGE_DEVICE | MV_USB_DEVICE, &devices);
+			const int result = MV_CC_EnumDevices(MV_GIGE_DEVICE, &devices);
 			if (result != MV_OK)
 			{
 				throw std::runtime_error(sdkError("MV_CC_EnumDevices", result));
@@ -401,27 +469,16 @@ namespace camera_sdk
 
 				CameraDescriptor descriptor;
 				std::string identity;
-				if (device->nTLayerType == MV_GIGE_DEVICE)
-				{
-					const auto& info = device->SpecialInfo.stGigEInfo;
-					descriptor.userDefinedName = readString(info.chUserDefinedName);
-					descriptor.ipAddress = gigeAddress(info.nCurrentIp);
-					const std::string serialNumber = readString(info.chSerialNumber);
-					identity = serialNumber.empty() ? gigeAddress(info.nCurrentIp) : serialNumber;
-				}
-				else if (device->nTLayerType == MV_USB_DEVICE)
-				{
-					const auto& info = device->SpecialInfo.stUsb3VInfo;
-					descriptor.userDefinedName = readString(info.chUserDefinedName);
-					const std::string serialNumber = readString(info.chSerialNumber);
-					identity = serialNumber.empty()
-						? readString(info.chDeviceGUID)
-						: serialNumber;
-				}
-				else
+				if (device->nTLayerType != MV_GIGE_DEVICE)
 				{
 					continue;
 				}
+
+				const auto& info = device->SpecialInfo.stGigEInfo;
+				descriptor.userDefinedName = readString(info.chUserDefinedName);
+				descriptor.ipAddress = gigeAddress(info.nCurrentIp);
+				const std::string serialNumber = readString(info.chSerialNumber);
+				identity = serialNumber.empty() ? gigeAddress(info.nCurrentIp) : serialNumber;
 
 				descriptor.id = "mvs:" + std::to_string(device->nTLayerType) + ":" + identity;
 				descriptor.backendData = std::make_shared<MV_CC_DEVICE_INFO>(*device);

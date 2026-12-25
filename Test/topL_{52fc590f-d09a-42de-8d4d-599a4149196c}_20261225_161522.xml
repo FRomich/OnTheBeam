@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<CameraCalibration version="1" id="{0f1c889b-1285-4b41-9b34-be409cf3e9bc}" cameraId="mvs:1:DA0804673" cameraUserDefinedName="topL" cameraIpAddress="192.168.0.12">
-    <Name>TopL-base-NF-full</Name>
-    <DateTime>2026-12-17T09:10:52Z</DateTime>
+<CameraCalibration version="1" id="{52fc590f-d09a-42de-8d4d-599a4149196c}" cameraId="mvs:1:DA0804673" cameraUserDefinedName="topL" cameraIpAddress="192.168.0.12">
+    <Name>topL</Name>
+    <DateTime>2026-12-25T13:15:22Z</DateTime>
     <Camera>
         <InternalParameters AU="1053.55615928" AV="1053.48212213" U0="961.60542672" V0="609.43208746"/>
         <Distortion K1="-0.10669705" K2="0.04953171" K3="0" P1="-0.00005396" P2="-0.00003769"/>
@@ -14,10 +14,10 @@
         <Row values="0 0 0 1"/>
     </Pose>
     <Points>
-        <Point name="red" x="537.29999999999995" y="1055.8"/>
-        <Point name="green" x="1055.5999999999999" y="533.20000000000005"/>
-        <Point name="blue" x="1328.4000000000001" y="256.10000000000002"/>
-        <Point name="white" x="407.69999999999999" y="113.8"/>
+        <Point name="red" x="407.69999999999999" y="97.799999999999997"/>
+        <Point name="green" x="1065" y="545.89999999999998"/>
+        <Point name="blue" x="470.10000000000002" y="1052.5"/>
+        <Point name="white" x="1273.9000000000001" y="285.60000000000002"/>
     </Points>
     <Distances unit="mm">
         <Distance pair="redGreen" value="918"/>

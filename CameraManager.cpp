@@ -1,10 +1,10 @@
 #include "CameraManager.h"
 
 #include "AddCameraDialog.h"
+#include "CameraDeviceService.h"
 #include "CameraWidget.h"
+#include "CaptureSession.h"
 #include "MessageLog.h"
-#include "FrameBuffer.h"
-#include "FrameProcessor.h"
 #include "Settings.h"
 
 #include <QCoreApplication>
@@ -21,6 +21,7 @@
 #include <cstdint>
 #include <exception>
 #include <memory>
+#include <unordered_set>
 #include <utility>
 
 CameraManager::CameraManager(std::vector<geometry::CameraCalibration>& calibrations,
@@ -34,6 +35,8 @@ CameraManager::CameraManager(std::vector<geometry::CameraCalibration>& calibrati
 	, m_romaModel(romaModel)
 	, m_cylinder(cylinder)
 	, m_romaSettings(romaSettings)
+	, m_deviceService(std::make_unique<CameraDeviceService>())
+	, m_captureSession(std::make_unique<CaptureSession>(romaModel, *m_deviceService))
 {
 	m_worker = std::thread(&CameraManager::workerLoop, this);
 }
@@ -108,7 +111,7 @@ void CameraManager::workerLoop()
 		}
 		else if (job.type == JobType::StartCapture)
 		{
-			const bool started = startCaptureBlocking();
+			const bool started = startCaptureBlocking(job);
 			QMetaObject::invokeMethod(this, [this, started]
 			{
 				applyCaptureStart(started);
@@ -132,8 +135,7 @@ std::vector<camera_sdk::CameraDescriptor> CameraManager::enumerateCameras(QStrin
 {
 	try
 	{
-		auto provider = camera_sdk::makeMvsCameraProvider();
-		return provider->enumerate();
+		return m_deviceService->enumerate();
 	}
 	catch (const std::exception& exception)
 	{
@@ -174,74 +176,34 @@ void CameraManager::startCapture()
 		}
 	}
 	LOG_MESSAGE(tr("Starting camera capture"), LOG_STANDARD);
-	enqueue({JobType::StartCapture, {}});
+	Job job;
+	job.type = JobType::StartCapture;
+	job.calibrations = m_calibrations;
+	job.cylinder = m_cylinder;
+	job.romaSettings = m_romaSettings;
+	enqueue(std::move(job));
 }
 
 void CameraManager::stopCapture()
 {
+	const std::unordered_set<std::string> capturingCameraIds =
+		m_captureSession ? m_captureSession->capturingCameraIds() : std::unordered_set<std::string>{};
 	stopCaptureDevices();
 
-	for (const std::string& cameraId : m_capturingCameraIds)
+	for (const std::string& cameraId : capturingCameraIds)
 	{
 		updateCameraCaptureStatus(cameraId, false);
 	}
-	m_capturingCameraIds.clear();
 	m_capturing.store(false);
 }
 
 void CameraManager::stopCaptureDevices()
 {
-	if (m_captureActive)
+	if (m_captureSession)
 	{
-		m_captureActive->store(false);
+		m_captureSession->stop();
 	}
-
-	for (const std::unique_ptr<camera_sdk::ICamera>& camera : m_captureCameras)
-	{
-		try
-		{
-			if (camera->isGrabbing())
-			{
-				camera->stopGrabbing();
-			}
-		}
-		catch (const std::exception& exception)
-		{
-			qWarning().noquote() << "Failed to stop camera grabbing:" << exception.what();
-		}
-	}
-
-	if (m_frameProcessor)
-	{
-		m_frameProcessor->stop();
-		m_frameProcessor.reset();
-	}
-
-	for (const std::unique_ptr<camera_sdk::ICamera>& camera : m_captureCameras)
-	{
-		try
-		{
-			if (camera->isOpen())
-			{
-				camera->close();
-			}
-		}
-		catch (const std::exception& exception)
-		{
-			qWarning().noquote() << "Failed to close camera:" << exception.what();
-		}
-	}
-	const bool wasCapturing = !m_captureCameras.empty();
-	m_captureCameras.clear();
-	m_frameBuffer.reset();
-	m_captureActive.reset();
-	m_frameCounts.clear();
 	m_capturing.store(false);
-
-	if (wasCapturing)
-	{
-		LOG_MESSAGE(QStringLiteral("Camera capture stopped"), LOG_STANDARD);
-	}
 }
 
 void CameraManager::shutdown()
@@ -259,7 +221,7 @@ void CameraManager::shutdown()
 	stopCapture();
 }
 
-bool CameraManager::startCaptureBlocking()
+bool CameraManager::startCaptureBlocking(const Job& job)
 {
 	if (isCapturing())
 	{
@@ -267,157 +229,24 @@ bool CameraManager::startCaptureBlocking()
 		return false;
 	}
 
-	std::unordered_set<std::string> assignedCameraIds;
-	for (const geometry::CameraCalibration& calibration : m_calibrations)
-	{
-		if (!calibration.cameraId().empty())
+	const bool started = m_captureSession->start(
+		job.calibrations, job.cylinder, job.romaSettings,
+		[this](const std::string& cameraId, std::uint64_t count)
 		{
-			assignedCameraIds.insert(calibration.cameraId());
-		}
-	}
-	if (assignedCameraIds.empty())
-	{
-		qWarning() << "Cannot start capture: no cameras are assigned to calibrations.";
-		return false;
-	}
-
-	std::unique_ptr<camera_sdk::ICameraProvider> provider;
-	std::vector<camera_sdk::CameraDescriptor> availableCameras;
-	try
-	{
-		provider = camera_sdk::makeMvsCameraProvider();
-		availableCameras = provider->enumerate();
-	}
-	catch (const std::exception& exception)
-	{
-		qCritical().noquote() << "Cannot enumerate cameras for capture:" << exception.what();
-		return false;
-	}
-
-	std::vector<camera_sdk::CameraDescriptor> selectedCameras;
-	for (const std::string& assignedCameraId : assignedCameraIds)
-	{
-		const auto camera = std::find_if(availableCameras.begin(), availableCameras.end(),
-			[&assignedCameraId](const camera_sdk::CameraDescriptor& descriptor)
+			QMetaObject::invokeMethod(this, [this, cameraId, count]()
 			{
-				return descriptor.id == assignedCameraId;
-			});
-		if (camera == availableCameras.end())
-		{
-			qWarning().noquote() << "Assigned camera is unavailable:" << QString::fromStdString(assignedCameraId);
-			continue;
-		}
-		selectedCameras.push_back(*camera);
-	}
-	if (selectedCameras.empty())
-	{
-		qWarning() << "Cannot start capture: none of the assigned cameras are available.";
-		return false;
-	}
-
-	std::vector<FrameProcessor::MatchPair> pairs;
-	for (const geometry::CameraCalibration& calibration : m_calibrations)
-	{
-		if (calibration.cameraId().empty() || calibration.matchCameraId().empty())
-		{
-			continue;
-		}
-
-		const auto partner = std::find_if(m_calibrations.begin(), m_calibrations.end(),
-			[&calibration](const geometry::CameraCalibration& candidate)
-			{
-				return candidate.cameraId() == calibration.matchCameraId();
-			});
-		if (partner == m_calibrations.end() || partner->cameraId().empty())
-		{
-			continue;
-		}
-
-		pairs.push_back(FrameProcessor::MatchPair{
-			calibration.cameraId(),
-			calibration.matchCameraId(),
-			calibration,
-			*partner});
-	}
-
-	m_frameBuffer = std::make_shared<FrameBuffer>();
-	const QString outputDirectory = QDir(QCoreApplication::applicationDirPath())
-		.filePath(QStringLiteral("output"));
-	m_frameProcessor = std::make_unique<FrameProcessor>(
-		m_frameBuffer, outputDirectory, &m_romaModel, std::move(pairs), m_cylinder, m_romaSettings);
-	if (!m_frameProcessor->start())
-	{
-		m_frameProcessor.reset();
-		m_frameBuffer.reset();
-		return false;
-	}
-
-	m_captureActive = std::make_shared<std::atomic_bool>(true);
-	m_frameCounts.clear();
-	const std::shared_ptr<std::atomic_bool> overflowWarningLogged =
-		std::make_shared<std::atomic_bool>(false);
-	for (const camera_sdk::CameraDescriptor& descriptor : selectedCameras)
-	{
-		try
-		{
-			auto camera = provider->open(descriptor);
-			const std::string cameraId = descriptor.id;
-			const std::shared_ptr<FrameBuffer> frameBuffer = m_frameBuffer;
-			const std::shared_ptr<std::atomic_bool> captureActive = m_captureActive;
-			auto frameCount = std::make_shared<std::atomic_uint64_t>(0);
-			m_frameCounts[cameraId] = frameCount;
-			camera_sdk::ICamera* cameraHandle = camera.get();
-			camera->startGrabbing(
-				[this, frameBuffer, captureActive, overflowWarningLogged, cameraId, cameraHandle, frameCount](
-					camera_sdk::ImageFrame frame)
+				if (m_acceptUiUpdates.load())
 				{
-					if (!captureActive->load())
-					{
-						return;
-					}
-					if (!frameBuffer->push({cameraId, std::move(frame), cameraHandle}))
-					{
-						bool expected = false;
-						if (captureActive->load() &&
-							overflowWarningLogged->compare_exchange_strong(expected, true))
-						{
-							qWarning() << "Frame buffer is full; subsequent incoming frames may be dropped.";
-						}
-					}
-					const std::uint64_t count = frameCount->fetch_add(1) + 1;
-					QMetaObject::invokeMethod(this, [this, cameraId, count]()
-					{
-						if (m_acceptUiUpdates.load())
-						{
-							updateCameraFrameCount(cameraId, count);
-						}
-					}, Qt::QueuedConnection);
-				},
-				[cameraId](const std::string& error)
-				{
-					qCritical().noquote() << "Camera capture error for"
-						<< QString::fromStdString(cameraId) << ":" << QString::fromStdString(error);
-				});
-			m_captureCameras.push_back(std::move(camera));
-			m_capturingCameraIds.insert(cameraId);
-			LOG_MESSAGE(QStringLiteral("Started capture from camera '%1'")
-				.arg(QString::fromStdString(cameraId)), LOG_STANDARD);
-		}
-		catch (const std::exception& exception)
-		{
-			qCritical().noquote() << "Cannot start capture from camera"
-				<< QString::fromStdString(descriptor.id) << ":" << exception.what();
-		}
-	}
-
-	if (m_captureCameras.empty())
+					updateCameraFrameCount(cameraId, count);
+				}
+			}, Qt::QueuedConnection);
+		});
+	if (!started)
 	{
-		stopCaptureDevices();
 		return false;
 	}
 
 	m_capturing.store(true);
-	LOG_MESSAGE(QStringLiteral("Capture started for %1 camera(s)").arg(m_captureCameras.size()), LOG_STANDARD);
 	return true;
 }
 
@@ -440,9 +269,9 @@ void CameraManager::applyCaptureStart(bool started)
 {
 	if (m_acceptUiUpdates.load())
 	{
-		if (started)
+		if (started && m_captureSession)
 		{
-			for (const std::string& cameraId : m_capturingCameraIds)
+			for (const std::string& cameraId : m_captureSession->capturingCameraIds())
 			{
 				updateCameraCaptureStatus(cameraId, true);
 				updateCameraFrameCount(cameraId, cameraFrameCount(cameraId));
@@ -693,7 +522,7 @@ void CameraManager::refreshCameraWidgets(
 
 		auto* cameraWidget = new CameraWidget(calibration.cameraId(), userDefinedName, ipAddress,
 			calibration.name(), cameraDisplayName(calibration.matchCameraId(), cameras), available,
-			m_capturingCameraIds.contains(calibration.cameraId()),
+			m_captureSession && m_captureSession->capturingCameraIds().contains(calibration.cameraId()),
 			cameraFrameCount(calibration.cameraId()),
 			m_camerasLayout->parentWidget());
 		QObject::connect(cameraWidget, &CameraWidget::editRequested, this,
@@ -826,10 +655,5 @@ std::string CameraManager::cameraDisplayName(const std::string& cameraId,
 
 std::uint64_t CameraManager::cameraFrameCount(const std::string& cameraId) const
 {
-	const auto frameCount = m_frameCounts.find(cameraId);
-	if (frameCount == m_frameCounts.end() || !frameCount->second)
-	{
-		return 0;
-	}
-	return frameCount->second->load();
+	return m_captureSession ? m_captureSession->cameraFrameCount(cameraId) : 0;
 }
